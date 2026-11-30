@@ -1,6 +1,6 @@
 {
- "as_of": "2026-11-02",
- "generated_at": "2026-11-03T04:34:35Z",
+ "as_of": "2026-11-30",
+ "generated_at": "2026-11-30T22:06:35Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -126,17 +126,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526395678/d171374ddefm14a.htm",
    "calc": {
-    "target_price": 165.48,
+    "target_price": 165.5,
     "acquirer_price": null,
     "offer_value": 167.0,
-    "spread_usd": 1.52,
-    "spread": 0.009185,
-    "days_to_close": 239,
-    "annualized": 0.014028,
-    "implied_chance": 0.9632,
+    "spread_usd": 1.5,
+    "spread": 0.009063,
+    "days_to_close": 212,
+    "annualized": 0.015605,
+    "implied_chance": 0.9637,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-30"
    }
   },
   {
@@ -261,17 +261,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
    "calc": {
-    "target_price": 13.56,
+    "target_price": 13.62,
     "acquirer_price": null,
     "offer_value": 13.6,
-    "spread_usd": 0.04,
-    "spread": 0.00295,
-    "days_to_close": 148,
-    "annualized": 0.007275,
-    "implied_chance": 0.9788,
+    "spread_usd": -0.02,
+    "spread": -0.001468,
+    "days_to_close": 121,
+    "annualized": -0.00443,
+    "implied_chance": 1.0,
     "open_steps": 1,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-27"
    }
   },
   {
@@ -396,17 +396,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1114483/000114036126036420/ny20080277x2_defm14a.htm",
    "calc": {
-    "target_price": 126.55,
+    "target_price": 126.97,
     "acquirer_price": null,
     "offer_value": 127.0,
-    "spread_usd": 0.45,
-    "spread": 0.003556,
-    "days_to_close": 58,
-    "annualized": 0.022378,
-    "implied_chance": 0.9223,
+    "spread_usd": 0.03,
+    "spread": 0.000236,
+    "days_to_close": 31,
+    "annualized": 0.002782,
+    "implied_chance": 0.9948,
     "open_steps": 1,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-16"
    }
   },
   {
@@ -537,17 +537,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1681622/000110465926109351/tm2622593-5_defm14a.htm",
    "calc": {
-    "target_price": 18.46,
+    "target_price": 17.75,
     "acquirer_price": null,
     "offer_value": 18.9,
-    "spread_usd": 0.44,
-    "spread": 0.023835,
-    "days_to_close": 148,
-    "annualized": 0.058783,
-    "implied_chance": 0.9322,
+    "spread_usd": 1.15,
+    "spread": 0.064789,
+    "days_to_close": 121,
+    "annualized": 0.195437,
+    "implied_chance": 0.8228,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-30"
    }
   },
   {
@@ -675,12 +675,12 @@
     "offer_value": 14.25,
     "spread_usd": -0.04,
     "spread": -0.002799,
-    "days_to_close": 58,
-    "annualized": -0.017615,
+    "days_to_close": 31,
+    "annualized": -0.032958,
     "implied_chance": 1.0,
     "open_steps": 1,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-19"
    }
   },
   {
@@ -805,17 +805,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1172052/000110465926107503/tm2623530-2_defm14a.htm",
    "calc": {
-    "target_price": 104.24,
+    "target_price": 104.55,
     "acquirer_price": null,
     "offer_value": 105.0,
-    "spread_usd": 0.76,
-    "spread": 0.007291,
-    "days_to_close": 148,
-    "annualized": 0.017981,
-    "implied_chance": 0.9763,
+    "spread_usd": 0.45,
+    "spread": 0.004304,
+    "days_to_close": 121,
+    "annualized": 0.012984,
+    "implied_chance": 0.986,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-30"
    }
   },
   {
@@ -940,17 +940,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
    "calc": {
-    "target_price": 52.7,
+    "target_price": 52.98,
     "acquirer_price": null,
     "offer_value": 53.0,
-    "spread_usd": 0.3,
-    "spread": 0.005693,
-    "days_to_close": 58,
-    "annualized": 0.035824,
-    "implied_chance": 0.9827,
+    "spread_usd": 0.02,
+    "spread": 0.000378,
+    "days_to_close": 31,
+    "annualized": 0.004445,
+    "implied_chance": 0.9988,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-30"
    }
   },
   {
@@ -1071,17 +1071,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
    "calc": {
-    "target_price": 100.31,
+    "target_price": 102.06,
     "acquirer_price": null,
     "offer_value": 102.5,
-    "spread_usd": 2.19,
-    "spread": 0.021832,
-    "days_to_close": 239,
-    "annualized": 0.033342,
-    "implied_chance": 0.7273,
+    "spread_usd": 0.44,
+    "spread": 0.004311,
+    "days_to_close": 212,
+    "annualized": 0.007423,
+    "implied_chance": 0.9452,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-30"
    }
   },
   {
@@ -1212,17 +1212,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/798359/000114036126038922/ny20083034x1_defm14a.htm",
    "calc": {
-    "target_price": 59.17,
-    "acquirer_price": 14.94,
-    "offer_value": 56.772,
-    "spread_usd": -2.398,
-    "spread": -0.040527,
-    "days_to_close": 58,
-    "annualized": -0.255042,
+    "target_price": 56.21,
+    "acquirer_price": 14.78,
+    "offer_value": 56.164,
+    "spread_usd": -0.046,
+    "spread": -0.000818,
+    "days_to_close": 31,
+    "annualized": -0.009636,
     "implied_chance": 1.0,
     "open_steps": 3,
     "kind": "stock",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-30"
    }
   },
   {
@@ -1354,155 +1354,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
    "calc": {
-    "target_price": 20.15,
+    "target_price": 20.2,
     "acquirer_price": null,
     "offer_value": 20.35,
-    "spread_usd": 0.2,
-    "spread": 0.009926,
-    "days_to_close": 148,
-    "annualized": 0.024479,
-    "implied_chance": 0.6078,
+    "spread_usd": 0.15,
+    "spread": 0.007426,
+    "days_to_close": 121,
+    "annualized": 0.0224,
+    "implied_chance": 0.7059,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-11-02"
-   }
-  },
-  {
-   "id": "BWMN",
-   "status": "pending",
-   "acquirer": {
-    "value": "Prive Parent, Inc. (Bernhard Capital Partners)",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "acquirer_ticker": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Private buyer; no listed ticker. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "target": {
-    "value": "Bowman Consulting Group Ltd.",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "target_ticker": {
-    "value": "BWMN",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "cash_per_share": {
-    "value": 43.0,
-    "source_url": "https://www.globenewswire.com/news-release/2026/08/10/3341715/0/en/bowman-consulting-group-enters-into-definitive-agreement-to-be-acquired-by-bernhard-capital-partners-for-43-00-per-share-in-cash.html",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "The release headline URL says $43.00 per share in cash, but its text could not be read (403); the proxy states $43.00 (read only through a summarizing fetch)."
-   },
-   "exchange_ratio": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "All cash. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "cvr": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "No CVR in the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "agreement_date": {
-    "value": "2026-08-10",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announce_date": {
-    "value": "2026-08-10",
-    "source_url": "https://www.globenewswire.com/news-release/2026/08/10/3341715/0/en/bowman-consulting-group-enters-into-definitive-agreement-to-be-acquired-by-bernhard-capital-partners-for-43-00-per-share-in-cash.html",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "GlobeNewswire URL dated August 10, 2026; text not readable (403)."
-   },
-   "announced_after_close": {
-    "value": false,
-    "source_url": "https://finance.yahoo.com/quote/BWMN/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Inferred from prices: the August 10 close (42.42) had already moved to the offer."
-   },
-   "expected_close": {
-    "value": "fourth quarter of 2026 or first quarter of 2027",
-    "source_url": "https://www.globenewswire.com/news-release/2026/08/10/3341715/0/en/bowman-consulting-group-enters-into-definitive-agreement-to-be-acquired-by-bernhard-capital-partners-for-43-00-per-share-in-cash.html",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "From search result snippets of the release only; its text could not be read (403). Date used is the end of the first quarter of 2027.",
-    "by_date": "2027-03-31"
-   },
-   "unaffected_price": {
-    "value": 27.23,
-    "source_url": "https://finance.yahoo.com/quote/BWMN/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Close on the last trading day before the announcement (2026-08-07), from Yahoo Finance (yfinance, unadjusted). The number itself is not stated in the sources read. Matches the proxy's $27.23 close on August 7, 2026 (read through the summarizing fetch).",
-    "date": "2026-08-07"
-   },
-   "steps": [
-    {
-     "name": "Stockholder vote",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Special meeting November 4, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "HSR",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "FTC early termination September 21, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Foreign investment approvals, if any",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Proxy refers to FDI laws without naming any jurisdiction. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Financing",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Not a closing condition per the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    }
-   ],
-   "proxy_url": "https://www.sec.gov/Archives/edgar/data/1847590/000114036126038492/ny20081613x2_defm14a.htm",
-   "calc": {
-    "target_price": 42.89,
-    "acquirer_price": null,
-    "offer_value": 43.0,
-    "spread_usd": 0.11,
-    "spread": 0.002565,
-    "days_to_close": 148,
-    "annualized": 0.006325,
-    "implied_chance": 0.993,
-    "open_steps": 2,
-    "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-30"
    }
   },
   {
@@ -1633,18 +1495,19 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
    "calc": {
-    "target_price": 33.95,
+    "target_price": 34.05,
     "acquirer_price": null,
     "offer_value": 34.0,
-    "spread_usd": 0.05,
-    "spread": 0.001473,
-    "days_to_close": 58,
-    "annualized": 0.009268,
-    "implied_chance": 0.9853,
+    "spread_usd": -0.05,
+    "spread": -0.001468,
+    "days_to_close": 31,
+    "annualized": -0.017289,
+    "implied_chance": 1.0,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-11-02"
+    "price_date": "2026-11-27"
    }
   }
- ]
+ ],
+ "skipped": []
 }

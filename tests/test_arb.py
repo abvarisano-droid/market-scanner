@@ -174,9 +174,20 @@ def test_refresh_failure_exits_nonzero_and_keeps_old_file(tmp_path, capsys):
     assert ra.main(fetch=boom, out=out) == 1
     assert "Arb refresh failed: price download failed" in capsys.readouterr().err
     assert json.loads(out.read_text()) == {"old": True}
-    partial = lambda t: {k: v for k, v in _closes(t).items() if k != "MKTX"}
-    assert ra.main(fetch=partial, out=out) == 1
-    assert "no price for target MKTX" in capsys.readouterr().err
+    assert ra.main(fetch=lambda t: {}, out=out) == 1  # nothing priced = Yahoo trouble, keep the old page
+    assert "no deal has a price" in capsys.readouterr().err
+    assert json.loads(out.read_text()) == {"old": True}
+
+
+def test_refresh_skips_a_closed_deal_and_keeps_the_rest(tmp_path, capsys):
+    out = tmp_path / "arb.json"
+    partial = lambda t: {k: v for k, v in _closes(t).items() if k != "MKTX"}  # MKTX delisted
+    assert ra.main(fetch=partial, out=out) == 0
+    page = json.loads(out.read_text())
+    assert "MKTX" not in [d["id"] for d in page["deals"]]
+    assert len(page["deals"]) == len(BOOK["deals"]) - 1
+    assert page["skipped"][0]["id"] == "MKTX" and "MKTX" in page["skipped"][0]["reason"]
+    assert "::warning::Arb deal MKTX skipped" in capsys.readouterr().out
 
 
 def test_refresh_rejects_mismatched_stock_deal_dates(tmp_path, capsys):
@@ -198,7 +209,8 @@ def test_refresh_rejects_invalid_deals(tmp_path):
 
 def test_committed_page_data_matches_deals():
     page = json.loads((ROOT / "site/data/arb.json").read_text())
-    assert [d["id"] for d in page["deals"]] == [d["id"] for d in BOOK["deals"]]
+    skipped = {s["id"] for s in page.get("skipped", [])}
+    assert [d["id"] for d in page["deals"]] == [d["id"] for d in BOOK["deals"] if d["id"] not in skipped]
     for d in page["deals"]:
         assert all(d[k] == next(x for x in BOOK["deals"] if x["id"] == d["id"])[k] for k in arb.TERM_FIELDS)
 

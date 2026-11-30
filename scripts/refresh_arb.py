@@ -3,7 +3,9 @@
     python scripts/refresh_arb.py
 
 Prices: the last daily close (yfinance, unadjusted) for every target and for the acquirer of every stock deal.
-On any failure (deal file invalid, price download failed, a target without a price) it prints the reason to stderr,
+A deal whose target (or stock-deal acquirer) has no recent close is skipped and listed under "skipped" with a GitHub
+warning, since that usually means the deal closed. On any other failure (deal file invalid, price download failed,
+a bad price, no deal priced at all) it prints the reason to stderr,
 leaves the last good site/data/arb.json untouched and exits 1, so the workflow step fails and GitHub emails the owner.
 The scan watchdog (scanner/watchdog.py) also flags site/data/arb.json when its prices fall behind.
 Not investment advice.
@@ -42,8 +44,13 @@ def tickers_needed(book: dict) -> list[str]:
 
 
 def yahoo_closes(tickers: list[str]) -> dict[str, tuple[str, float]]:
-    """{ticker: (date, close)} from the last 10 trading days."""
+    """{ticker: (date, close)} from the last 10 trading days, cut at the newest closed US session (same rule as the
+    scan), so a run during market hours never prices a deal off a partial intraday bar."""
     import yfinance as yf
+
+    from scanner.watchdog import market_date
+
+    asof = market_date(datetime.now(timezone.utc))
 
     raw = yf.download(tickers, period="10d", interval="1d", auto_adjust=False, progress=False, threads=True,
                       group_by="ticker", timeout=60)
@@ -55,6 +62,7 @@ def yahoo_closes(tickers: list[str]) -> dict[str, tuple[str, float]]:
                 s = s.iloc[:, 0].dropna()
         except KeyError:
             continue
+        s = s[[ts.date() <= asof for ts in s.index]]
         if len(s):
             out[t] = (s.index[-1].date().isoformat(), float(s.iloc[-1]))
     return out
@@ -70,14 +78,18 @@ def build(book: dict, closes: dict[str, tuple[str, float]], today: date, now: da
     errs = arb.validate_book(book)
     if errs:
         raise RefreshError("deals.json is invalid: " + "; ".join(errs[:5]))
-    rows, dates = [], []
+    rows, dates, skipped = [], [], []
     for d in book["deals"]:
         t = d["target_ticker"]["value"]
-        if t not in closes:
-            raise RefreshError(f"no price for target {t}")
         a = d["acquirer_ticker"]["value"] if d["exchange_ratio"]["value"] else None
+        # A target with no recent close has usually closed and been delisted (BWMN, Nov 2026). Skip that one deal and
+        # name it, so one finished deal never freezes the whole desk; the owner removes it from deals.json.
+        if t not in closes:
+            skipped.append({"id": d["id"], "reason": f"no recent price for target {t} (deal closed or delisted?)"})
+            continue
         if a and a not in closes:
-            raise RefreshError(f"no price for acquirer {a} ({t} is a stock deal)")
+            skipped.append({"id": d["id"], "reason": f"no recent price for acquirer {a} ({t} is a stock deal)"})
+            continue
         for tk in (t, a) if a else (t,):
             px = closes[tk][1]
             if not isinstance(px, (int, float)) or not math.isfinite(px) or px <= 0:
@@ -90,10 +102,14 @@ def build(book: dict, closes: dict[str, tuple[str, float]], today: date, now: da
         row["calc"] = arb.compute(d, closes[t][1], closes[a][1] if a else None, today)
         row["calc"]["price_date"] = closes[t][0]
         rows.append(row)
+    if book["deals"] and not rows:
+        # every deal missing a price is a Yahoo problem, not a wave of closings: keep the last good page
+        raise RefreshError("no deal has a price: " + "; ".join(s["reason"] for s in skipped[:5]))
     now = now or datetime.now(timezone.utc)
     return {"as_of": max(dates) if dates else None, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "deals_as_of": book.get("as_of"), "about": book.get("about"), "close_date_rule": book.get("close_date_rule"),
-            "unaffected_rule": book.get("unaffected_rule"), "disclaimer": DISCLAIMER, "deals": rows}
+            "unaffected_rule": book.get("unaffected_rule"), "disclaimer": DISCLAIMER, "deals": rows,
+            "skipped": skipped}
 
 
 def main(argv=None, fetch=yahoo_closes, out: Path = OUT, deals: Path = DEALS) -> int:
@@ -113,6 +129,9 @@ def main(argv=None, fetch=yahoo_closes, out: Path = OUT, deals: Path = DEALS) ->
     tmp.write_text(text)
     os.replace(tmp, out)  # atomic: a crash never leaves a half-written arb.json
     print(f"arb.json: {len(page['deals'])} deals, prices as of {page['as_of']}")
+    for s in page["skipped"]:
+        # a GitHub Actions warning annotation, so a closed deal shows on the run page until it leaves deals.json
+        print(f"::warning::Arb deal {s['id']} skipped: {s['reason']}")
     return 0
 
 
