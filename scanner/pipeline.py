@@ -116,6 +116,7 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
     except Exception as exc:
         log.warning("fundamentals failed (%s); scoring on prices only", exc)
         fund = pd.DataFrame(index=list(checked), columns=data.FUNDAMENTAL_FIELDS)
+    fetch = dict(fund.attrs.get("fetch") or {"requested": len(checked), "ok": 0, "recovered": 0, "failed": len(checked)})
     table = build_table(checked, fund, uni, tags)
 
     # rank the most mispriced in both directions, only where we have real data
@@ -190,6 +191,7 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
         "date": asof.date().isoformat(),
         "dropped_baskets": dropped,
         "funnel": funnel,
+        "fetch": {"fundamentals": fetch},  # read by scanner/health.py: how many Yahoo fundamentals calls worked
         "spy_spark": [round_price(x) for x in bench.tail(60)],
         "technical": {k: tech[k] for k in ("asof", "dropped", "horizons", "scores", "spark")},
         "indexes": index_snapshot(price_map),

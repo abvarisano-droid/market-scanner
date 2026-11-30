@@ -515,6 +515,7 @@
       if (pg === "stock" && window.V5) V5.stock(app, decodeURIComponent(parts[1] || ""));
       else if (pg === "lookup") lookup(decodeURIComponent(parts[1] || ""));
       else if (pg === "track") track();
+      else if (pg === "market" && window.TREND) TREND.show(app);
       else if (pg === "how") { if (S.method) methodology(); else loadMethod(); }
       else if (pg === "longterm") { if (S.lt) longterm(); else loadLT(); }
       else if (pg === "scan") home();
@@ -535,6 +536,14 @@
       if (!w || !w.missed || !w.missed.length) return;
       var el = document.getElementById("wd");
       el.textContent = "Scan missed on " + w.missed.join(", ") + ". Results below may be a day behind.";
+      el.hidden = false;
+    }).catch(function () {});
+    /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */
+    fetch("data/health.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
+      var l = h && h.latest;
+      if (!l || l.status !== "warn" || !l.warnings) return;
+      var el = document.getElementById("hn");
+      el.textContent = "Data note for the " + l.date + " scan: " + l.warnings + ".";
       el.hidden = false;
     }).catch(function () {});
     window.addEventListener("hashchange", route);

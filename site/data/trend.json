@@ -1,0 +1,444 @@
+{
+ "asof": "2026-11-24",
+ "regime": "Mixed",
+ "read": {
+  "direction": "fading",
+  "change": -16.8,
+  "divergence": null,
+  "lookback": 10,
+  "since": "2026-10-30"
+ },
+ "us": {
+  "n": 2230,
+  "above_200": 44.7,
+  "near_high": 4.5,
+  "near_low": 4.2,
+  "net_highs": 0.3,
+  "up_1d": 62.6,
+  "up_1m": 39.7,
+  "median_1m": -3.16,
+  "median_3m": -8.31
+ },
+ "groups": {
+  "S&P 500": {
+   "n": 500,
+   "above_200": 55.6,
+   "near_high": 7.4,
+   "near_low": 0.6,
+   "net_highs": 6.8,
+   "up_1d": 68.8,
+   "up_1m": 52.0,
+   "median_1m": 0.41,
+   "median_3m": -1.98
+  },
+  "Russell 2000": {
+   "n": 1729,
+   "above_200": 41.6,
+   "near_high": 3.6,
+   "near_low": 5.3,
+   "net_highs": -1.7,
+   "up_1d": 60.7,
+   "up_1m": 36.1,
+   "median_1m": -4.33,
+   "median_3m": -10.9
+  },
+  "International": {
+   "n": 137,
+   "above_200": 49.6,
+   "near_high": 2.9,
+   "near_low": 5.8,
+   "net_highs": -2.9,
+   "up_1d": 71.5,
+   "up_1m": 46.0,
+   "median_1m": -1.17,
+   "median_3m": -3.51
+  }
+ },
+ "sectors": [
+  {
+   "sector": "Healthcare",
+   "n": 117,
+   "above_200": 84.6,
+   "median_1m": 3.04,
+   "median_3m": 3.57
+  },
+  {
+   "sector": "Consumer Defensive",
+   "n": 36,
+   "above_200": 72.2,
+   "median_1m": 3.32,
+   "median_3m": 3.11
+  },
+  {
+   "sector": "Utilities",
+   "n": 41,
+   "above_200": 61.0,
+   "median_1m": 3.58,
+   "median_3m": 2.98
+  },
+  {
+   "sector": "Consumer Cyclical",
+   "n": 83,
+   "above_200": 61.4,
+   "median_1m": 4.16,
+   "median_3m": 0.06
+  },
+  {
+   "sector": "Real Estate",
+   "n": 50,
+   "above_200": 56.0,
+   "median_1m": 1.9,
+   "median_3m": -3.12
+  },
+  {
+   "sector": "Financial Services",
+   "n": 125,
+   "above_200": 56.8,
+   "median_1m": -1.85,
+   "median_3m": -5.15
+  },
+  {
+   "sector": "Industrials",
+   "n": 114,
+   "above_200": 42.1,
+   "median_1m": 0.43,
+   "median_3m": -5.36
+  },
+  {
+   "sector": "Communication Services",
+   "n": 27,
+   "above_200": 40.7,
+   "median_1m": 0.74,
+   "median_3m": -5.56
+  },
+  {
+   "sector": "Basic Materials",
+   "n": 30,
+   "above_200": 40.0,
+   "median_1m": -2.27,
+   "median_3m": -6.09
+  },
+  {
+   "sector": "Technology",
+   "n": 132,
+   "above_200": 44.7,
+   "median_1m": -11.17,
+   "median_3m": -11.07
+  },
+  {
+   "sector": "Energy",
+   "n": 47,
+   "above_200": 29.8,
+   "median_1m": -13.72,
+   "median_3m": -11.3
+  }
+ ],
+ "indexes": [
+  {
+   "name": "S&P 500",
+   "symbol": "^GSPC",
+   "level": 7201.08984375,
+   "chg_1d": -0.0049853849660134175,
+   "chg_1m": -0.06196358293540427,
+   "chg_3m": -0.061832841237381975,
+   "rsi": 35.91286156013271,
+   "pct_from_high": -0.07901852531500797
+  },
+  {
+   "name": "Nasdaq 100",
+   "symbol": "^NDX",
+   "level": 26214.16796875,
+   "chg_1d": -0.01988819485434612,
+   "chg_1m": -0.10450553680312247,
+   "chg_3m": -0.10300773496997984,
+   "rsi": 38.55157037365766,
+   "pct_from_high": -0.1604607739234971
+  },
+  {
+   "name": "Dow Jones",
+   "symbol": "^DJI",
+   "level": 50018.69921875,
+   "chg_1d": 0.008536908772321938,
+   "chg_1m": -0.044744237858090674,
+   "chg_3m": -0.06443938894783885,
+   "rsi": 33.14147365596277,
+   "pct_from_high": -0.0796778639258986
+  },
+  {
+   "name": "Russell 2000",
+   "symbol": "^RUT",
+   "level": 2684.94189453125,
+   "chg_1d": 0.0057243180498598445,
+   "chg_1m": -0.03641878474492988,
+   "chg_3m": -0.10677601325388242,
+   "rsi": 37.25473950496192,
+   "pct_from_high": -0.12497573249668525
+  },
+  {
+   "name": "FTSE 100 (UK)",
+   "symbol": "^FTSE",
+   "level": 10467.0703125,
+   "chg_1d": -0.001309966075428659,
+   "chg_1m": -0.02788345245637136,
+   "chg_3m": -0.037785027866518606,
+   "rsi": 34.27067665345784,
+   "pct_from_high": -0.04065123024896766
+  },
+  {
+   "name": "DAX (Germany)",
+   "symbol": "^GDAXI",
+   "level": 25337.26953125,
+   "chg_1d": 0.021549610548780018,
+   "chg_1m": 0.006179862646450429,
+   "chg_3m": -0.03609118222863139,
+   "rsi": 44.32405024547159,
+   "pct_from_high": -0.05358649755168865
+  },
+  {
+   "name": "CAC 40 (France)",
+   "symbol": "^FCHI",
+   "level": 8044.83984375,
+   "chg_1d": 0.014769618586610411,
+   "chg_1m": 0.03366646349898672,
+   "chg_3m": -0.049341831566996786,
+   "rsi": 51.17978132349121,
+   "pct_from_high": -0.0780641836369832
+  },
+  {
+   "name": "Euro Stoxx 50",
+   "symbol": "^STOXX50E",
+   "level": 6074.47021484375,
+   "chg_1d": 0.022302445354690503,
+   "chg_1m": 0.0010299560297286625,
+   "chg_3m": -0.06124029170976686,
+   "rsi": 46.61208324875972,
+   "pct_from_high": -0.07277270254475343
+  },
+  {
+   "name": "Nikkei 225 (Japan)",
+   "symbol": "^N225",
+   "level": 56436.6484375,
+   "chg_1d": -0.05059470808960975,
+   "chg_1m": -0.12665479742323005,
+   "chg_3m": -0.16341475532118055,
+   "rsi": 28.97020925677765,
+   "pct_from_high": -0.22012574474580937
+  },
+  {
+   "name": "Hang Seng (HK)",
+   "symbol": "^HSI",
+   "level": 22383.740234375,
+   "chg_1d": -0.0012074779093855792,
+   "chg_1m": -0.030728686746779088,
+   "chg_3m": -0.12280241836258188,
+   "rsi": 36.18128116065311,
+   "pct_from_high": -0.1996686094965091
+  },
+  {
+   "name": "Shanghai Composite",
+   "symbol": "000001.SS",
+   "level": 3538.947998046875,
+   "chg_1d": 0.0014587807894979044,
+   "chg_1m": -0.0410589681815241,
+   "chg_3m": -0.11311317686885658,
+   "rsi": 38.93686264645363,
+   "pct_from_high": -0.16584840898965525
+  },
+  {
+   "name": "Sensex (India)",
+   "symbol": "^BSESN",
+   "level": 82435.9921875,
+   "chg_1d": -0.01768021759637628,
+   "chg_1m": 0.1254153991468785,
+   "chg_3m": 0.06317278244015911,
+   "rsi": 79.70968099467923,
+   "pct_from_high": -0.03878192348611531
+  },
+  {
+   "name": "ASX 200 (Australia)",
+   "symbol": "^AXJO",
+   "level": 8570.599609375,
+   "chg_1d": -0.0025603427367890674,
+   "chg_1m": -0.025536722411071855,
+   "chg_3m": -0.06104430500615876,
+   "rsi": 34.830160427206195,
+   "pct_from_high": -0.07560723386838042
+  },
+  {
+   "name": "TSX (Canada)",
+   "symbol": "^GSPTSE",
+   "level": 33962.30078125,
+   "chg_1d": -0.0035150643815290428,
+   "chg_1m": -0.05513819978123646,
+   "chg_3m": -0.08104694716686545,
+   "rsi": 31.201529930374093,
+   "pct_from_high": -0.08104694716686545
+  },
+  {
+   "name": "Bovespa (Brazil)",
+   "symbol": "^BVSP",
+   "level": 164089.8125,
+   "chg_1d": -0.004285222335493555,
+   "chg_1m": -0.19611104987262395,
+   "chg_3m": -0.0405899919313345,
+   "rsi": 46.78108828208217,
+   "pct_from_high": -0.2151328880215433
+  },
+  {
+   "name": "KOSPI (Korea)",
+   "symbol": "^KS11",
+   "level": 4708.5400390625,
+   "chg_1d": -0.03314604702497914,
+   "chg_1m": -0.15166023372540938,
+   "chg_3m": -0.31288069816312913,
+   "rsi": 27.201742754309535,
+   "pct_from_high": -0.48340399252182964
+  }
+ ],
+ "history": [
+  {
+   "date": "2026-10-30",
+   "regime": "Risk-on",
+   "us_above_200": 61.5,
+   "us_net_highs": 9.0,
+   "us_up_1m": 70.9,
+   "sp500_above_200": 61.6,
+   "r2k_above_200": null,
+   "intl_above_200": 48.9,
+   "sp500_net_highs": 9.0,
+   "r2k_net_highs": null,
+   "spx_level": 7580.07
+  },
+  {
+   "date": "2026-11-02",
+   "regime": "Mixed",
+   "us_above_200": 53.8,
+   "us_net_highs": 4.5,
+   "us_up_1m": 57.3,
+   "sp500_above_200": 66.0,
+   "r2k_above_200": 50.2,
+   "intl_above_200": 48.2,
+   "sp500_net_highs": 11.6,
+   "r2k_net_highs": 2.4,
+   "spx_level": 7541.4
+  },
+  {
+   "date": "2026-11-03",
+   "regime": "Mixed",
+   "us_above_200": 52.5,
+   "us_net_highs": 1.5,
+   "us_up_1m": 55.1,
+   "sp500_above_200": 64.2,
+   "r2k_above_200": 49.2,
+   "intl_above_200": 46.7,
+   "sp500_net_highs": 5.4,
+   "r2k_net_highs": 0.4,
+   "spx_level": 7568.92
+  },
+  {
+   "date": "2026-11-04",
+   "regime": "Mixed",
+   "us_above_200": 56.1,
+   "us_net_highs": 11.4,
+   "us_up_1m": 60.7,
+   "sp500_above_200": 69.4,
+   "r2k_above_200": 52.3,
+   "intl_above_200": 50.4,
+   "sp500_net_highs": 19.4,
+   "r2k_net_highs": 9.1,
+   "spx_level": 7688.62
+  },
+  {
+   "date": "2026-11-05",
+   "regime": "Mixed",
+   "us_above_200": 49.8,
+   "us_net_highs": -3.6,
+   "us_up_1m": 53.4,
+   "sp500_above_200": 61.5,
+   "r2k_above_200": 46.4,
+   "intl_above_200": 56.9,
+   "sp500_net_highs": 7.4,
+   "r2k_net_highs": -6.7,
+   "spx_level": 7353.73
+  },
+  {
+   "date": "2026-11-10",
+   "regime": "Mixed",
+   "us_above_200": 52.8,
+   "us_net_highs": 4.3,
+   "us_up_1m": 57.6,
+   "sp500_above_200": 65.7,
+   "r2k_above_200": 49.1,
+   "intl_above_200": 58.4,
+   "sp500_net_highs": 10.8,
+   "r2k_net_highs": 2.5,
+   "spx_level": 7520.93
+  },
+  {
+   "date": "2026-11-17",
+   "regime": "Mixed",
+   "us_above_200": 46.3,
+   "us_net_highs": -8.2,
+   "us_up_1m": 50.7,
+   "sp500_above_200": 58.1,
+   "r2k_above_200": 42.9,
+   "intl_above_200": 55.5,
+   "sp500_net_highs": -0.2,
+   "r2k_net_highs": -10.5,
+   "spx_level": 7340.53
+  },
+  {
+   "date": "2026-11-18",
+   "regime": "Mixed",
+   "us_above_200": 47.1,
+   "us_net_highs": -5.8,
+   "us_up_1m": 45.3,
+   "sp500_above_200": 58.2,
+   "r2k_above_200": 43.9,
+   "intl_above_200": 54.0,
+   "sp500_net_highs": 0.4,
+   "r2k_net_highs": -7.6,
+   "spx_level": 7323.63
+  },
+  {
+   "date": "2026-11-19",
+   "regime": "Mixed",
+   "us_above_200": 44.0,
+   "us_net_highs": -8.8,
+   "us_up_1m": 40.3,
+   "sp500_above_200": 53.3,
+   "r2k_above_200": 41.4,
+   "intl_above_200": 51.1,
+   "sp500_net_highs": -2.8,
+   "r2k_net_highs": -10.4,
+   "spx_level": 7175.83
+  },
+  {
+   "date": "2026-11-23",
+   "regime": "Mixed",
+   "us_above_200": 43.5,
+   "us_net_highs": -0.5,
+   "us_up_1m": 37.9,
+   "sp500_above_200": 55.5,
+   "r2k_above_200": 40.0,
+   "intl_above_200": 43.1,
+   "sp500_net_highs": 0.8,
+   "r2k_net_highs": -0.8,
+   "spx_level": 7237.17
+  },
+  {
+   "date": "2026-11-24",
+   "regime": "Mixed",
+   "us_above_200": 44.7,
+   "us_net_highs": 0.3,
+   "us_up_1m": 39.7,
+   "sp500_above_200": 55.6,
+   "r2k_above_200": 41.6,
+   "intl_above_200": 49.6,
+   "sp500_net_highs": 6.8,
+   "r2k_net_highs": -1.7,
+   "spx_level": 7201.09
+  }
+ ],
+ "disclaimer": "A description of the market from the scan's own data, not a forecast. Not investment advice."
+}

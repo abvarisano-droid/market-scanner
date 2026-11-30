@@ -1,0 +1,12 @@
+date,universe,with_data,passed_checks,scored,picks,price_share,fundamentals_share,scored_share,fetch_failed,fetch_recovered,dropped_no_data,dropped_short_history,dropped_stale,dropped_bad_values,dropped_illiquid,dropped_baskets,generated_at,lag_hours,status,warnings
+2026-10-30,641,640,638,636,18,0.998,0.998,0.997,,,1,2,0,0,0,0,2026-10-31T09:13:25Z,13.2,ok,
+2026-11-02,2563,2553,2362,696,18,0.996,0.296,0.295,,,10,61,0,0,130,0,2026-11-03T03:37:10Z,6.6,warn,fundamentals for only 30% of checked stocks; the Mispricing lens saw part of the market
+2026-11-03,2563,2548,2360,1277,18,0.994,0.544,0.541,,,15,61,0,0,127,0,2026-11-04T20:29:09Z,23.5,warn,fundamentals for only 54% of checked stocks; the Mispricing lens saw part of the market; ran 24 hours after the close
+2026-11-04,2563,2548,2367,662,18,0.994,0.281,0.28,,,15,60,0,0,121,0,2026-11-06T01:49:45Z,28.8,warn,fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market; ran 29 hours after the close
+2026-11-05,2563,2547,2370,987,18,0.994,0.418,0.416,,,16,59,0,0,118,0,2026-11-07T01:12:52Z,28.2,warn,fundamentals for only 42% of checked stocks; the Mispricing lens saw part of the market; ran 28 hours after the close
+2026-11-10,2563,2546,2377,688,18,0.993,0.29,0.289,,,17,58,0,0,111,0,2026-11-12T02:33:55Z,29.6,warn,fundamentals for only 29% of checked stocks; the Mispricing lens saw part of the market; ran 30 hours after the close
+2026-11-17,2563,2545,2372,671,18,0.993,0.284,0.283,,,18,59,1,0,113,0,2026-11-17T21:49:15Z,0.8,warn,fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market
+2026-11-18,2563,2542,2370,663,18,0.992,0.281,0.28,,,21,59,0,0,113,0,2026-11-19T02:50:42Z,5.8,warn,fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market
+2026-11-19,2563,2540,2367,0,0,0.991,0.0,0.0,,,23,59,0,0,114,0,2026-11-20T02:36:23Z,5.6,warn,fundamentals for only 0% of checked stocks; the Mispricing lens saw part of the market
+2026-11-23,2563,2541,2370,651,18,0.991,0.276,0.275,,,22,59,1,0,111,0,2026-11-24T00:50:53Z,3.8,warn,fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market
+2026-11-24,2563,2542,2367,937,18,0.992,0.397,0.396,,,21,60,1,0,114,0,2026-11-24T23:04:25Z,2.1,warn,fundamentals for only 40% of checked stocks; the Mispricing lens saw part of the market

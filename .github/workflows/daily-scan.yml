@@ -58,6 +58,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.MARKET_TEAM_ANTHROPIC_API_KEY }}
       - name: Export site data
         run: python scripts/export_site.py
+      - name: Data health and market trend (site/data/health.json, trend.json; warnings never fail the scan)
+        run: python scripts/build_health_trend.py
+        continue-on-error: true
       - name: Weekly record snapshot (first run of each ISO week, never overwritten)
         run: python scripts/snapshot_record.py
       - name: Call log check (history must be append-only)
@@ -76,7 +79,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           # add only the paths that exist: data/universe is created only when the iShares Russell 2000 pull works,
           # data/snapshots only once the first weekly snapshot is written
-          for p in reports data/picks.csv data/snapshots data/latest_scan.json data/charts.json data/ai_usage.json data/universe site/data; do
+          for p in reports data/picks.csv data/snapshots data/latest_scan.json data/charts.json data/ai_usage.json data/universe data/health_log.csv data/trend_log.csv site/data; do
             if [ -e "$p" ]; then git add "$p"; else echo "::warning::$p not present, skipped (Russell 2000 pull may have failed, or no snapshot yet)"; fi
           done
           # title with the scan's US market as-of date, not the run date: a late start after midnight UTC must not

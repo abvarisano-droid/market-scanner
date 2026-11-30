@@ -1,0 +1,58 @@
+/* Market view (#/market). Spec, 2026-11-30 (WEB_DESIGN_REFERENCE.md section 6), on the site's existing tokens:
+   type    regime word as h1, clamp(56px,9vw,96px) serif; reading 17px (15px phone) / tile figure 30px mono / body 15px / caption 13px, labels = .label
+   palette bg #050a10, surface var(--tm-panel), text #dfe8ee, muted #8a98a6, accent #34e0d6 (S&P 500, Risk-on),
+           #5b7cfa (Russell 2000), muted (International), #ff7a45 (down, Risk-off). Mixed stays neutral text.
+   space   8px base, panel padding 20px (16px phone), gaps 16px, main max width as the site (1200px)
+   radii   var(--r-tile) 12px, 1px var(--tm-edge) borders, no new shadows
+   motion  one entrance: opacity 0 to 1 + translateY(8px) to 0, 420ms cubic-bezier(.2,.8,.2,1); none under reduced motion
+   layout  chart box reserves its height (aspect-ratio), so nothing shifts when data lands (CLS 0) */
+.mk{--mk-s1:#34e0d6;--mk-s2:#5b7cfa;--mk-s3:#8a98a6;--mk-down:#ff7a45;--mk-ink:#dfe8ee;--mk-mute:#8a98a6;
+  --mk-panel:var(--tm-panel,#07111a);--mk-edge:var(--tm-edge,rgba(52,224,214,.16));--mk-r:var(--r-tile,12px)}
+.mk-tile,.mk-chart,.mk-tw,.mk-sec{background:var(--mk-panel);border:1px solid var(--mk-edge);border-radius:var(--mk-r)}
+.mk-regime{margin-top:18px}
+.mk-hero h1.on{color:var(--mk-s1)}
+.mk-hero h1.off{color:var(--mk-down)}
+.mk-read{font-size:17px;line-height:1.5;color:var(--mk-mute);max-width:60ch;margin:0}
+.mk-read b{color:var(--mk-ink);font-weight:600}
+.mk-div{margin:12px 0 0;font-size:15px;color:var(--mk-down)}
+.mk-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
+.mk-tile{padding:16px 20px;display:flex;flex-direction:column;gap:6px}
+.mk-tile b{font:500 30px/1.1 var(--tm-mono,var(--mono));color:var(--mk-ink)}
+.mk-tile b.pos,.mk-sec .pos,.mk-table .pos{color:var(--mk-s1)}
+.mk-tile b.neg,.mk-sec .neg,.mk-table .neg{color:var(--mk-down)}
+.mk-sub{font-size:13px;color:var(--mk-mute)}
+.mk-s{margin-top:48px}
+.mk-s h2:empty{display:none}
+.mk-chart{margin:16px 0 0;padding:16px 20px 12px}
+.mk-chart svg{display:block;width:100%;height:auto}
+.mk-grid{stroke:#13232e;stroke-width:1}
+.mk-mid{stroke:#2a4150;stroke-width:1;stroke-dasharray:4 4}
+.mk-ax{fill:var(--mk-mute);font:11px var(--tm-mono,var(--mono))}
+.mk-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.mk-line.s1{stroke:var(--mk-s1);stroke-width:2.5}.mk-line.s2{stroke:var(--mk-s2)}.mk-line.s3{stroke:var(--mk-s3)}
+.mk-dot.s1{fill:var(--mk-s1)}.mk-dot.s2{fill:var(--mk-s2)}.mk-dot.s3{fill:var(--mk-s3)}
+.mk-end{font:12px var(--tm-mono,var(--mono))}.mk-end.s1{fill:var(--mk-s1)}.mk-end.s2{fill:var(--mk-s2)}.mk-end.s3{fill:var(--mk-s3)}
+.mk-cap{font-size:13px;color:var(--mk-mute);margin:8px 0 0;max-width:80ch}
+.mk-tw{margin-top:16px;overflow-x:auto}
+.mk-table{width:100%;border-collapse:collapse;font-size:14px}
+.mk-table th,.mk-table td{padding:10px 14px;text-align:right;border-bottom:1px solid #13232e;white-space:nowrap}
+.mk-table th:first-child{text-align:left}.mk-table thead th{color:var(--mk-mute);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.mk-table tbody tr:last-child th,.mk-table tbody tr:last-child td{border-bottom:0}
+.mk-sec{list-style:none;margin:16px 0 0;padding:8px 20px}
+.mk-sec li{display:grid;grid-template-columns:minmax(120px,1.3fr) 2fr 72px 110px;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid #13232e;font-size:14px}
+.mk-sec li:last-child{border-bottom:0}
+.mk-bar{position:relative;height:8px;background:linear-gradient(90deg,transparent calc(50% - .5px),#2a4150 calc(50% - .5px),#2a4150 calc(50% + .5px),transparent calc(50% + .5px))}
+.mk-bar i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--mk-s1)}.mk-bar i.neg{background:var(--mk-down)}
+.mk-sec .num{font-family:var(--tm-mono,var(--mono));text-align:right}.mk-sb{color:var(--mk-mute);font-size:12px}
+.mk-hero h1{font-size:clamp(56px,9vw,96px);line-height:1}
+.mk>section,.mk>div,.mk>details{animation:mk-in 420ms cubic-bezier(.2,.8,.2,1) both}
+.mk>:nth-child(2){animation-delay:60ms}.mk>:nth-child(3){animation-delay:120ms}.mk>:nth-child(n+4){animation-delay:180ms}
+@keyframes mk-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mk>*{animation:none}}
+@media (max-width:759px){
+  .mk-read{font-size:15px}
+  .mk-tiles{grid-template-columns:1fr 1fr;gap:12px}.mk-tile{padding:14px 16px}.mk-tile b{font-size:26px}
+  .mk-chart{padding:12px 12px 10px}
+  .mk-sec{padding:4px 16px}.mk-sec li{grid-template-columns:1fr 64px;grid-template-areas:"n v" "b b" "s s";gap:6px 12px}
+  .mk-sname{grid-area:n}.mk-sec li>.num:not(.mk-sb){grid-area:v}.mk-bar{grid-area:b}.mk-sb{grid-area:s;text-align:left!important}
+}
