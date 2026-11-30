@@ -3,7 +3,7 @@ name: Deploy site to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", ".github/workflows/pages.yml"]  # a change to this workflow deploys too, so it is tested at once
   workflow_run:
     workflows: ["Daily scan", "Weekly SEC refresh", "Scan watchdog"]
     types: [completed]
