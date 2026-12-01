@@ -36,6 +36,11 @@ def mulberry(seed):
     return nxt
 
 
+def half_up(count, n):
+    # Python round() is half-to-even, JS Math.round is half-up; mirror JS so exact ties agree.
+    return math.floor(count / n * 100 + 0.5)
+
+
 def simulate(dc, k, h, seed, n=1000):
     r = np.diff(np.log(np.asarray(dc[: k + 1], dtype=float)))
     r = r - r.mean()
@@ -44,7 +49,7 @@ def simulate(dc, k, h, seed, n=1000):
     ends = r[idx].sum(axis=1)
     start = dc[k]
     return {"p10": start * math.exp(np.percentile(ends, 10)), "p50": start * math.exp(np.percentile(ends, 50)),
-            "p90": start * math.exp(np.percentile(ends, 90)), "up": round((ends > 0).sum() / n * 100)}
+            "p90": start * math.exp(np.percentile(ends, 90)), "up": half_up(int((ends > 0).sum()), n)}
 
 
 def regime(dc, k):
@@ -83,6 +88,58 @@ def test_range_js_matches_python(t):
             assert a[q] == pytest.approx(b[q], rel=1e-9)
         assert a["hit"] == b["hit"] and a["upPct"] == b["up"] and a["regime"] == b["regime"]
     assert out["today"]["p10"] < p["dc"][-1] < out["today"]["p90"]
+
+
+TIE_TICKER = "TIE3"
+
+
+def tie_series(n=260):
+    """Deterministic synthetic closes, rounded to 4 places; no network, no files."""
+    nxt = mulberry(fnv("tie-fixture"))
+    c, out = 100.0, []
+    for _ in range(n):
+        c *= math.exp((nxt() - 0.5) * 0.04)
+        out.append(round(c, 4))
+    return out
+
+
+def tie_up_counts(dc, t):
+    last = len(dc) - 1
+    counts = []
+    for j, k in enumerate([last - 20 - 15 * j for j in range(4, -1, -1)]):
+        r = np.diff(np.log(np.asarray(dc[: k + 1], dtype=float)))
+        r = r - r.mean()
+        nxt = mulberry(fnv(f"{t}|{j}"))
+        idx = np.array([[math.floor(nxt() * len(r)) for _ in range(20)] for _ in range(1000)])
+        counts.append(int((r[idx].sum(axis=1) > 0).sum()))
+    return counts
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_range_js_matches_python_on_rounding_tie():
+    """TIE3 has a round whose up count is 485 (48.5%): JS Math.round gives 49, Python round() gives 48."""
+    dc, t = tie_series(), TIE_TICKER
+    counts = tie_up_counts(dc, t)
+    ties = [c for c in counts if c % 10 == 5 and (c // 10) % 2 == 0]
+    assert ties, counts
+    assert round(ties[0] / 1000 * 100) != math.floor(ties[0] / 1000 * 100 + 0.5)
+    js = f"const R=require({json.dumps(str(SITE / 'range.js'))});" \
+         f"console.log(JSON.stringify(R.summary({json.dumps(dc)},{json.dumps(t)})))"
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    rounds, hits = py_summary(dc, t)
+    assert out["hits"] == hits and len(out["rounds"]) == 5
+    assert [r["upPct"] for r in out["rounds"]] == [half_up(c, 1000) for c in counts]
+    for a, b in zip(out["rounds"], rounds):
+        for q in ("p10", "p50", "p90"):
+            assert a[q] == pytest.approx(b[q], rel=1e-9)
+        assert a["hit"] == b["hit"] and a["upPct"] == b["up"] and a["regime"] == b["regime"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_half_up_matches_js_math_round_for_all_counts():
+    js = "console.log(JSON.stringify(Array.from({length:1001},(_, c)=>Math.round(c/1000*100))))"
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert out == [half_up(c, 1000) for c in range(1001)]
 
 
 def test_range_copy_is_honest():
