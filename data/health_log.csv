@@ -11,3 +11,4 @@ date,universe,with_data,passed_checks,scored,picks,price_share,fundamentals_shar
 2026-11-23,2563,2541,2370,651,18,0.991,0.276,0.275,,,22,59,1,0,111,0,2026-11-24T00:50:53Z,3.8,warn,fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market
 2026-11-24,2563,2542,2367,937,18,0.992,0.397,0.396,,,21,60,1,0,114,0,2026-11-24T23:04:25Z,2.1,warn,fundamentals for only 40% of checked stocks; the Mispricing lens saw part of the market
 2026-11-30,2563,2539,2359,1161,18,0.991,0.495,0.492,1191,0,24,62,2,0,116,0,2026-12-01T07:36:18Z,10.6,warn,fundamentals for only 50% of checked stocks; the Mispricing lens saw part of the market
+2026-12-01,2563,2539,2360,819,18,0.991,0.348,0.347,1538,0,24,63,0,0,116,0,2026-12-01T22:06:22Z,1.1,warn,fundamentals for only 35% of checked stocks; the Mispricing lens saw part of the market
