@@ -67,27 +67,60 @@ def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
     return out
 
 
+INFO_RETRY_ROUNDS = ((10, 4), (30, 2))  # (pause in seconds, workers) for each retry round over the failures
+
+
+def _empty(row: dict) -> bool:
+    return all(row.get(k) is None for k in FUNDAMENTAL_FIELDS)
+
+
 def _info(ticker: str) -> dict:
+    """Yahoo fundamentals for one ticker. An empty answer (Yahoo throttling shows up as 401 "Invalid Crumb" and an
+    empty dict) is returned but never cached, so a retry or a re-run asks again instead of reusing the failure."""
     import yfinance as yf
 
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"info_{ticker}.json"
     if f.exists() and time.time() - f.stat().st_mtime < 20 * 3600:
-        return json.loads(f.read_text())
+        row = json.loads(f.read_text())
+        if not _empty(row):
+            return row
     try:
         info = yf.Ticker(ticker).info or {}
     except Exception as exc:
         log.debug("info %s failed: %s", ticker, exc)
         info = {}
     row = {k: info.get(k) for k in FUNDAMENTAL_FIELDS}
-    f.write_text(json.dumps(row))
+    if not _empty(row):
+        f.write_text(json.dumps(row))
     return row
 
 
-def fundamentals(tickers: list[str], workers: int = 16) -> pd.DataFrame:
+def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_ROUNDS,
+                 sleep=time.sleep) -> pd.DataFrame:
+    """Fundamentals for every ticker, then slower retry rounds for the ones that came back empty.
+
+    Nov 2026: at ~2,300 calls a night Yahoo throttled most of them and 60% of stocks silently lost their
+    fundamentals (and so their mispricing score). The result carries attrs["fetch"] = {requested, ok, recovered,
+    failed} so the run's health record can show it."""
     with ThreadPoolExecutor(workers) as ex:
-        rows = list(ex.map(_info, tickers))
-    return pd.DataFrame(rows, index=tickers)
+        rows = dict(zip(tickers, ex.map(_info, tickers)))
+    first_fail = [t for t in tickers if _empty(rows[t])]
+    todo = first_fail
+    for pause, n in retry_rounds:
+        if not todo:
+            break
+        log.warning("fundamentals: %d of %d empty, retrying after %ds with %d workers", len(todo), len(tickers), pause, n)
+        sleep(pause)
+        with ThreadPoolExecutor(n) as ex:
+            rows.update(zip(todo, ex.map(_info, todo)))
+        todo = [t for t in todo if _empty(rows[t])]
+    df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
+    df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
+                         "recovered": len(first_fail) - len(todo), "failed": len(todo)}
+    if todo:
+        log.warning("fundamentals: %d of %d still empty after retries", len(todo), len(tickers))
+    return df
 
 
 def news(ticker: str, limit: int = 8) -> list[dict]:

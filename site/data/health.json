@@ -1,0 +1,142 @@
+{
+ "latest": {
+  "date": "2026-11-24",
+  "universe": 2563,
+  "with_data": 2542,
+  "passed_checks": 2367,
+  "scored": 937,
+  "picks": 18,
+  "price_share": 0.992,
+  "fundamentals_share": 0.397,
+  "scored_share": 0.396,
+  "fetch_failed": null,
+  "fetch_recovered": null,
+  "dropped_no_data": 21,
+  "dropped_short_history": 60,
+  "dropped_stale": 1,
+  "dropped_bad_values": 0,
+  "dropped_illiquid": 114,
+  "dropped_baskets": 0,
+  "generated_at": "2026-11-24T23:04:25Z",
+  "lag_hours": 2.1,
+  "status": "warn",
+  "warnings": "fundamentals for only 40% of checked stocks; the Mispricing lens saw part of the market"
+ },
+ "history": [
+  {
+   "date": "2026-10-30",
+   "status": "ok",
+   "price_share": 0.998,
+   "fundamentals_share": 0.998,
+   "scored_share": 0.997,
+   "fetch_failed": null,
+   "lag_hours": 13.2,
+   "warnings": null
+  },
+  {
+   "date": "2026-11-02",
+   "status": "warn",
+   "price_share": 0.996,
+   "fundamentals_share": 0.296,
+   "scored_share": 0.295,
+   "fetch_failed": null,
+   "lag_hours": 6.6,
+   "warnings": "fundamentals for only 30% of checked stocks; the Mispricing lens saw part of the market"
+  },
+  {
+   "date": "2026-11-03",
+   "status": "warn",
+   "price_share": 0.994,
+   "fundamentals_share": 0.544,
+   "scored_share": 0.541,
+   "fetch_failed": null,
+   "lag_hours": 23.5,
+   "warnings": "fundamentals for only 54% of checked stocks; the Mispricing lens saw part of the market; ran 24 hours after the close"
+  },
+  {
+   "date": "2026-11-04",
+   "status": "warn",
+   "price_share": 0.994,
+   "fundamentals_share": 0.281,
+   "scored_share": 0.28,
+   "fetch_failed": null,
+   "lag_hours": 28.8,
+   "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market; ran 29 hours after the close"
+  },
+  {
+   "date": "2026-11-05",
+   "status": "warn",
+   "price_share": 0.994,
+   "fundamentals_share": 0.418,
+   "scored_share": 0.416,
+   "fetch_failed": null,
+   "lag_hours": 28.2,
+   "warnings": "fundamentals for only 42% of checked stocks; the Mispricing lens saw part of the market; ran 28 hours after the close"
+  },
+  {
+   "date": "2026-11-10",
+   "status": "warn",
+   "price_share": 0.993,
+   "fundamentals_share": 0.29,
+   "scored_share": 0.289,
+   "fetch_failed": null,
+   "lag_hours": 29.6,
+   "warnings": "fundamentals for only 29% of checked stocks; the Mispricing lens saw part of the market; ran 30 hours after the close"
+  },
+  {
+   "date": "2026-11-17",
+   "status": "warn",
+   "price_share": 0.993,
+   "fundamentals_share": 0.284,
+   "scored_share": 0.283,
+   "fetch_failed": null,
+   "lag_hours": 0.8,
+   "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market"
+  },
+  {
+   "date": "2026-11-18",
+   "status": "warn",
+   "price_share": 0.992,
+   "fundamentals_share": 0.281,
+   "scored_share": 0.28,
+   "fetch_failed": null,
+   "lag_hours": 5.8,
+   "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market"
+  },
+  {
+   "date": "2026-11-19",
+   "status": "warn",
+   "price_share": 0.991,
+   "fundamentals_share": 0.0,
+   "scored_share": 0.0,
+   "fetch_failed": null,
+   "lag_hours": 5.6,
+   "warnings": "fundamentals for only 0% of checked stocks; the Mispricing lens saw part of the market"
+  },
+  {
+   "date": "2026-11-23",
+   "status": "warn",
+   "price_share": 0.991,
+   "fundamentals_share": 0.276,
+   "scored_share": 0.275,
+   "fetch_failed": null,
+   "lag_hours": 3.8,
+   "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market"
+  },
+  {
+   "date": "2026-11-24",
+   "status": "warn",
+   "price_share": 0.992,
+   "fundamentals_share": 0.397,
+   "scored_share": 0.396,
+   "fetch_failed": null,
+   "lag_hours": 2.1,
+   "warnings": "fundamentals for only 40% of checked stocks; the Mispricing lens saw part of the market"
+  }
+ ],
+ "thresholds": {
+  "price_share": 0.95,
+  "fundamentals_share": 0.8,
+  "lag_hours": 20
+ }
+}
