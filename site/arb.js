@@ -55,7 +55,7 @@
         '<td class="num r' + (c.annualized != null && c.annualized < 0 ? " neg" : "") + '">' + pct(c.annualized, 1) + "</td>" +
         '<td class="num r">' + (c.days_to_close == null ? "Unknown" : esc(c.days_to_close)) + "</td>" +
         '<td class="num"><span class="arb-ch"><span class="track"><span class="fill" style="transform:scaleX(' + (ch == null ? 0 : ch) + ')"></span></span>' +
-          pct(ch, 0) + (unverifiedCalc(d) ? ' <small title="Uses an unverified input">U</small>' : "") + "</span></td>" +
+          pct(ch, 0) + (unverifiedCalc(d) ? ' <small><a class="arb-u" href="#arb-legend" aria-label="U: uses an unverified input. See the note below the table." title="Uses an unverified input">U</a></small>' : "") + "</span></td>" +
         '<td class="num r">' + esc(c.open_steps) + "</td></tr>";
     }).join("");
     [].forEach.call(table.querySelectorAll("th"), function (th) {

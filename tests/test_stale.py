@@ -1,0 +1,42 @@
+"""Stale-scan banner text: site/stale.js run through Node, plus the arb U flag link."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SITE = Path(__file__).resolve().parent.parent / "site"
+
+
+def note(asof, missed, today):
+    js = f"const S=require({json.dumps(str(SITE / 'stale.js'))});" \
+         f"console.log(JSON.stringify(S.staleNote({json.dumps(asof)},{json.dumps(missed)},{json.dumps(today)})))"
+    return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_stale_note_cases():
+    assert note("2026-11-24", ["2026-11-25", "2026-11-27"], "2026-12-01") == \
+        "Latest scan is 2026-11-24, 7 days old. Scans missed on 2026-11-25, 2026-11-27."
+    assert note("2026-11-30", ["2026-12-01"], "2026-12-01") == \
+        "Latest scan is 2026-11-30, 1 day old. Scan missed on 2026-12-01."
+    assert note("2026-11-24", ["2026-11-25"], "2026-12-01").endswith("Scan missed on 2026-11-25.")
+    assert "Latest scan is 2026-01-31, 31 days old." in note("2026-01-31", ["2026-02-02"], "2026-03-03")
+    assert note("2026-12-28", ["2026-12-29"], "2027-01-02").startswith("Latest scan is 2026-12-28, 5 days old.")
+    assert note(None, ["2026-11-25", "2026-11-27"], "2026-12-01") == "Scans missed on 2026-11-25, 2026-11-27."
+    assert note("garbage", ["2026-11-25"], "2026-12-01") == "Scan missed on 2026-11-25."
+
+
+def test_app_uses_stale_note():
+    app = (SITE / "app.js").read_text()
+    assert "may be a day behind" not in app
+    assert "STALE.staleNote" in app
+    idx = (SITE / "index.html").read_text()
+    assert idx.index("stale.js?v=1") < idx.index("app.js?v=")
+
+
+def test_arb_u_flag_links_to_legend():
+    js = (SITE / "arb.js").read_text()
+    assert 'href="#arb-legend"' in js and 'aria-label="U: uses an unverified input' in js
+    assert 'id="arb-legend"' in (SITE / "arb.html").read_text()

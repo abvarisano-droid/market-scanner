@@ -312,13 +312,14 @@
       if (!v) { res.innerHTML = ""; return; }
       var r = LK[v];
       if (!r) { res.innerHTML = '<p class="note">No scored data for "' + esc(v) + '" in the latest scan. It may be outside the universe or failed a data check.</p>'; return; }
+      var price = r.ch && window.V5 ? V5.chartBox(v) : (r.spark && r.spark.length >= 2 ? spark(r.spark) + '<p class="note">Last 60 closes. The full 3-year chart and price tiles are drawn only for tickers the scan has called.</p>' : '<p class="note">No price history for this ticker in the latest scan.</p>');
       res.innerHTML = '<div class="card fade"><span class="label">' + esc((r.ix && r.ix.length > 1 ? r.ix.join(", ") + " | " : r.i ? r.i + " | " : "") + (r.s || "")) + "</span><h2>" + esc(v) + " <span style=\"color:var(--muted);font-size:.5em\">" + esc(r.n) + '</span></h2><div class="meta"><span class="label">Last close ' + (r.c == null ? "n/a" : (Math.abs(r.c) < 1 ? String(+r.c.toPrecision(4)) : r.c.toFixed(2)) + (r.cur ? " " + esc(r.cur) : "")) + '</span><span class="label">As of ' + esc(S.latest.asof) + "</span></div>" +
-        (r.ch && window.V5 ? V5.chartBox(v) : spark(r.spark)) + '<div class="hzs">' + hzCard("Mispricing", r.mp, true) + hzCard("Short-term", r.st) + hzCard("Swing", r.sw) + '</div><p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></div>';
+        price + '<div class="hzs">' + hzCard("Mispricing", r.mp, true) + hzCard("Short-term", r.st) + hzCard("Swing", r.sw) + '</div><p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></div>';
       var cb = res.querySelector(".chartbox"); if (cb) V5.chart(cb);
       if (window.V5) V5.link(res, v);
     }
     q.addEventListener("input", function () { show(q.value); });
-    document.getElementById("f").addEventListener("submit", function (e) { e.preventDefault(); show(q.value); });
+    document.getElementById("f").addEventListener("submit", function (e) { e.preventDefault(); if (!q.value.trim()) { res.innerHTML = '<p class="note">Type a ticker first.</p>'; return; } show(q.value); });
     [].forEach.call(app.querySelectorAll(".sugg button"), function (b) { b.addEventListener("click", function () { q.value = b.getAttribute("data-t"); show(q.value); }); });
     show(sym);
   }
@@ -535,7 +536,8 @@
     fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
       if (!w || !w.missed || !w.missed.length) return;
       var el = document.getElementById("wd");
-      el.textContent = "Scan missed on " + w.missed.join(", ") + ". Results below may be a day behind.";
+      var n = new Date(), pad = function (x) { return (x < 10 ? "0" : "") + x; };
+      el.textContent = STALE.staleNote(S.latest.asof, w.missed, n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate()));
       el.hidden = false;
     }).catch(function () {});
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */
