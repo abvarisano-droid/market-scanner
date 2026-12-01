@@ -269,7 +269,7 @@
       var dl = document.getElementById("ltl"); if (dl) dl.innerHTML = Object.keys(d.stocks).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("");
     } });
     /* the terminal on top: same featured stock, real scan numbers (terminal.js) */
-    if (window.TERM && V5.data) V5.data().then(function (d) { var t = V5.featured(d); return load("data/charts/" + encodeURIComponent(t) + ".json").then(function (c) { var th = document.getElementById("tmhost"); if (th && th.isConnected) TERM.mount(th, L, t, c); }); }).catch(function () {});
+    if (window.TERM && V5.data) V5.data().then(function (d) { var t = V5.featured(d); return load("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (c) { var th = document.getElementById("tmhost"); if (th && th.isConnected) TERM.mount(th, L, t, c); }); }).catch(function () {});
     document.getElementById("lf").addEventListener("submit", function (e) {
       e.preventDefault();
       var q = document.getElementById("lq").value.trim().toUpperCase(); if (!q) { document.getElementById("lmsg").textContent = "Type a ticker first."; return; }

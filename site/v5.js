@@ -72,7 +72,7 @@
   var DEF = ["ma50", "ma200", "fan"], STATS = ["Last close", "1 year", "52-week range", "Yearly volatility", "Next event"];
   var COL = { up: "#34e0d6", dn: "#ff7a45", m50: "#c9d6df", m200: "#9c8fd0", bb: "#6fa8c8", up1: "#34e0d6", flat: "#d9f9f7", dn1: "#ff7a45" };
   function getChart(t) {
-    if (!CH[t]) CH[t] = fetch("data/charts/" + encodeURIComponent(t) + ".json").then(function (r) { if (!r.ok) throw new Error("chart"); return r.json(); });
+    if (!CH[t]) CH[t] = fetch("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (r) { if (!r.ok) throw new Error("chart"); return r.json(); });
     return CH[t];
   }
   function getInd() {

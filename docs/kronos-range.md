@@ -28,7 +28,7 @@ Each night after the scan, the open-source Kronos-small model (MIT, pinned in `k
 | Loading | safetensors only, sha256 checked against the manifest; pickle weight files are refused; config keys and types are checked |
 | Sampling | T 1.0, top_p 0.9 (the upstream README defaults), 100 paths, seed from the ticker and date |
 | Input | last 64 daily candles (open, high, low, close, volume) from `data/charts.json`, split and dividend adjusted |
-| Output file | `site/data/kronos/<T>.json`: as-of, base close, dates, p10, p50 and p90 per step, up and down counts, 16 paths, last 30 closes, held count and text; `index.json` lists the pages that have one |
+| Output file | `site/data/kronos/<T>.json` (a ticker that is a Windows reserved name, such as CON, is saved as `CON_.json`; see `scanner/tickerfile.py`): as-of, base close, dates, p10, p50 and p90 per step, up and down counts, 16 paths, last 30 closes, held count and text; `index.json` lists the pages that have one |
 | Tickers | stock-page tickers (the scan's called names). `data/kronos_watchlist.json` (empty: the Market Team watchlist is private) goes first, then the pages whose range is missing or oldest; at most 36 a night |
 | Runtime | about 20 to 35 s per ticker measured on a 4 core CPU (shared sandbox; up to 100 s under heavy load); the model step stops starting tickers after 13 minutes |
 

@@ -1,7 +1,7 @@
 /* Kronos model range card on stock pages (2026-11-02). Spec: docs/kronos-range.md.
    A model range, not a prediction. Not investment advice.
    Static: one inline SVG (no animation, so nothing to reduce for reduced motion) inside the replay's stage colors, and
-   the replay's panel cells (.rgc, .rgseg, .rgh) for the numbers. Data: data/kronos/<T>.json, written each night by
+   the replay's panel cells (.rgc, .rgseg, .rgh) for the numbers. Data: data/kronos/<T>.json (reserved Windows names get a trailing _, tickerfile.js), written each night by
    scripts/kronos_bands.py. The section keeps a fixed stage height from the first paint, so filling it moves nothing. */
 (function () {
   var COL = { grid: "#10202a", axis: "#5f7a80", teal: "#34e0d6", red: "#ff7a45", median: "#d9f9f7", ink: "#d8e6e6" };
@@ -73,7 +73,7 @@
       .catch(function (e) { IDX = null; throw e; });  /* a failed index is fetched again on the next page */
     IDX.then(function (ix) {
       if (!ix || !ix.pages || !Object.prototype.hasOwnProperty.call(ix.pages, t)) throw new Error("none");
-      return fetch("data/kronos/" + encodeURIComponent(t) + ".json?v=" + encodeURIComponent(ix.pages[t] || ""));
+      return fetch("data/kronos/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json?v=" + encodeURIComponent(ix.pages[t] || ""));
     }).then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); }).then(function (d) {
       if (!sec.isConnected) return;
       if (!d || !d.p50 || !d.p50.length) throw new Error("bad");

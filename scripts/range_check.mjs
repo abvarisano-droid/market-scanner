@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 let pw; try { pw = require("playwright"); } catch { pw = require("/opt/node22/lib/node_modules/playwright"); }
 const R = require("../site/range.js");
+const { fileStem } = require("../site/tickerfile.js");
 const BASE = process.argv[2] || "http://127.0.0.1:8123", OUT = process.argv[3] || "";
 const fmt = v => { const a = Math.abs(v), d = a >= 10000 ? 0 : a >= 1000 ? 1 : 2; return v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); };
 const results = [], fail = [];
@@ -42,7 +43,7 @@ for (const [w, h, th] of [[390, 844, 4], [1280, 900, 0]]) {
     await pg.waitForTimeout(2500);
     const it = await idle(cdp, pg), cls = await pg.evaluate(() => window.__cls), ov = await overflow(pg);
     const t = await pg.evaluate(() => V5.data().then(d => V5.featured(d)));
-    const dc = JSON.parse(readFileSync(new URL(`../site/data/charts/${t}.json`, import.meta.url))).dc, ex = expected(t, dc), r5 = ex.rounds[4];
+    const dc = JSON.parse(readFileSync(new URL(`../site/data/charts/${fileStem(t)}.json`, import.meta.url))).dc, ex = expected(t, dc), r5 = ex.rounds[4];
     const fr = await pg.textContent(".rgfr"), live = await pg.evaluate(() => window.__live.join(" | "));
     ok(fr === (r5.hit ? "1/1" : "0/1"), `landing ${w} fraction ${fr}`);
     ok(live.includes(`${fmt(r5.p10)} to ${fmt(r5.p90)}`) && live.includes(r5.hit ? "HIT" : "MISS"), `landing ${w} live ${live}`);
@@ -57,7 +58,7 @@ for (const [w, h, th] of [[390, 844, 4], [1280, 900, 0]]) {
     await pg.locator(".tgplay").scrollIntoViewIfNeeded(); await pg.waitForTimeout(300);
     await pg.focus(".tgplay"); await pg.keyboard.press("Enter");
     await pg.waitForSelector(".rg .rgpill", { state: "attached" });
-    const ex = expected(t, JSON.parse(readFileSync(new URL(`../site/data/charts/${t}.json`, import.meta.url))).dc);
+    const ex = expected(t, JSON.parse(readFileSync(new URL(`../site/data/charts/${fileStem(t)}.json`, import.meta.url))).dc);
     if (!full) { await pg.waitForSelector(".rg .rgring.hit, .rg .rgring.miss", { timeout: 30000, state: "attached" }); for (let k = 0; k < 5; k++) { await pg.click(".rgnext"); await pg.waitForTimeout(150); } }
     await pg.waitForFunction(() => /^TODAY/.test(document.querySelector(".rgpill").textContent) && document.querySelector(".rglog").textContent.includes("12-month range"), null, { timeout: 120000 });
     /* settle: a one-off garbage collection can land a few seconds after a long throttled run */
