@@ -14,6 +14,7 @@ import pandas as pd
 from scanner import charts as charts_mod
 from scanner import tracker
 from scanner.labels import BANNED, BEARISH, BULLISH, normalize, round_price
+from scanner.tickerfile import file_stem, ticker_from_stem
 
 LENSES = tracker.LENSES
 DISCLAIMER = "Not investment advice."
@@ -140,7 +141,7 @@ def build_v5(scan: dict, lookup: dict) -> dict:
 
 
 def write_charts(stocks: dict, store: dict, site_dir) -> list[str]:
-    """One small file per called ticker: site/data/charts/<TICKER>.json. Stale files are removed."""
+    """One small file per called ticker: site/data/charts/<TICKER>.json (reserved Windows names get a trailing _ on the stem, see scanner/tickerfile.py). Stale files are removed."""
     d = Path(site_dir) / "data" / "charts"
     d.mkdir(parents=True, exist_ok=True)
     done = []
@@ -148,10 +149,10 @@ def write_charts(stocks: dict, store: dict, site_dir) -> list[str]:
         p = store.get(t)
         if not p:
             continue
-        (d / f"{t}.json").write_text(json.dumps(p, separators=(",", ":"), sort_keys=True))
+        (d / f"{file_stem(t)}.json").write_text(json.dumps(p, separators=(",", ":"), sort_keys=True))
         done.append(t)
     for f in d.glob("*.json"):
-        if f.stem not in done:
+        if ticker_from_stem(f.stem) not in done:
             f.unlink()
     return done
 

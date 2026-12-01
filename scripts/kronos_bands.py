@@ -5,7 +5,7 @@ A model range, not a prediction. Not investment advice.
            range is oldest or missing) and writes their last 64 daily candles from data/charts.json, which ends at the
            scan's last completed close: no later candle exists in the file.
   (model)  kronos/run_model.py samples the paths with the network blocked. Its output is data.
-  ingest   (trusted, no model code) checks the output, writes site/data/kronos/<T>.json for every refreshed page,
+  ingest   (trusted, no model code) checks the output, writes site/data/kronos/<T>.json (reserved Windows names get a trailing _, scanner/tickerfile.py) for every refreshed page,
            appends tonight's next-day bands to data/kronos_log.csv (append-only), and recomputes the walk-forward
            "held its p10 to p90 range" count for every page that has a Kronos file.
 
@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scanner import kronos_band as kb  # noqa: E402
+from scanner.tickerfile import file_stem, ticker_from_stem  # noqa: E402
 
 CHARTS = ROOT / "data" / "charts.json"
 WATCHLIST = ROOT / "data" / "kronos_watchlist.json"
@@ -52,7 +53,7 @@ def watchlist(path: Path = WATCHLIST) -> list[str]:
 def order(charts: dict, wl: list[str], out_dir: Path = OUT_DIR, cap: int = MAX_TICKERS) -> list[str]:
     """Watchlist pages first, then pages whose Kronos range is missing or oldest, then A to Z; capped."""
     pages = sorted(t for t in charts if TICKER_RE.match(t))
-    age = {t: (load_json(out_dir / f"{t}.json", {}) or {}).get("asof") or "" for t in pages}
+    age = {t: (load_json(out_dir / f"{file_stem(t)}.json", {}) or {}).get("asof") or "" for t in pages}
     first = [t for t in wl if t in charts]
     rest = sorted((t for t in pages if t not in first), key=lambda t: (age[t], t))
     return (first + rest)[:cap]
@@ -127,7 +128,7 @@ def ingest(inp: dict, raw: dict, charts: dict, out_dir: Path = OUT_DIR, log_path
                              "next_p50": f"{b['next']['p50']:.6f}", "next_p90": f"{b['next']['p90']:.6f}", "paths": n, "model": model})
             rows = kb.daily_rows(charts[t])
             pg = page(t, s, b, base, model, {"held": 0, "scored": 0, "window": kb.WINDOW}, charts[t].get("cur"))
-            (out_dir / f"{t}.json").write_text(json.dumps(pg, separators=(",", ":")), encoding="utf-8")
+            (out_dir / f"{file_stem(t)}.json").write_text(json.dumps(pg, separators=(",", ":")), encoding="utf-8")
             rep["written"].append(t)
     kb.append_log(log_path, log_rows)
     log = kb.read_log(log_path)
@@ -136,7 +137,7 @@ def ingest(inp: dict, raw: dict, charts: dict, out_dir: Path = OUT_DIR, log_path
         if f.name == "index.json":
             continue
         pg = load_json(f, None)
-        t = f.stem
+        t = ticker_from_stem(f.stem)
         if not isinstance(pg, dict) or t not in charts:
             continue
         h = kb.held(log, t, kb.daily_rows(charts[t]))

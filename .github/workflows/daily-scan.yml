@@ -226,6 +226,7 @@ jobs:
           mkdir -p "$T/scripts" "$T/scanner"
           cp scripts/kronos_bands.py "$T/scripts/"
           cp scanner/kronos_band.py "$T/scanner/"
+          cp scanner/tickerfile.py "$T/scanner/"
           : > "$T/scanner/__init__.py"
           echo "TRUSTED=$T" >> "$GITHUB_ENV"
           echo "DIGEST=$(cd "$T" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-64)" >> "$GITHUB_ENV"

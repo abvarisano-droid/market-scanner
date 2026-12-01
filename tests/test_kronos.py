@@ -146,3 +146,16 @@ def test_malformed_results_write_nothing_but_keep_the_index(tmp_path):
     raw = {"status": "ok", "model": "m", "paths": 20, "made_at": "2026-10-31T02:10:00Z", "results": 7}
     rep = kbs.ingest(inp, raw, charts, out_dir=tmp_path / "k", log_path=tmp_path / "l.csv", now=NOW + timedelta(minutes=20))
     assert rep["written"] == [] and json.loads((tmp_path / "k" / "index.json").read_text())["pages"] == {}
+
+
+def test_reserved_windows_name_is_saved_under_a_safe_file_name(tmp_path):
+    charts = {"CON": dict(chart(), t="CON")}
+    inp = kbs.build_input(charts, ["CON"], NOW)
+    raw = {"status": "ok", "model": "NeoQuasar/Kronos-small@901c26c13326", "paths": 20, "made_at": "2026-10-31T02:10:00Z",
+           "results": [{"ticker": "CON", "seconds": 25.0, **paths(20, 20, [0.05], 107.9)}]}
+    out = tmp_path / "k"
+    rep = kbs.ingest(inp, raw, charts, out_dir=out, log_path=tmp_path / "log.csv", now=NOW + timedelta(minutes=20))
+    assert rep["written"] == ["CON"] and rep["rescored"] == 1
+    assert sorted(f.name for f in out.iterdir()) == ["CON_.json", "index.json"]
+    assert json.loads((out / "index.json").read_text())["pages"] == {"CON": "2026-10-30"}
+    assert kbs.order(charts, [], out_dir=out) == ["CON"]
