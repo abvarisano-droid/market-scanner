@@ -9,7 +9,7 @@
   "since": "2026-11-02"
  },
  "us": {
-  "n": 2223,
+  "n": 2222,
   "above_200": 47.7,
   "near_high": 3.6,
   "near_low": 1.6,
@@ -21,15 +21,15 @@
  },
  "groups": {
   "S&P 500": {
-   "n": 500,
-   "above_200": 60.6,
+   "n": 499,
+   "above_200": 60.7,
    "near_high": 4.0,
    "near_low": 0.0,
    "net_highs": 4.0,
-   "up_1d": 38.2,
-   "up_1m": 52.6,
-   "median_1m": 0.36,
-   "median_3m": 0.95
+   "up_1d": 38.1,
+   "up_1m": 52.7,
+   "median_1m": 0.38,
+   "median_3m": 0.98
   },
   "Russell 2000": {
    "n": 1722,
@@ -57,80 +57,80 @@
  "sectors": [
   {
    "sector": "Healthcare",
-   "n": 125,
-   "above_200": 84.0,
-   "median_1m": 1.62,
-   "median_3m": 6.14
-  },
-  {
-   "sector": "Consumer Defensive",
-   "n": 38,
-   "above_200": 71.1,
-   "median_1m": 5.16,
-   "median_3m": 5.26
+   "n": 164,
+   "above_200": 78.0,
+   "median_1m": 1.83,
+   "median_3m": 4.54
   },
   {
    "sector": "Utilities",
-   "n": 43,
-   "above_200": 62.8,
-   "median_1m": 2.2,
-   "median_3m": 3.99
+   "n": 46,
+   "above_200": 63.0,
+   "median_1m": 2.19,
+   "median_3m": 4.05
   },
   {
    "sector": "Consumer Cyclical",
-   "n": 87,
-   "above_200": 62.1,
-   "median_1m": 2.59,
-   "median_3m": 3.44
+   "n": 104,
+   "above_200": 58.7,
+   "median_1m": 3.04,
+   "median_3m": 3.3
   },
   {
-   "sector": "Communication Services",
-   "n": 29,
-   "above_200": 55.2,
-   "median_1m": 3.6,
-   "median_3m": -0.57
+   "sector": "Consumer Defensive",
+   "n": 44,
+   "above_200": 65.9,
+   "median_1m": 5.16,
+   "median_3m": 2.45
   },
   {
    "sector": "Real Estate",
-   "n": 54,
-   "above_200": 59.3,
-   "median_1m": 0.41,
-   "median_3m": -0.76
+   "n": 63,
+   "above_200": 60.3,
+   "median_1m": 1.15,
+   "median_3m": -0.28
   },
   {
    "sector": "Industrials",
-   "n": 123,
-   "above_200": 50.4,
-   "median_1m": 0.38,
-   "median_3m": -0.95
+   "n": 141,
+   "above_200": 47.5,
+   "median_1m": -0.15,
+   "median_3m": -1.75
   },
   {
-   "sector": "Basic Materials",
+   "sector": "Communication Services",
    "n": 34,
-   "above_200": 47.1,
-   "median_1m": 0.38,
-   "median_3m": -1.84
+   "above_200": 58.8,
+   "median_1m": 3.35,
+   "median_3m": -1.89
   },
   {
    "sector": "Financial Services",
-   "n": 131,
-   "above_200": 58.8,
-   "median_1m": -2.86,
-   "median_3m": -3.82
+   "n": 170,
+   "above_200": 56.5,
+   "median_1m": -3.32,
+   "median_3m": -4.06
+  },
+  {
+   "sector": "Basic Materials",
+   "n": 43,
+   "above_200": 39.5,
+   "median_1m": -2.31,
+   "median_3m": -8.23
   },
   {
    "sector": "Technology",
-   "n": 145,
+   "n": 165,
    "above_200": 49.7,
-   "median_1m": -8.64,
-   "median_3m": -8.46
+   "median_1m": -8.09,
+   "median_3m": -8.28
   },
   {
    "sector": "Energy",
-   "n": 50,
-   "above_200": 36.0,
-   "median_1m": -11.42,
-   "median_3m": -10.73
+   "n": 55,
+   "above_200": 36.4,
+   "median_1m": -11.73,
+   "median_3m": -10.93
   }
  ],
  "indexes": [
@@ -445,7 +445,7 @@
    "us_above_200": 47.7,
    "us_net_highs": 2.0,
    "us_up_1m": 38.7,
-   "sp500_above_200": 60.6,
+   "sp500_above_200": 60.7,
    "r2k_above_200": 44.0,
    "intl_above_200": 54.7,
    "sp500_net_highs": 4.0,
