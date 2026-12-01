@@ -14,7 +14,7 @@ import pandas as pd
 from scanner import charts as charts_mod
 from scanner import tracker
 from scanner.labels import BANNED, BEARISH, BULLISH, normalize, round_price
-from scanner.tickerfile import file_stem, ticker_from_stem
+from scanner.tickerfile import file_stem
 
 LENSES = tracker.LENSES
 DISCLAIMER = "Not investment advice."
@@ -151,8 +151,9 @@ def write_charts(stocks: dict, store: dict, site_dir) -> list[str]:
             continue
         (d / f"{file_stem(t)}.json").write_text(json.dumps(p, separators=(",", ":"), sort_keys=True))
         done.append(t)
+    keep = {file_stem(t) + ".json" for t in done}
     for f in d.glob("*.json"):
-        if ticker_from_stem(f.stem) not in done:
+        if f.name not in keep:
             f.unlink()
     return done
 

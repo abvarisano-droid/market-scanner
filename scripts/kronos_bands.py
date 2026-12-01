@@ -138,8 +138,8 @@ def ingest(inp: dict, raw: dict, charts: dict, out_dir: Path = OUT_DIR, log_path
             continue
         pg = load_json(f, None)
         t = ticker_from_stem(f.stem)
-        if not isinstance(pg, dict) or t not in charts:
-            continue
+        if not isinstance(pg, dict) or t not in charts or f.name != f"{file_stem(t)}.json":
+            continue  # a legacy CON.json is not the page for CON (that is CON_.json)
         h = kb.held(log, t, kb.daily_rows(charts[t]))
         pg.update(held=h, held_text=kb.held_text(h))
         f.write_text(json.dumps(pg, separators=(",", ":")), encoding="utf-8")
