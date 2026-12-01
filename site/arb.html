@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="style.css?v=18">
 <link rel="stylesheet" href="lg8.css?v=2">
 <link rel="stylesheet" href="terminal.css?v=5">
-<link rel="stylesheet" href="arb.css?v=1">
+<link rel="stylesheet" href="arb.css?v=2">
 </head>
 <body>
 <div class="v8shell">
@@ -25,6 +25,7 @@
   <nav aria-label="Main">
     <a href="./#/" data-nav="home" class="v8home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 5-8 4 5"/><path d="M3 21h18"/></svg><span>Replay</span></a>
     <a href="./#/scan" data-nav="scan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Scan</span></a>
+    <a href="./#/market" data-nav="market"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Market</span></a>
     <a href="./#/lookup" data-nav="lookup"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg><span>Lookup</span></a>
     <a href="./#/longterm" data-nav="longterm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="12" width="3" height="8"/><rect x="10.5" y="8" width="3" height="12"/><rect x="17" y="4" width="3" height="16"/></svg><span>Long-term</span></a>
     <a href="arb.html" data-nav="arb" class="on" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12l-3-3M20 16H8l3 3"/></svg><span>Arb desk</span></a>
@@ -73,7 +74,7 @@
             <tbody id="arb-rows"></tbody>
           </table>
         </div>
-        <p class="arb-legend label">U: uses an unverified input, see the deal panel. Days: to the stated expected close. A negative spread means the target trades above the offer, which is unusual; the deal panel says so.</p>
+        <p class="arb-legend label" id="arb-legend" tabindex="-1">U: uses an unverified input, see the deal panel. Days: to the stated expected close. A negative spread means the target trades above the offer, which is unusual; the deal panel says so.</p>
       </div>
       <aside class="arb-panel" id="arb-panel" aria-labelledby="arb-panel-h" tabindex="-1">
         <h2 id="arb-panel-h">Deal detail</h2>
@@ -88,6 +89,6 @@
 </footer>
 </div>
 </div>
-<script src="arb.js?v=1" defer></script>
+<script src="arb.js?v=3" defer></script>
 </body>
 </html>
