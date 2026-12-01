@@ -536,8 +536,7 @@
     fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
       if (!w || !w.missed || !w.missed.length) return;
       var el = document.getElementById("wd");
-      var n = new Date(), pad = function (x) { return (x < 10 ? "0" : "") + x; };
-      el.textContent = STALE.staleNote(S.latest.asof, w.missed, n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate()));
+      el.textContent = STALE.staleNote(S.latest.asof, w.missed, new Date().toISOString().slice(0, 10));
       el.hidden = false;
     }).catch(function () {});
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */

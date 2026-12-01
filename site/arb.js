@@ -124,6 +124,16 @@
   }
 
   table.addEventListener("click", function (e) {
+    var u = e.target.closest(".arb-u");
+    if (u) {
+      e.preventDefault();
+      var lg = document.getElementById("arb-legend");
+      if (lg) {
+        lg.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        lg.focus({ preventScroll: true });
+      }
+      return;
+    }
     var b = e.target.closest("button");
     if (!b) return;
     if (b.classList.contains("arb-pick")) { select(b.getAttribute("data-id"), true); return; }

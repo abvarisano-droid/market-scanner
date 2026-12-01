@@ -40,3 +40,19 @@ def test_arb_u_flag_links_to_legend():
     js = (SITE / "arb.js").read_text()
     assert 'href="#arb-legend"' in js and 'aria-label="U: uses an unverified input' in js
     assert 'id="arb-legend"' in (SITE / "arb.html").read_text()
+
+
+def test_stale_banner_today_is_utc():
+    app = (SITE / "app.js").read_text()
+    line = next(ln for ln in app.splitlines() if "STALE.staleNote" in ln)
+    assert "toISOString().slice(0, 10)" in line
+    assert "getFullYear" not in line
+
+
+def test_arb_u_click_scrolls_to_legend_without_hash():
+    js = (SITE / "arb.js").read_text()
+    assert 'closest(".arb-u")' in js
+    assert "preventDefault" in js
+    assert "scrollIntoView" in js
+    assert "focus(" in js
+    assert 'arb.js?v=3' in (SITE / "arb.html").read_text()
