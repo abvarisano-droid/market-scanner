@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 
 from scanner import charts
+from scanner.tickerfile import ticker_from_stem
 from scripts import export_v5 as v5
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,7 +83,7 @@ def test_next_earnings_only_future_dates():
 
 def test_committed_chart_files():
     d = json.loads((SITE / "data/v5.json").read_text())
-    files = {f.stem: f for f in (SITE / "data/charts").glob("*.json")}
+    files = {ticker_from_stem(f.stem): f for f in (SITE / "data/charts").glob("*.json")}
     charted = {t for t, s in d["stocks"].items() if s.get("chart")}
     assert charted == set(files) and len(files) >= 0.9 * len(d["stocks"])
     for t, f in files.items():
