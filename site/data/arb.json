@@ -1,6 +1,6 @@
 {
- "as_of": "2026-12-02",
- "generated_at": "2026-12-03T03:17:08Z",
+ "as_of": "2026-12-03",
+ "generated_at": "2026-12-03T21:16:51Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -136,7 +136,7 @@
     "implied_chance": 0.969,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-02"
+    "price_date": "2026-12-03"
    }
   },
   {
@@ -402,17 +402,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1681622/000110465926109351/tm2622593-5_defm14a.htm",
    "calc": {
-    "target_price": 17.9,
+    "target_price": 18.1,
     "acquirer_price": null,
     "offer_value": 18.9,
-    "spread_usd": 1.0,
-    "spread": 0.055866,
+    "spread_usd": 0.8,
+    "spread": 0.044199,
     "days_to_close": 118,
-    "annualized": 0.172806,
-    "implied_chance": 0.8459,
+    "annualized": 0.136717,
+    "implied_chance": 0.8767,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-12-02"
+    "price_date": "2026-12-03"
    }
   },
   {
@@ -680,7 +680,7 @@
     "implied_chance": 0.966,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-02"
+    "price_date": "2026-12-03"
    }
   },
   {
@@ -936,17 +936,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
    "calc": {
-    "target_price": 101.8,
+    "target_price": 102.33,
     "acquirer_price": null,
     "offer_value": 102.5,
-    "spread_usd": 0.7,
-    "spread": 0.006876,
+    "spread_usd": 0.17,
+    "spread": 0.001661,
     "days_to_close": 209,
-    "annualized": 0.012009,
-    "implied_chance": 0.9128,
+    "annualized": 0.002901,
+    "implied_chance": 0.9788,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-02"
+    "price_date": "2026-12-03"
    }
   },
   {
@@ -1077,159 +1077,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/798359/000114036126038922/ny20083034x1_defm14a.htm",
    "calc": {
-    "target_price": 56.58,
-    "acquirer_price": 14.91,
-    "offer_value": 56.658,
-    "spread_usd": 0.078,
-    "spread": 0.001379,
+    "target_price": 56.51,
+    "acquirer_price": 14.87,
+    "offer_value": 56.506,
+    "spread_usd": -0.004,
+    "spread": -7.1e-05,
     "days_to_close": 28,
-    "annualized": 0.01797,
-    "implied_chance": 0.9802,
+    "annualized": -0.000922,
+    "implied_chance": 1.0,
     "open_steps": 3,
     "kind": "stock",
-    "price_date": "2026-12-02"
-   }
-  },
-  {
-   "id": "MG",
-   "status": "pending",
-   "acquirer": {
-    "value": "H.I.G. Capital (Athena Purchaser, LLC)",
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "Athena Purchaser, LLC is the buyer entity named in the proxy."
-   },
-   "acquirer_ticker": {
-    "value": null,
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Private buyer; no listed ticker."
-   },
-   "target": {
-    "value": "Mistras Group, Inc.",
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "target_ticker": {
-    "value": "MG",
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "cash_per_share": {
-    "value": 20.35,
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "exchange_ratio": {
-    "value": null,
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "All cash."
-   },
-   "cvr": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "No CVR in the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "agreement_date": {
-    "value": "2026-09-17",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announce_date": {
-    "value": "2026-09-18",
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "announced_after_close": {
-    "value": false,
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "The release measures VWAPs for the period ended September 17 and the September 18 close (20.75) moved toward the offer; release time not stated."
-   },
-   "expected_close": {
-    "value": "late 2026 or early 2027",
-    "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "Date used is the end of the first quarter of 2027.",
-    "by_date": "2027-03-31"
-   },
-   "unaffected_price": {
-    "value": 19.84,
-    "source_url": "https://finance.yahoo.com/quote/MG/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Close on the last trading day before the announcement (2026-09-17), from Yahoo Finance (yfinance, unadjusted). The number itself is not stated in the sources read.",
-    "date": "2026-09-17"
-   },
-   "steps": [
-    {
-     "name": "Stockholder vote",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Special meeting November 24, 2026; voting agreements cover about 31% of shares. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "HSR",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "FTC granted early termination October 22, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Other competition laws and Nuclear Regulatory Commission filings",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Go-shop period",
-     "status": "done",
-     "source_url": "https://www.mistrasgroup.com/resources/newsroom/2026/09/18/mistras-group-inc-enters-definitive-agreement-be-acquired-hig/",
-     "as_of": "2026-11-03",
-     "verified": true,
-     "note": "40-day go-shop expired October 27, 2026. "
-    },
-    {
-     "name": "Financing",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Not a closing condition per the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    }
-   ],
-   "proxy_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
-   "calc": {
-    "target_price": 20.33,
-    "acquirer_price": null,
-    "offer_value": 20.35,
-    "spread_usd": 0.02,
-    "spread": 0.000984,
-    "days_to_close": 118,
-    "annualized": 0.003043,
-    "implied_chance": 0.9608,
-    "open_steps": 2,
-    "kind": "cash",
-    "price_date": "2026-12-02"
+    "price_date": "2026-12-03"
    }
   },
   {
@@ -1378,6 +1236,10 @@
   {
    "id": "ITGR",
    "reason": "no recent price for target ITGR (deal closed or delisted?)"
+  },
+  {
+   "id": "MG",
+   "reason": "no recent price for target MG (deal closed or delisted?)"
   }
  ]
 }
