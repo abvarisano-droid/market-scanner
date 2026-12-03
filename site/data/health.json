@@ -1,26 +1,26 @@
 {
  "latest": {
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "universe": 2563,
   "with_data": 2535,
-  "passed_checks": 2352,
-  "scored": 0,
-  "picks": 0,
+  "passed_checks": 2355,
+  "scored": 664,
+  "picks": 18,
   "price_share": 0.989,
-  "fundamentals_share": 0.0,
-  "scored_share": 0.0,
-  "fetch_failed": 2352,
+  "fundamentals_share": 0.283,
+  "scored_share": 0.282,
+  "fetch_failed": 1688,
   "fetch_recovered": 0,
   "dropped_no_data": 28,
-  "dropped_short_history": 63,
-  "dropped_stale": 2,
+  "dropped_short_history": 62,
+  "dropped_stale": 0,
   "dropped_bad_values": 0,
   "dropped_illiquid": 118,
   "dropped_baskets": 0,
-  "generated_at": "2026-12-03T03:15:26Z",
-  "lag_hours": 6.3,
+  "generated_at": "2026-12-03T21:14:30Z",
+  "lag_hours": 0.2,
   "status": "warn",
-  "warnings": "fundamentals for only 0% of checked stocks; the Mispricing lens saw part of the market"
+  "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market"
  },
  "history": [
   {
@@ -162,6 +162,16 @@
    "fetch_failed": 2352,
    "lag_hours": 6.3,
    "warnings": "fundamentals for only 0% of checked stocks; the Mispricing lens saw part of the market"
+  },
+  {
+   "date": "2026-12-03",
+   "status": "warn",
+   "price_share": 0.989,
+   "fundamentals_share": 0.283,
+   "scored_share": 0.282,
+   "fetch_failed": 1688,
+   "lag_hours": 0.2,
+   "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market"
   }
  ],
  "thresholds": {
