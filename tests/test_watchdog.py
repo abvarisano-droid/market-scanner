@@ -54,6 +54,16 @@ def test_lookback_window():
     assert old and min(old) >= date(2026, 10, 21)
 
 
+def test_old_miss_does_not_fail_the_job_after_a_later_scan():
+    assert w.scan_job_failed({"missed": ["2026-11-25", "2026-11-27"], "last_scan": "2026-12-04"}) is False
+
+
+def test_a_miss_with_no_later_scan_fails_the_job():
+    assert w.scan_job_failed({"missed": ["2026-12-04"], "last_scan": "2026-12-03"}) is True
+    assert w.scan_job_failed({"missed": ["2026-12-04"], "last_scan": None}) is True
+    assert w.scan_job_failed({"missed": [], "last_scan": "2026-12-04"}) is False
+
+
 def test_report_shape():
     rep = w.build_report([d for d in WEEK if d != date(2026, 10, 28)], utc(2026, 10, 31, 13, 7))
     assert {k: rep[k] for k in ("checked_at", "missed", "status")} == {"checked_at": "2026-10-31T13:07:00Z", "missed": ["2026-10-28"], "status": "missed"}
