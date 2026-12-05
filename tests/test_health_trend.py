@@ -102,7 +102,8 @@ def test_fundamentals_retries_empty_answers_and_reports(monkeypatch):
         return {**{k: None for k in data.FUNDAMENTAL_FIELDS}, "sector": "Tech"}
     monkeypatch.setattr(data, "_info", fake_info)
     df = data.fundamentals(["OK", "SLOW", "DEAD"], workers=2, sleep=lambda s: None)
-    assert df.attrs["fetch"] == {"requested": 3, "ok": 2, "recovered": 1, "failed": 1}
+    assert df.attrs["fetch"] == {"requested": 3, "ok": 2, "recovered": 1, "failed": 1, "skipped": 0,
+                                  "crumb_refreshes": 0}
     assert df.loc["SLOW", "sector"] == "Tech" and calls["DEAD"] == 1 + len(data.INFO_RETRY_ROUNDS)
     assert isinstance(df, pd.DataFrame) and list(df.index) == ["OK", "SLOW", "DEAD"]
 
@@ -123,7 +124,7 @@ def test_retry_round_drops_crumb_before_asking_again(monkeypatch):
     monkeypatch.setattr(data, "_drop_yahoo_crumb", fake_drop)
     df = data.fundamentals(["A"], workers=1, retry_rounds=((0, 1),), sleep=lambda s: None)
     assert df.loc["A", "sector"] == "Tech"
-    assert events == [("info", "A"), ("drop", None), ("info", "A")]
+    assert events == [("drop", None), ("info", "A"), ("drop", None), ("info", "A")]  # one drop at session start
     assert df.attrs["fetch"]["recovered"] == 1
 
 
@@ -133,8 +134,9 @@ def test_retry_stops_when_the_budget_is_already_spent(monkeypatch):
     monkeypatch.setattr(data, "_drop_yahoo_crumb", lambda: sleeps.append("drop"))
     df = data.fundamentals(["A"], workers=1, retry_rounds=((10, 1), (10, 1)),
                            sleep=lambda s: sleeps.append(s), budget=-1)
-    assert sleeps == []
-    assert df.attrs["fetch"] == {"requested": 1, "ok": 0, "recovered": 0, "failed": 1}
+    assert sleeps == ["drop"]  # only the session-start drop; no retry round ran
+    assert df.attrs["fetch"] == {"requested": 1, "ok": 0, "recovered": 0, "failed": 1, "skipped": 0,
+                                  "crumb_refreshes": 0}
 
 
 def test_drop_crumb_ignores_a_yfinance_without_a_session(monkeypatch):
@@ -142,6 +144,41 @@ def test_drop_crumb_ignores_a_yfinance_without_a_session(monkeypatch):
     import types
     monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace())
     data._drop_yahoo_crumb()
+
+
+def test_drop_crumb_clears_crumb_and_cookie_while_holding_the_lock(monkeypatch):
+    import sys
+    import types
+    log = []
+
+    class Lock:
+        held = False
+
+        def __enter__(self):
+            Lock.held = True
+            log.append("enter")
+
+        def __exit__(self, *exc):
+            Lock.held = False
+            log.append("exit")
+
+    class Session:
+        def __init__(self):
+            object.__setattr__(self, "_cookie_lock", Lock())
+            object.__setattr__(self, "_crumb", "old")
+            object.__setattr__(self, "_cookie", "old")
+
+        def __setattr__(self, name, value):
+            if name in ("_crumb", "_cookie"):
+                log.append((name, value, Lock.held))
+            object.__setattr__(self, name, value)
+
+    session = Session()
+    fake = types.SimpleNamespace(data=types.SimpleNamespace(YfData=lambda: session))
+    monkeypatch.setitem(sys.modules, "yfinance", fake)
+    data._drop_yahoo_crumb()
+    assert session._crumb is None and session._cookie is None
+    assert log == ["enter", ("_crumb", None, True), ("_cookie", None, True), "exit"]
 
 
 def test_empty_info_is_not_cached(tmp_path, monkeypatch):
