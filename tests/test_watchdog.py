@@ -64,6 +64,23 @@ def test_a_miss_with_no_later_scan_fails_the_job():
     assert w.scan_job_failed({"missed": [], "last_scan": "2026-12-04"}) is False
 
 
+def test_old_hole_plus_a_newer_hole_with_no_scan_after_it_stays_red():
+    # An old hole plus a newer hole, with no scan after the newer hole, stays red.
+    assert w.scan_job_failed({"missed": ["2026-11-25", "2026-12-04"], "last_scan": "2026-12-03"}) is True
+
+
+def test_morning_after_a_miss_stays_listed_after_a_later_scan():
+    scans = [d for d in WEEK if d != date(2026, 10, 30)]
+    morning = w.build_report(scans, utc(2026, 10, 31, 13, 7))
+    assert morning["status"] == "missed"
+    assert morning["missed"] == ["2026-10-30"]
+    assert w.scan_job_failed(morning) is True
+
+    later = w.build_report(scans + [date(2026, 11, 2)], utc(2026, 11, 3, 13, 7))
+    assert "2026-10-30" in later["missed"]
+    assert w.scan_job_failed(later) is False
+
+
 def test_report_shape():
     rep = w.build_report([d for d in WEEK if d != date(2026, 10, 28)], utc(2026, 10, 31, 13, 7))
     assert {k: rep[k] for k in ("checked_at", "missed", "status")} == {"checked_at": "2026-10-31T13:07:00Z", "missed": ["2026-10-28"], "status": "missed"}
