@@ -155,7 +155,8 @@ def test_fundamentals_counts_crumb_refreshes(env):
     env.script["A"] = [logged_401, FILLED]
     env.script["B"] = [FILLED]
     df = data.fundamentals(["A", "B"], workers=1, retry_rounds=(), sleep=lambda s: None)
-    assert df.attrs["fetch"] == {"requested": 2, "ok": 2, "recovered": 0, "failed": 0, "crumb_refreshes": 1}
+    assert df.attrs["fetch"] == {"requested": 2, "ok": 2, "recovered": 0, "failed": 0, "skipped": 0,
+                                  "crumb_refreshes": 1}
 
 
 def test_handler_is_attached_once_and_not_leaked(env):
@@ -164,3 +165,63 @@ def test_handler_is_attached_once_and_not_leaked(env):
         data._info("A")
     mine = [h for h in logging.getLogger("yfinance").handlers if isinstance(h, data._CrumbLogHandler)]
     assert len(mine) == 1
+
+
+EMPTY = {k: None for k in data.FUNDAMENTAL_FIELDS}
+
+
+def test_retry_round_stops_asking_once_the_budget_runs_out(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(data, "_clock", lambda: now[0])
+    monkeypatch.setattr(data, "_drop_yahoo_crumb", lambda: None)
+    asked = []
+
+    def fake_info(t):
+        asked.append(t)
+        if asked.count(t) > 1:  # only retry asks cost time in this scenario
+            now[0] += 4
+        return dict(EMPTY)
+
+    monkeypatch.setattr(data, "_info", fake_info)
+    names = ["A", "B", "C", "D", "E"]
+    df = data.fundamentals(names, workers=1, retry_rounds=((0, 1),), sleep=lambda s: None, budget=10)
+    # deadline 10: A ends at 4, B at 8, C at 12; D and E are not asked
+    assert asked == names + ["A", "B", "C"]
+    assert df.attrs["fetch"]["skipped"] == 2 and df.attrs["fetch"]["failed"] == 5
+    assert list(df.index) == names
+
+
+def test_backoff_that_would_pass_the_deadline_is_not_slept(env, monkeypatch):
+    monkeypatch.setattr(data, "_clock", lambda: 0.0)
+    env.script["A"] = [logged_401, FILLED]
+    df = data.fundamentals(["A"], workers=1, retry_rounds=(), sleep=lambda s: None, budget=1)
+    assert env.sleeps == [] and env.asked == ["A"]  # the 2s backoff would end past the 1s deadline
+    assert df.attrs["fetch"]["failed"] == 1 and df.attrs["fetch"]["skipped"] == 0
+
+
+def test_nothing_is_skipped_with_plenty_of_budget(env, monkeypatch):
+    monkeypatch.setattr(data, "_clock", lambda: 0.0)
+    env.script["A"] = [{}, FILLED]
+    env.script["B"] = [logged_401, FILLED]
+    df = data.fundamentals(["A", "B"], workers=1, retry_rounds=((0, 1),), sleep=lambda s: None, budget=600)
+    assert df.attrs["fetch"]["skipped"] == 0 and df.attrs["fetch"]["failed"] == 0
+    assert env.sleeps == [2]
+
+
+def test_deadline_is_cleared_after_fundamentals(env, monkeypatch):
+    monkeypatch.setattr(data, "_clock", lambda: 0.0)
+    env.script["A"] = [FILLED]
+    data.fundamentals(["A"], workers=1, retry_rounds=(), sleep=lambda s: None, budget=1)
+    assert data._deadline is None
+    env.script["B"] = [logged_401, FILLED]
+    assert data._info("B")["sector"] == "Tech"  # direct call still backs off and retries
+    assert env.sleeps == [2]
+
+
+def test_deadline_is_cleared_when_fundamentals_raises(env, monkeypatch):
+    def boom():
+        raise RuntimeError("boom")
+    monkeypatch.setattr(data, "_drop_yahoo_crumb", boom)
+    with pytest.raises(RuntimeError):
+        data.fundamentals(["A"], workers=1, retry_rounds=(), sleep=lambda s: None, budget=1)
+    assert data._deadline is None

@@ -109,6 +109,8 @@ def _drop_yahoo_crumb() -> None:
 CRUMB_BACKOFF_BASE = 2    # seconds before the retry after a crumb refresh; doubles for each refresh that did not help
 CRUMB_BACKOFF_CAP = 30    # seconds, ceiling for that backoff
 _sleep = time.sleep       # module-level hook so tests never really sleep
+_clock = time.monotonic   # module-level hook so tests can fake the budget clock
+_deadline: float | None = None  # set by fundamentals() for its worker threads (contextvars do not reach pools)
 
 _crumb_lock = threading.Lock()
 _crumb_gen = 0        # bumped by each refresh; a thread refreshes only if it saw the current one
@@ -146,10 +148,11 @@ def _crumb_generation() -> int:
     return _crumb_gen
 
 
-def _refresh_crumb(seen_gen: int) -> None:
+def _refresh_crumb(seen_gen: int) -> bool:
     """Single flight: drop the crumb only if nobody has since the caller recorded `seen_gen`, then back off.
 
-    With many threads, one wave of 401s costs one refresh. Every caller still sleeps before its retry."""
+    With many threads, one wave of 401s costs one refresh. Every caller still sleeps before its retry, unless
+    that sleep would pass the fundamentals deadline: then it returns False (no sleep, no retry)."""
     global _crumb_gen, _crumb_streak, _crumb_refreshes
     with _crumb_lock:
         if _crumb_gen == seen_gen:
@@ -159,7 +162,10 @@ def _refresh_crumb(seen_gen: int) -> None:
             _drop_yahoo_crumb()
             log.warning("yahoo crumb 401: refreshed the crumb (generation %d)", _crumb_gen)
         delay = min(CRUMB_BACKOFF_BASE * 2 ** max(_crumb_streak - 1, 0), CRUMB_BACKOFF_CAP)
+    if _deadline is not None and _clock() + delay > _deadline:
+        return False
     _sleep(delay)
+    return True
 
 
 def _ask(ticker: str) -> tuple[dict, bool]:
@@ -193,8 +199,8 @@ def _info(ticker: str) -> dict:
     seen = _crumb_generation()
     row, hit = _ask(ticker)
     if hit and _empty(row):
-        _refresh_crumb(seen)
-        row, _ = _ask(ticker)
+        if _refresh_crumb(seen):
+            row, _ = _ask(ticker)
     if not _empty(row):
         _crumb_streak = 0
         f.write_text(json.dumps(row))
@@ -207,37 +213,56 @@ def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_
 
     Nov 2026: at ~2,300 calls a night Yahoo throttled most of them and 60% of stocks silently lost their
     fundamentals (and so their mispricing score). The result carries attrs["fetch"] = {requested, ok, recovered,
-    failed, crumb_refreshes} so the run's health record can show it.
+    failed, skipped, crumb_refreshes} so the run's health record can show it.
 
     The crumb is dropped once at the start so no stale one from earlier in the process is reused (a 401 inside
-    _info refreshes it again, see _info). Each retry round drops it too. The clock stops new rounds once `budget` seconds have
-    passed, so a bad Yahoo day cannot eat the whole scan job."""
-    started = time.monotonic()
-    refreshes_before = _crumb_refreshes
-    _drop_yahoo_crumb()
-    with ThreadPoolExecutor(workers) as ex:
-        rows = dict(zip(tickers, ex.map(_info, tickers)))
-    first_fail = [t for t in tickers if _empty(rows[t])]
-    todo = first_fail
-    for pause, n in retry_rounds:
-        if not todo:
-            break
-        if time.monotonic() - started > budget:
-            log.warning("fundamentals: retry budget spent, %d of %d still empty", len(todo), len(tickers))
-            break
-        log.warning("fundamentals: %d of %d empty, retrying after %ds with %d workers", len(todo), len(tickers), pause, n)
+    _info refreshes it again, see _info). Each retry round drops it too. The deadline is start + `budget` seconds.
+    No new round starts after it, a started round stops asking tickers once it passes (those count in "skipped"),
+    and a crumb backoff that would end past it is not slept. The first full pass is never cut. So a bad Yahoo
+    day cannot eat the whole scan job."""
+    global _deadline
+    started = _clock()
+    _deadline = started + budget
+    try:
+        refreshes_before = _crumb_refreshes
         _drop_yahoo_crumb()
-        sleep(pause)
-        with ThreadPoolExecutor(n) as ex:
-            rows.update(zip(todo, ex.map(_info, todo)))
-        todo = [t for t in todo if _empty(rows[t])]
-    df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
-    df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
-                         "recovered": len(first_fail) - len(todo), "failed": len(todo),
-                         "crumb_refreshes": _crumb_refreshes - refreshes_before}
-    if todo:
-        log.warning("fundamentals: %d of %d still empty after retries", len(todo), len(tickers))
-    return df
+        with ThreadPoolExecutor(workers) as ex:
+            rows = dict(zip(tickers, ex.map(_info, tickers)))
+        first_fail = [t for t in tickers if _empty(rows[t])]
+        todo = first_fail
+        skipped = 0
+        for pause, n in retry_rounds:
+            if not todo:
+                break
+            if _clock() - started > budget:
+                log.warning("fundamentals: retry budget spent, %d of %d still empty", len(todo), len(tickers))
+                break
+            log.warning("fundamentals: %d of %d empty, retrying after %ds with %d workers", len(todo), len(tickers), pause, n)
+            _drop_yahoo_crumb()
+            sleep(pause)
+            cut: list[str] = []
+
+            def ask(t: str) -> dict:
+                if _clock() > _deadline:
+                    cut.append(t)  # list.append is atomic across threads
+                    return rows[t]
+                return _info(t)
+
+            with ThreadPoolExecutor(n) as ex:
+                rows.update(zip(todo, ex.map(ask, todo)))
+            if cut:
+                skipped += len(cut)
+                log.warning("fundamentals: budget ran out mid-round, skipped %d of %d", len(cut), len(todo))
+            todo = [t for t in todo if _empty(rows[t])]
+        df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
+        df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
+                             "recovered": len(first_fail) - len(todo), "failed": len(todo), "skipped": skipped,
+                             "crumb_refreshes": _crumb_refreshes - refreshes_before}
+        if todo:
+            log.warning("fundamentals: %d of %d still empty after retries", len(todo), len(tickers))
+        return df
+    finally:
+        _deadline = None
 
 
 def news(ticker: str, limit: int = 8) -> list[dict]:
