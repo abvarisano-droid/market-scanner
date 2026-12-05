@@ -212,16 +212,91 @@ def test_deadline_is_cleared_after_fundamentals(env, monkeypatch):
     monkeypatch.setattr(data, "_clock", lambda: 0.0)
     env.script["A"] = [FILLED]
     data.fundamentals(["A"], workers=1, retry_rounds=(), sleep=lambda s: None, budget=1)
-    assert data._deadline is None
+    assert getattr(data._local, "deadline", None) is None
     env.script["B"] = [logged_401, FILLED]
     assert data._info("B")["sector"] == "Tech"  # direct call still backs off and retries
     assert env.sleeps == [2]
 
 
 def test_deadline_is_cleared_when_fundamentals_raises(env, monkeypatch):
+    monkeypatch.setattr(data, "_clock", lambda: 0.0)
+
     def boom():
         raise RuntimeError("boom")
     monkeypatch.setattr(data, "_drop_yahoo_crumb", boom)
     with pytest.raises(RuntimeError):
         data.fundamentals(["A"], workers=1, retry_rounds=(), sleep=lambda s: None, budget=1)
-    assert data._deadline is None
+    monkeypatch.setattr(data, "_drop_yahoo_crumb", lambda: None)
+    assert getattr(data._local, "deadline", None) is None
+    env.script["B"] = [logged_401, FILLED]
+    assert data._info("B")["sector"] == "Tech"  # direct call still backs off and retries
+    assert env.sleeps == [2]
+
+
+@pytest.mark.parametrize("other_session", [None, 1e9])
+def test_retry_round_keeps_its_own_deadline_when_another_session_changes_shared_state(monkeypatch, other_session):
+    now = [0.0]
+    monkeypatch.setattr(data, "_clock", lambda: now[0])
+    monkeypatch.setattr(data, "_drop_yahoo_crumb", lambda: None)
+    monkeypatch.setattr(data, "_deadline", None, raising=False)  # legacy module global, if it still exists
+    asked = []
+
+    def fake_info(t):
+        asked.append(t)
+        if asked.count(t) > 1:
+            if t == "A":  # the first retry ask of the round
+                data._deadline = other_session  # another session overwrites the shared global on the first retry ask
+            now[0] += 4
+        return dict(EMPTY)
+
+    monkeypatch.setattr(data, "_info", fake_info)
+    names = ["A", "B", "C", "D", "E"]
+    df = data.fundamentals(names, workers=1, retry_rounds=((0, 1),), sleep=lambda s: None, budget=10)
+    assert asked == names + ["A", "B", "C"]
+    assert df.attrs["fetch"]["skipped"] == 2 and df.attrs["fetch"]["failed"] == 5
+
+
+def test_two_overlapping_fundamentals_calls_each_honor_their_own_deadline(env, monkeypatch):
+    monkeypatch.setattr(data, "_clock", lambda: 0.0)
+    barrier = threading.Barrier(2, timeout=10)
+
+    def meet_then_401():
+        barrier.wait()  # both calls are inside their first pass at the same moment
+        return logged_401()
+
+    env.script["SHORT"] = [meet_then_401, FILLED]
+    env.script["LONG"] = [meet_then_401, FILLED]
+    out, errs = {}, []
+
+    def run(name, budget):
+        try:
+            out[name] = data.fundamentals([name], workers=1, retry_rounds=(), sleep=lambda s: None, budget=budget)
+        except BaseException as exc:  # noqa: BLE001
+            errs.append(exc)
+
+    threads = [threading.Thread(target=run, args=("SHORT", 1)), threading.Thread(target=run, args=("LONG", 600))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(20)
+    assert errs == []
+    assert out["SHORT"].attrs["fetch"]["failed"] == 1   # its 2s backoff would pass its 1s deadline: not slept
+    assert out["LONG"].attrs["fetch"]["failed"] == 0    # plenty of budget: slept and recovered
+    assert env.sleeps == [2]
+
+
+def test_backoff_ignores_a_shared_deadline_set_by_other_code(env, monkeypatch):
+    monkeypatch.setattr(data, "_clock", lambda: 0.0)
+    monkeypatch.setattr(data, "_deadline", None, raising=False)
+
+    def clobber_then_401():
+        data._deadline = None  # some other session resets the shared global mid-call
+        return logged_401()
+
+    env.script["A"] = [clobber_then_401, FILLED]
+    df = data.fundamentals(["A"], workers=1, retry_rounds=(), sleep=lambda s: None, budget=1)
+    assert env.sleeps == [] and df.attrs["fetch"]["failed"] == 1  # still its own 1s deadline
+    monkeypatch.setattr(data, "_crumb_streak", 0)  # the failed call above left a streak; start the backoff fresh
+    env.script["B"] = [logged_401, FILLED]
+    assert data._info("B")["sector"] == "Tech"  # direct call has no deadline: sleeps and retries
+    assert env.sleeps == [2]

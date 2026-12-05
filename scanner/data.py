@@ -110,13 +110,12 @@ CRUMB_BACKOFF_BASE = 2    # seconds before the retry after a crumb refresh; doub
 CRUMB_BACKOFF_CAP = 30    # seconds, ceiling for that backoff
 _sleep = time.sleep       # module-level hook so tests never really sleep
 _clock = time.monotonic   # module-level hook so tests can fake the budget clock
-_deadline: float | None = None  # set by fundamentals() for its worker threads (contextvars do not reach pools)
 
 _crumb_lock = threading.Lock()
 _crumb_gen = 0        # bumped by each refresh; a thread refreshes only if it saw the current one
 _crumb_streak = 0     # refreshes in a row that were not followed by a non-empty answer
 _crumb_refreshes = 0  # refreshes since the process started (fundamentals() reports the difference)
-_local = threading.local()
+_local = threading.local()  # per thread: hit (a 401 was logged) and deadline (the calling fundamentals() call's)
 
 
 class _CrumbLogHandler(logging.Handler):
@@ -162,7 +161,8 @@ def _refresh_crumb(seen_gen: int) -> bool:
             _drop_yahoo_crumb()
             log.warning("yahoo crumb 401: refreshed the crumb (generation %d)", _crumb_gen)
         delay = min(CRUMB_BACKOFF_BASE * 2 ** max(_crumb_streak - 1, 0), CRUMB_BACKOFF_CAP)
-    if _deadline is not None and _clock() + delay > _deadline:
+    deadline = getattr(_local, "deadline", None)  # set by the fundamentals() call this thread works for
+    if deadline is not None and _clock() + delay > deadline:
         return False
     _sleep(delay)
     return True
@@ -220,49 +220,54 @@ def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_
     No new round starts after it, a started round stops asking tickers once it passes (those count in "skipped"),
     and a crumb backoff that would end past it is not slept. The first full pass is never cut. So a bad Yahoo
     day cannot eat the whole scan job."""
-    global _deadline
     started = _clock()
-    _deadline = started + budget
-    try:
-        refreshes_before = _crumb_refreshes
+    deadline = started + budget  # local on purpose: overlapping calls (Streamlit sessions) must not share it
+
+    def info(t: str) -> dict:
+        prev = getattr(_local, "deadline", None)
+        _local.deadline = deadline  # lets _refresh_crumb see this call's deadline on this worker thread
+        try:
+            return _info(t)
+        finally:
+            _local.deadline = prev
+
+    refreshes_before = _crumb_refreshes
+    _drop_yahoo_crumb()
+    with ThreadPoolExecutor(workers) as ex:
+        rows = dict(zip(tickers, ex.map(info, tickers)))
+    first_fail = [t for t in tickers if _empty(rows[t])]
+    todo = first_fail
+    skipped = 0
+    for pause, n in retry_rounds:
+        if not todo:
+            break
+        if _clock() - started > budget:
+            log.warning("fundamentals: retry budget spent, %d of %d still empty", len(todo), len(tickers))
+            break
+        log.warning("fundamentals: %d of %d empty, retrying after %ds with %d workers", len(todo), len(tickers), pause, n)
         _drop_yahoo_crumb()
-        with ThreadPoolExecutor(workers) as ex:
-            rows = dict(zip(tickers, ex.map(_info, tickers)))
-        first_fail = [t for t in tickers if _empty(rows[t])]
-        todo = first_fail
-        skipped = 0
-        for pause, n in retry_rounds:
-            if not todo:
-                break
-            if _clock() - started > budget:
-                log.warning("fundamentals: retry budget spent, %d of %d still empty", len(todo), len(tickers))
-                break
-            log.warning("fundamentals: %d of %d empty, retrying after %ds with %d workers", len(todo), len(tickers), pause, n)
-            _drop_yahoo_crumb()
-            sleep(pause)
-            cut: list[str] = []
+        sleep(pause)
+        cut: list[str] = []
 
-            def ask(t: str) -> dict:
-                if _clock() > _deadline:
-                    cut.append(t)  # list.append is atomic across threads
-                    return rows[t]
-                return _info(t)
+        def ask(t: str) -> dict:
+            if _clock() > deadline:
+                cut.append(t)  # list.append is atomic across threads
+                return rows[t]
+            return info(t)
 
-            with ThreadPoolExecutor(n) as ex:
-                rows.update(zip(todo, ex.map(ask, todo)))
-            if cut:
-                skipped += len(cut)
-                log.warning("fundamentals: budget ran out mid-round, skipped %d of %d", len(cut), len(todo))
-            todo = [t for t in todo if _empty(rows[t])]
-        df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
-        df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
-                             "recovered": len(first_fail) - len(todo), "failed": len(todo), "skipped": skipped,
-                             "crumb_refreshes": _crumb_refreshes - refreshes_before}
-        if todo:
-            log.warning("fundamentals: %d of %d still empty after retries", len(todo), len(tickers))
-        return df
-    finally:
-        _deadline = None
+        with ThreadPoolExecutor(n) as ex:
+            rows.update(zip(todo, ex.map(ask, todo)))
+        if cut:
+            skipped += len(cut)
+            log.warning("fundamentals: budget ran out mid-round, skipped %d of %d", len(cut), len(todo))
+        todo = [t for t in todo if _empty(rows[t])]
+    df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
+    df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
+                         "recovered": len(first_fail) - len(todo), "failed": len(todo), "skipped": skipped,
+                         "crumb_refreshes": _crumb_refreshes - refreshes_before}
+    if todo:
+        log.warning("fundamentals: %d of %d still empty after retries", len(todo), len(tickers))
+    return df
 
 
 def news(ticker: str, limit: int = 8) -> list[dict]:
