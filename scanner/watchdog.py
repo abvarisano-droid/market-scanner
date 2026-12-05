@@ -184,11 +184,29 @@ def main(argv=None) -> int:
     _gh_output(f"catch_up={'true' if rep['catch_up'] else 'false'}")
     out = ROOT / "site" / "data" / "watchdog.json"
     out.write_text(json.dumps(rep, indent=1) + "\n")
-    if rep["missed"]:
+    if scan_job_failed(rep):
         print("Scan missed on " + ", ".join(rep["missed"]) + ". The nightly scan did not commit by 12:00 UTC the next day.", file=sys.stderr)
         return 1
+    if rep["missed"]:
+        print("Watchdog ok: a later scan is in. Still missing " + ", ".join(rep["missed"]) + ".", file=sys.stderr)
+        return 0
     print("Watchdog ok: no missed scans in the last %d days." % LOOKBACK_DAYS)
     return 0
+
+
+def scan_job_failed(rep: dict) -> bool:
+    """Old holes stay in the public report. The job fails only when no later scan has committed.
+
+    The site keeps reading `missed`. A hole on 2026-11-25 does not fail the 2026-12-05 job once
+    2026-12-04 has a Daily scan commit. A hole on the newest scanned day still fails it.
+    """
+    missed = rep.get("missed") or []
+    if not missed:
+        return False
+    last = rep.get("last_scan")
+    if not last:
+        return True
+    return last <= max(missed)
 
 
 if __name__ == "__main__":
