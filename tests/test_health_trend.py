@@ -107,6 +107,43 @@ def test_fundamentals_retries_empty_answers_and_reports(monkeypatch):
     assert isinstance(df, pd.DataFrame) and list(df.index) == ["OK", "SLOW", "DEAD"]
 
 
+def test_retry_round_drops_crumb_before_asking_again(monkeypatch):
+    events = []
+
+    def fake_info(t):
+        events.append(("info", t))
+        if sum(1 for kind, name in events if kind == "info" and name == t) == 1:
+            return {k: None for k in data.FUNDAMENTAL_FIELDS}
+        return {**{k: None for k in data.FUNDAMENTAL_FIELDS}, "sector": "Tech"}
+
+    def fake_drop():
+        events.append(("drop", None))
+
+    monkeypatch.setattr(data, "_info", fake_info)
+    monkeypatch.setattr(data, "_drop_yahoo_crumb", fake_drop)
+    df = data.fundamentals(["A"], workers=1, retry_rounds=((0, 1),), sleep=lambda s: None)
+    assert df.loc["A", "sector"] == "Tech"
+    assert events == [("info", "A"), ("drop", None), ("info", "A")]
+    assert df.attrs["fetch"]["recovered"] == 1
+
+
+def test_retry_stops_when_the_budget_is_already_spent(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(data, "_info", lambda t: {k: None for k in data.FUNDAMENTAL_FIELDS})
+    monkeypatch.setattr(data, "_drop_yahoo_crumb", lambda: sleeps.append("drop"))
+    df = data.fundamentals(["A"], workers=1, retry_rounds=((10, 1), (10, 1)),
+                           sleep=lambda s: sleeps.append(s), budget=-1)
+    assert sleeps == []
+    assert df.attrs["fetch"] == {"requested": 1, "ok": 0, "recovered": 0, "failed": 1}
+
+
+def test_drop_crumb_ignores_a_yfinance_without_a_session(monkeypatch):
+    import sys
+    import types
+    monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace())
+    data._drop_yahoo_crumb()
+
+
 def test_empty_info_is_not_cached(tmp_path, monkeypatch):
     import sys
     import types

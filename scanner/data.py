@@ -67,11 +67,42 @@ def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
     return out
 
 
-INFO_RETRY_ROUNDS = ((10, 4), (30, 2))  # (pause in seconds, workers) for each retry round over the failures
+# (pause in seconds, workers). One worker: a shared Yahoo crumb 401s when many threads mint it at once.
+# 2026-12-04 scan (run 47428783281): 16 workers, then 4, then 2, all kept the same dead crumb. 1,681 of 2,346
+# names stayed empty and recovered was 0.
+INFO_RETRY_ROUNDS = ((5, 1), (15, 1))
+FUNDAMENTALS_RETRY_BUDGET = 12 * 60  # seconds. Leaves the 45 minute scan job room for prices and tests.
 
 
 def _empty(row: dict) -> bool:
     return all(row.get(k) is None for k in FUNDAMENTAL_FIELDS)
+
+
+def _drop_yahoo_crumb() -> None:
+    """Forget Yahoo's cached cookie and crumb so the next call mints a matched pair.
+
+    yfinance keeps one session for the process. A 401 Invalid Crumb sticks on that session, and later
+    calls reuse it. Clearing these two fields is the supported reset (they are set back to None on a
+    strategy change inside YfData). Missing or renamed attributes are ignored.
+    """
+    try:
+        import yfinance as yf
+        session = yf.data.YfData()
+    except Exception:
+        return
+    lock = getattr(session, "_cookie_lock", None)
+
+    def clear() -> None:
+        if hasattr(session, "_crumb"):
+            session._crumb = None
+        if hasattr(session, "_cookie"):
+            session._cookie = None
+
+    if lock is None:
+        clear()
+        return
+    with lock:
+        clear()
 
 
 def _info(ticker: str) -> dict:
@@ -97,12 +128,16 @@ def _info(ticker: str) -> dict:
 
 
 def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_ROUNDS,
-                 sleep=time.sleep) -> pd.DataFrame:
+                 sleep=time.sleep, budget: float = FUNDAMENTALS_RETRY_BUDGET) -> pd.DataFrame:
     """Fundamentals for every ticker, then slower retry rounds for the ones that came back empty.
 
     Nov 2026: at ~2,300 calls a night Yahoo throttled most of them and 60% of stocks silently lost their
     fundamentals (and so their mispricing score). The result carries attrs["fetch"] = {requested, ok, recovered,
-    failed} so the run's health record can show it."""
+    failed} so the run's health record can show it.
+
+    Each retry round drops the cached crumb first. The clock stops new rounds once `budget` seconds have
+    passed, so a bad Yahoo day cannot eat the whole scan job."""
+    started = time.monotonic()
     with ThreadPoolExecutor(workers) as ex:
         rows = dict(zip(tickers, ex.map(_info, tickers)))
     first_fail = [t for t in tickers if _empty(rows[t])]
@@ -110,7 +145,11 @@ def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_
     for pause, n in retry_rounds:
         if not todo:
             break
+        if time.monotonic() - started > budget:
+            log.warning("fundamentals: retry budget spent, %d of %d still empty", len(todo), len(tickers))
+            break
         log.warning("fundamentals: %d of %d empty, retrying after %ds with %d workers", len(todo), len(tickers), pause, n)
+        _drop_yahoo_crumb()
         sleep(pause)
         with ThreadPoolExecutor(n) as ex:
             rows.update(zip(todo, ex.map(_info, todo)))
