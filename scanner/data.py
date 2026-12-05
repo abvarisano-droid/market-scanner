@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -105,24 +106,97 @@ def _drop_yahoo_crumb() -> None:
         clear()
 
 
-def _info(ticker: str) -> dict:
-    """Yahoo fundamentals for one ticker. An empty answer (Yahoo throttling shows up as 401 "Invalid Crumb" and an
-    empty dict) is returned but never cached, so a retry or a re-run asks again instead of reusing the failure."""
+CRUMB_BACKOFF_BASE = 2    # seconds before the retry after a crumb refresh; doubles for each refresh that did not help
+CRUMB_BACKOFF_CAP = 30    # seconds, ceiling for that backoff
+_sleep = time.sleep       # module-level hook so tests never really sleep
+
+_crumb_lock = threading.Lock()
+_crumb_gen = 0        # bumped by each refresh; a thread refreshes only if it saw the current one
+_crumb_streak = 0     # refreshes in a row that were not followed by a non-empty answer
+_crumb_refreshes = 0  # refreshes since the process started (fundamentals() reports the difference)
+_local = threading.local()
+
+
+class _CrumbLogHandler(logging.Handler):
+    """Flags the calling thread when yfinance logs a 401 / Invalid Crumb error (it hides the exception by default)."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            msg = record.getMessage()
+        except Exception:
+            return
+        if record.levelno >= logging.ERROR and ("401" in msg or "Invalid Crumb" in msg):
+            _local.hit = True
+
+
+def _ensure_crumb_handler() -> None:
+    """Attach one _CrumbLogHandler to the 'yfinance' logger (idempotent). The logger's level is left alone."""
+    yf_log = logging.getLogger("yfinance")
+    with _crumb_lock:
+        if not any(isinstance(h, _CrumbLogHandler) for h in yf_log.handlers):
+            yf_log.addHandler(_CrumbLogHandler())
+
+
+def _is_401(exc: BaseException) -> bool:
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status == 401 or "Invalid Crumb" in str(exc)
+
+
+def _crumb_generation() -> int:
+    return _crumb_gen
+
+
+def _refresh_crumb(seen_gen: int) -> None:
+    """Single flight: drop the crumb only if nobody has since the caller recorded `seen_gen`, then back off.
+
+    With many threads, one wave of 401s costs one refresh. Every caller still sleeps before its retry."""
+    global _crumb_gen, _crumb_streak, _crumb_refreshes
+    with _crumb_lock:
+        if _crumb_gen == seen_gen:
+            _crumb_gen += 1
+            _crumb_refreshes += 1
+            _crumb_streak += 1
+            _drop_yahoo_crumb()
+            log.warning("yahoo crumb 401: refreshed the crumb (generation %d)", _crumb_gen)
+        delay = min(CRUMB_BACKOFF_BASE * 2 ** max(_crumb_streak - 1, 0), CRUMB_BACKOFF_CAP)
+    _sleep(delay)
+
+
+def _ask(ticker: str) -> tuple[dict, bool]:
+    """One yfinance call. Returns (row, hit) where hit says this call met a crumb 401, raised or only logged."""
     import yfinance as yf
 
+    _ensure_crumb_handler()
+    _local.hit = False
+    hit = False
+    try:
+        info = yf.Ticker(ticker).info or {}
+    except Exception as exc:
+        log.debug("info %s failed: %s", ticker, exc)
+        info, hit = {}, _is_401(exc)
+    hit = hit or bool(getattr(_local, "hit", False))
+    _local.hit = False
+    return {k: info.get(k) for k in FUNDAMENTAL_FIELDS}, hit
+
+
+def _info(ticker: str) -> dict:
+    """Yahoo fundamentals for one ticker. An empty answer is returned but never cached, so a retry or a re-run asks
+    again. If an empty answer came with a 401 Invalid Crumb (raised, or logged by yfinance), the crumb is refreshed
+    once per wave of 401s, the call backs off, and the ticker is asked exactly one more time."""
+    global _crumb_streak
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"info_{ticker}.json"
     if f.exists() and time.time() - f.stat().st_mtime < 20 * 3600:
         row = json.loads(f.read_text())
         if not _empty(row):
             return row
-    try:
-        info = yf.Ticker(ticker).info or {}
-    except Exception as exc:
-        log.debug("info %s failed: %s", ticker, exc)
-        info = {}
-    row = {k: info.get(k) for k in FUNDAMENTAL_FIELDS}
+    seen = _crumb_generation()
+    row, hit = _ask(ticker)
+    if hit and _empty(row):
+        _refresh_crumb(seen)
+        row, _ = _ask(ticker)
     if not _empty(row):
+        _crumb_streak = 0
         f.write_text(json.dumps(row))
     return row
 
@@ -133,11 +207,14 @@ def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_
 
     Nov 2026: at ~2,300 calls a night Yahoo throttled most of them and 60% of stocks silently lost their
     fundamentals (and so their mispricing score). The result carries attrs["fetch"] = {requested, ok, recovered,
-    failed} so the run's health record can show it.
+    failed, crumb_refreshes} so the run's health record can show it.
 
-    Each retry round drops the cached crumb first. The clock stops new rounds once `budget` seconds have
+    The crumb is dropped once at the start so no stale one from earlier in the process is reused (a 401 inside
+    _info refreshes it again, see _info). Each retry round drops it too. The clock stops new rounds once `budget` seconds have
     passed, so a bad Yahoo day cannot eat the whole scan job."""
     started = time.monotonic()
+    refreshes_before = _crumb_refreshes
+    _drop_yahoo_crumb()
     with ThreadPoolExecutor(workers) as ex:
         rows = dict(zip(tickers, ex.map(_info, tickers)))
     first_fail = [t for t in tickers if _empty(rows[t])]
@@ -156,7 +233,8 @@ def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_
         todo = [t for t in todo if _empty(rows[t])]
     df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
     df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
-                         "recovered": len(first_fail) - len(todo), "failed": len(todo)}
+                         "recovered": len(first_fail) - len(todo), "failed": len(todo),
+                         "crumb_refreshes": _crumb_refreshes - refreshes_before}
     if todo:
         log.warning("fundamentals: %d of %d still empty after retries", len(todo), len(tickers))
     return df

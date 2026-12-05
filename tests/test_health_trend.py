@@ -102,7 +102,7 @@ def test_fundamentals_retries_empty_answers_and_reports(monkeypatch):
         return {**{k: None for k in data.FUNDAMENTAL_FIELDS}, "sector": "Tech"}
     monkeypatch.setattr(data, "_info", fake_info)
     df = data.fundamentals(["OK", "SLOW", "DEAD"], workers=2, sleep=lambda s: None)
-    assert df.attrs["fetch"] == {"requested": 3, "ok": 2, "recovered": 1, "failed": 1}
+    assert df.attrs["fetch"] == {"requested": 3, "ok": 2, "recovered": 1, "failed": 1, "crumb_refreshes": 0}
     assert df.loc["SLOW", "sector"] == "Tech" and calls["DEAD"] == 1 + len(data.INFO_RETRY_ROUNDS)
     assert isinstance(df, pd.DataFrame) and list(df.index) == ["OK", "SLOW", "DEAD"]
 
@@ -123,7 +123,7 @@ def test_retry_round_drops_crumb_before_asking_again(monkeypatch):
     monkeypatch.setattr(data, "_drop_yahoo_crumb", fake_drop)
     df = data.fundamentals(["A"], workers=1, retry_rounds=((0, 1),), sleep=lambda s: None)
     assert df.loc["A", "sector"] == "Tech"
-    assert events == [("info", "A"), ("drop", None), ("info", "A")]
+    assert events == [("drop", None), ("info", "A"), ("drop", None), ("info", "A")]  # one drop at session start
     assert df.attrs["fetch"]["recovered"] == 1
 
 
@@ -133,8 +133,8 @@ def test_retry_stops_when_the_budget_is_already_spent(monkeypatch):
     monkeypatch.setattr(data, "_drop_yahoo_crumb", lambda: sleeps.append("drop"))
     df = data.fundamentals(["A"], workers=1, retry_rounds=((10, 1), (10, 1)),
                            sleep=lambda s: sleeps.append(s), budget=-1)
-    assert sleeps == []
-    assert df.attrs["fetch"] == {"requested": 1, "ok": 0, "recovered": 0, "failed": 1}
+    assert sleeps == ["drop"]  # only the session-start drop; no retry round ran
+    assert df.attrs["fetch"] == {"requested": 1, "ok": 0, "recovered": 0, "failed": 1, "crumb_refreshes": 0}
 
 
 def test_drop_crumb_ignores_a_yfinance_without_a_session(monkeypatch):
