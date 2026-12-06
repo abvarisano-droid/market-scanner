@@ -249,7 +249,7 @@
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
     app.innerHTML =
-      '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
+      '<header class="lintro"><span class="label">Daily scan across the major indexes</span><p class="lintro-t"><b>' + f.universe.toLocaleString() + '</b> stocks, <b>' + nIdx + '</b> indexes, every call graded in public.</p></header><div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h1>How far does a stock <em>really</em> move?</h1></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
       '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday and grades every call against the S&amp;P 500, in public. Find a stock below.</p>' +

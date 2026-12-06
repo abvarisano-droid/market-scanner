@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="lg8.css?v=2">
 <link rel="stylesheet" href="terminal.css?v=5">
 <link rel="stylesheet" href="trend.css?v=3">
+<link rel="stylesheet" href="scrollfx.css?v=1">
 </head>
 <body>
 <div class="banner" id="banner" hidden></div>
@@ -43,7 +44,10 @@
   <p class="v8foot label">Not investment advice</p>
 </header>
 <div class="v8canvas">
+<noscript><section class="hero nojs"><span class="label">Daily scan across the major indexes</span><h1>Market Scanner needs <em>JavaScript</em> to draw the scan.</h1><p class="lede">The scan, the replay and the track record are drawn in your browser from public data files. Turn JavaScript on to see them. The raw files are plain JSON: <a href="data/summary.json">summary</a>, <a href="data/latest.json">latest scan</a> and <a href="data/track.json">track record</a>. Not investment advice.</p></section><style>#app{display:none}.nojs{padding:24px 16px 8px}@media(min-width:900px){.nojs{padding:24px 36px 8px}}</style></noscript>
 <main id="app" class="boot" aria-busy="true"><section class="hero" aria-hidden="true"><span class="label">Daily scan across the major indexes</span><h1>Loading the <em>latest scan.</em></h1></section></main>
+
+
 
 <p id="route-status" class="sr" role="status"></p>
 <footer>
@@ -61,6 +65,7 @@
 <script src="terminal.js?v=4" defer></script>
 <script src="trend.js?v=4" defer></script>
 <script src="stale.js?v=1" defer></script>
-<script src="app.js?v=18" defer></script>
+<script src="app.js?v=19" defer></script>
+<script src="scrollfx.js?v=1" defer></script>
 </body>
 </html>

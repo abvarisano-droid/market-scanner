@@ -1,0 +1,38 @@
+/* Scroll motion layer. Everything here is gated on html.fx, which scrollfx.js adds only when motion is allowed. */
+html.fx .fx-bar{position:fixed;left:0;right:0;top:0;height:2px;z-index:90;pointer-events:none}
+html.fx .fx-bar i{display:block;height:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#34e0d6,#34e0d6 55%,#ff7a45)}
+html.fx .fx-glow{position:fixed;left:0;right:0;top:-12vh;height:150vh;z-index:-1;pointer-events:none;will-change:transform;
+  background:radial-gradient(48vw 38vw at 88% 14%,rgba(52,224,214,.11),transparent 70%),radial-gradient(36vw 30vw at 4% 70%,rgba(255,122,69,.045),transparent 70%)}
+/* reveals: the independent translate property keeps the existing hover transforms working */
+html.fx .fx-r{opacity:0;translate:0 26px;will-change:opacity,translate;
+  transition:opacity .75s cubic-bezier(.2,.8,.2,1) var(--fxd,0ms),translate .75s cubic-bezier(.2,.8,.2,1) var(--fxd,0ms),transform 160ms cubic-bezier(.2,.8,.2,1)}
+html.fx .fx-r.fx-in{opacity:1;translate:0 0}
+/* landing: the terminal recedes as the headline card rises over it; the replay stage opens up as it arrives */
+html.fx .tmhost{transform-origin:50% 0;scale:calc(1 - .06 * var(--tp,0));translate:0 calc(var(--tp,0) * -10px);opacity:calc(1 - .88 * var(--tp,0));will-change:scale,opacity}
+html.fx .tmhost.fx-pin{position:sticky;top:12px;z-index:1}
+html.fx .lhero{position:relative;z-index:2;translate:0 calc((1 - var(--hq,1)) * 56px)}
+html.fx .lhero .lhtext{opacity:calc(.25 + .75 * var(--hq,1));translate:0 calc((1 - var(--hq,1)) * 18px)}
+html.fx .lstage{transform-origin:50% 0;scale:calc(.93 + .07 * var(--hq,1))}
+@media(max-width:899px){html.fx .lstage{scale:calc(.97 + .03 * var(--hq,1))}}
+@media print{html.fx .fx-r,html.fx .tmhost,html.fx .lhero,html.fx .lstage{opacity:1!important;translate:none!important;scale:none!important;visibility:visible!important}html.fx .fx-bar,html.fx .fx-glow{display:none}}
+/* Lenis */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:clip}
+@media(prefers-reduced-motion:reduce){html.fx .fx-r{opacity:1;translate:none;transition:none}}
+
+/* landing opener: one line above the terminal so the first screen says what this is */
+.lintro{display:flex;flex-direction:column;gap:6px;margin:6px 2px 0}
+.lintro-t{margin:0;font:400 clamp(24px,3.4vw,34px)/1.12 var(--serif,Georgia,serif);color:var(--text,#dfe8ee);letter-spacing:-.01em}
+.lintro-t b{font-weight:400;color:var(--tm-cyan,#34e0d6)}
+.tmhost{margin-top:16px}
+/* wide layout: the KPI widget column sits beside the terminal (row 2), now that the opener holds row 1 */
+@media(min-width:1600px){#app:has(.lhero)>.v8kpis{grid-row:2;margin-top:16px}}
+
+/* touch targets (QA at 390px): ticker links in tables and the lookup suggestions were 20 to 28px tall.
+   The hit area grows with padding that negative margins cancel, so no layout moves. */
+@media(pointer:coarse){
+  a.tk,a.fig{display:inline-block;padding:12px 8px;margin:-12px -8px}
+  .sugg button{min-height:44px;min-width:44px}
+}
