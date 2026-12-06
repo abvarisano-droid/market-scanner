@@ -26,13 +26,18 @@ html.lenis,html.lenis body{height:auto}
 .lintro{display:flex;flex-direction:column;gap:6px;margin:6px 2px 0}
 .lintro-t{margin:0;font:400 clamp(24px,3.4vw,34px)/1.12 var(--serif,Georgia,serif);color:var(--text,#dfe8ee);letter-spacing:-.01em}
 .lintro-t b{font-weight:400;color:var(--tm-cyan,#34e0d6)}
+.lintro-sub{margin:6px 0 0;max-width:52ch;color:var(--muted,#8a98a6);font:15px/1.45 var(--lg-sans,system-ui,sans-serif)}
 .tmhost{margin-top:16px}
 /* wide layout: the KPI widget column sits beside the terminal (row 2), now that the opener holds row 1 */
 @media(min-width:1600px){#app:has(.lhero)>.v8kpis{grid-row:2;margin-top:16px}}
 
-/* touch targets (QA at 390px): ticker links in tables and the lookup suggestions were 20 to 28px tall.
-   The hit area grows with padding that negative margins cancel, so no layout moves. */
+/* touch targets: every ticker and filing link is at least 44 by 44 on touch screens, and the box sits inside its own row
+   so neighbors never overlap. The old negative vertical margin is gone: the #/scan "What changed" list rows were 29px apart,
+   so a 44px box pulled out of the line crossed the rows above and below. The rows now grow to 44px instead. */
 @media(pointer:coarse){
-  a.tk,a.fig{display:inline-block;padding:12px 8px;margin:-12px -8px}
+  a.tk,a.fig{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;min-width:44px;padding:0 8px;margin:0}
   .sugg button{min-height:44px;min-width:44px}
+  .v5list{gap:0}
+  .v5list li{min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+  .row .r1{align-items:center}
 }

@@ -37,3 +37,45 @@ def test_page_wires_the_layer_and_has_a_no_js_fallback():
 def test_no_dashes_in_new_text():
     for t in (JS, CSS, re.search(r"<noscript>.*?</noscript>", HTML, re.S).group(0)):
         assert "\u2014" not in t and "\u2013" not in t
+
+
+def test_dashes_full_range_banned_in_new_text():
+    opener = re.search(r'<header class="lintro">.*?</header>', (SITE / "app.js").read_text()).group(0)
+    for t in (JS, CSS, re.search(r"<noscript>.*?</noscript>", HTML, re.S).group(0), opener):
+        assert not re.search("[\u2010-\u2015]", t)
+
+
+def test_opener_does_not_overstate_the_record():
+    app = (SITE / "app.js").read_text()
+    assert "every call graded in public" not in app
+    assert "grades every call against" not in app
+    assert "Published the weekday after the close, with Bullish and Bearish calls graded in public against the S&amp;P 500." in app
+    assert "f.universe.toLocaleString() + '</b> stocks, <b>' + nIdx" in app
+
+
+def test_lenis_license_is_vendored():
+    lic = (SITE / "vendor" / "LICENSE.lenis").read_text()
+    assert "MIT License" in lic and "Copyright (c) 2024 darkroom.engineering" in lic
+    assert "Permission is hereby granted" in lic
+
+
+def test_no_js_message_sits_in_a_main_landmark():
+    ns = re.search(r"<noscript>(.*?)</noscript>", HTML, re.S).group(1)
+    assert ns.startswith('<main class="nojs-main">') and "</section></main>" in ns
+
+
+def test_touch_targets_do_not_pull_out_of_their_row():
+    block = CSS[CSS.index("@media(pointer:coarse)"):]
+    rule = re.search(r"a\.tk,a\.fig\{([^}]*)\}", block).group(1)
+    assert "min-height:44px" in rule and "min-width:44px" in rule and "margin:0" in rule
+    assert "margin:-" not in rule
+    assert ".v5list li{min-height:44px" in block
+
+
+def test_lenis_snaps_on_navigation_and_keys():
+    assert 'addEventListener("hashchange", function () { snap(0); })' in JS
+    assert "immediate: true, force: true" in JS
+    for k in ('"Home"', '"End"'):
+        assert k in JS
+    app = (SITE / "app.js").read_text()
+    assert app.count("window.__lenis.scrollTo(0, { immediate: true, force: true })") == 2

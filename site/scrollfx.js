@@ -24,6 +24,19 @@
       if (!window.Lenis) return;
       var l = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.95, allowNestedScroll: true });
       window.__lenis = l;
+      function snap(y) { l.scrollTo(y, { immediate: true, force: true }); }
+      /* hash changes (Scan, Track, Home) must jump, not keep easing toward the last wheel target */
+      window.addEventListener("hashchange", function () { snap(0); });
+      window.addEventListener("keydown", function (e) {
+        if (!window.__lenis) return;
+        var t = e.target;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        /* Home and End must jump to the edge, not sync to a mid-lerp pageYOffset */
+        if (e.key === "Home") { snap(0); return; }
+        if (e.key === "End") { snap(Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight)); return; }
+        if (["PageUp", "PageDown", " ", "ArrowUp", "ArrowDown"].indexOf(e.key) === -1) return;
+        requestAnimationFrame(function () { snap(window.pageYOffset || 0); });
+      });
       (function raf(t) { l.raf(t); requestAnimationFrame(raf); })(performance.now());
     };
     document.head.appendChild(s);
