@@ -137,3 +137,32 @@ def test_no_dropped_basket_when_cache_present(tmp_path, monkeypatch):
     universe.write_russell_cache("2026-10-29", rows, tmp_path / "r.csv")
     monkeypatch.setattr(universe, "RUSSELL_CACHE", tmp_path / "r.csv")
     assert pipeline.run(live_constituents=False)["dropped_baskets"] == []
+
+
+def test_universe_fallback_is_flagged_in_scan_report_site_and_health(tmp_path, monkeypatch):
+    """A backup index list is never silent: it lands in latest_scan.json, the report, the site data and health."""
+    patch_engine(monkeypatch, tmp_path)
+    rows = [{"ticker": f"RUT{i:03d}", "name": "", "sector": "", "weight": ""} for i in range(5)]
+    universe.write_russell_cache("2026-10-29", rows, tmp_path / "r.csv")
+    monkeypatch.setattr(universe, "RUSSELL_CACHE", tmp_path / "r.csv")
+    real_tags = universe.universe_tags
+
+    def tags_with_fallback(indexes=None, live=True):
+        out = real_tags(indexes, live)
+        universe.FALLBACKS["Nasdaq 100"] = {"source": "builtin", "count": 30, "asof": "", "reason": "live Wikipedia list failed: test"}
+        return out
+
+    monkeypatch.setattr(universe, "universe_tags", tags_with_fallback)
+    res = pipeline.run(live_constituents=False)
+    assert res["universe_fallbacks"] == [{"name": "Nasdaq 100", "source": "builtin", "count": 30, "asof": "",
+                                          "reason": "live Wikipedia list failed: test"}]
+    assert json.loads((tmp_path / "latest_scan.json").read_text())["universe_fallbacks"][0]["name"] == "Nasdaq 100"
+    rep = (tmp_path / "reports" / "latest.md").read_text()
+    assert "Universe warning:** Nasdaq 100 used a built-in backup basket, not the full index (30 names)" in rep
+    from scripts import export_site
+    lat = export_site.build_latest(json.loads(json.dumps(res, default=str)), sample=False)
+    assert lat["universe_fallbacks"] == [{"name": "Nasdaq 100", "source": "builtin", "count": 30, "asof": None,
+                                          "stale": False, "date": res["date"]}]
+    from scanner import health
+    row = health.build(json.loads(json.dumps(res, default=str)))
+    assert row["status"] == "warn" and "Nasdaq 100 list from a built-in backup basket (30 names)" in row["warnings"]
