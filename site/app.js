@@ -198,7 +198,12 @@
 
   function dropNote() {
     var d = (S.latest && S.latest.dropped_baskets) || [];
-    return d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " list unavailable on " + esc(x.date) + ", this scan ran without it.</p>"; }).join("");
+    var fb = (S.latest && S.latest.universe_fallbacks) || [];
+    return d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " list unavailable on " + esc(x.date) + ", this scan ran without it.</p>"; }).join("") +
+      fb.map(function (x) {
+        var what = x.source === "cache" ? "its saved list from " + esc(x.asof || "an earlier date") + (x.stale ? ", which may be out of date" : "") : "a short backup list of its largest names, not the full index";
+        return '<p class="note fbnote" role="status">' + esc(x.name) + " live list unavailable on " + esc(x.date) + ", this scan used " + what + " (" + Number(x.count || 0).toLocaleString() + " stocks).</p>";
+      }).join("");
   }
 
   function home() {

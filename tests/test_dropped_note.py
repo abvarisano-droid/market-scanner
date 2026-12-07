@@ -58,3 +58,31 @@ def test_note_only_when_dropped(tmp_path, flag):
             br.close()
     finally:
         srv.shutdown()
+
+
+def test_fallback_note_only_when_flagged(tmp_path):
+    """A universe list from a backup source shows a short note on Home and How it works (2026-12-07)."""
+    root = tmp_path / "fb"
+    shutil.copytree(SITE, root)
+    p = root / "data" / "summary.json"
+    d = json.loads(p.read_text())
+    d["dropped_baskets"] = []
+    d["universe_fallbacks"] = [{"name": "Nasdaq 100", "source": "builtin", "count": 30, "asof": None, "stale": False, "date": d["asof"]}]
+    p.write_text(json.dumps(d))
+    srv = _serve(root)
+    try:
+        with pw.sync_playwright() as p_:
+            try:
+                br = p_.chromium.launch()
+            except Exception as exc:
+                pytest.skip(f"no browser: {exc}")
+            pg = br.new_page(viewport={"width": 390, "height": 900})
+            for hash_ in ("#/", "#/how"):
+                pg.goto(f"http://127.0.0.1:{srv.server_port}/index.html{hash_}")
+                pg.wait_for_selector("#app:not(.boot) h1, #app h1", timeout=15000)
+                pg.wait_for_timeout(500)
+                assert pg.locator(".fbnote").count() == 1, hash_
+                assert "not the full index (30 stocks)" in pg.locator(".fbnote").inner_text()
+            br.close()
+    finally:
+        srv.shutdown()

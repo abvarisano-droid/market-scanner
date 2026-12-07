@@ -64,6 +64,10 @@ def build(scan: dict, generated_at: datetime | None = None) -> dict:
                     "the Mispricing lens saw part of the market")
     if row["dropped_baskets"]:
         warn.append(f"{row['dropped_baskets']} index basket(s) dropped")
+    for fb in scan.get("universe_fallbacks") or []:  # an index list from a backup source is a partial or old universe
+        src = f"cached list from {fb.get('asof') or 'an unknown date'}" if fb.get("source") == "cache" else "built-in backup basket"
+        warn.append(f"{fb.get('name')} list from a {src} ({fb.get('count')} names), live source failed"
+                    + ("; cache is stale" if fb.get("stale") else ""))
     if row["lag_hours"] is not None and row["lag_hours"] > MAX_LAG_HOURS:
         warn.append(f"ran {row['lag_hours']:.0f} hours after the close")
     row["status"] = "warn" if warn else "ok"
