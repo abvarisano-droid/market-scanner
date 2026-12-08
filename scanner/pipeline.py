@@ -190,6 +190,8 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
     result = {
         "date": asof.date().isoformat(),
         "dropped_baskets": dropped,
+        # index lists that came from a backup (cached or built-in) list instead of their live source this run
+        "universe_fallbacks": universe_fallbacks(listed),
         "funnel": funnel,
         "fetch": {"fundamentals": fetch},  # read by scanner/health.py: how many Yahoo fundamentals calls worked
         "spy_spark": [round_price(x) for x in bench.tail(60)],
@@ -226,6 +228,11 @@ def dropped_baskets(names, load_failures: dict[str, str], stages: dict) -> list[
         elif not stages["passed_checks"].get(n):
             out.append({"name": n, "reason": "no stock passed the data checks"})
     return out
+
+
+def universe_fallbacks(names) -> list[dict]:
+    """[{name, source, count, asof, reason, ...}] for each listed index whose list did not come from its live source."""
+    return [{"name": n, **universe.FALLBACKS[n]} for n in names if n in universe.FALLBACKS]
 
 
 def funnel_scanned(funnel: dict) -> int:
@@ -290,7 +297,14 @@ def _pct(x):
 
 
 def write_report(res: dict) -> Path:
-    L = [f"# Market Scan, {res['date']}", "", "## Global indexes", "",
+    L = [f"# Market Scan, {res['date']}", ""]
+    for fb in res.get("universe_fallbacks") or []:
+        what = (f"the cached list from {fb.get('asof') or 'an unknown date'}" if fb.get("source") == "cache"
+                else "a built-in backup basket, not the full index")
+        L.append(f"> **Universe warning:** {fb['name']} used {what} ({fb.get('count')} names). {fb.get('reason', '')}")
+    if res.get("universe_fallbacks"):
+        L.append("")
+    L += ["## Global indexes", "",
          "| Index | Level | 1D | 1M | 3M | From 52w high |", "|---|---|---|---|---|---|"]
     for i in res["indexes"]:
         L.append(f"| {i['name']} | {_num(i['level'], ',.0f')} | {_pct(i['chg_1d'])} | {_pct(i['chg_1m'])} | "

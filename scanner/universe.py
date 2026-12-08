@@ -72,30 +72,133 @@ FALLBACK = {
                       "035420.KS", "051910.KS", "000270.KS"],
 }
 
+# Pages tried in order; the first one with a table that fits the index wins. Wikipedia moved the Nasdaq 100 and
+# Dow tables off the index articles onto list pages in late 2026, so the list page comes first and the old
+# article stays as a backup in case they move back.
+_W = "https://en.wikipedia.org/wiki/"
 WIKI = {
-    "S&P 500": ("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", "Symbol"),
-    "Nasdaq 100": ("https://en.wikipedia.org/wiki/Nasdaq-100", "Ticker"),
-    "Dow Jones": ("https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average", "Symbol"),
+    "S&P 500": ((_W + "List_of_S%26P_500_companies",), "Symbol"),
+    "Nasdaq 100": ((_W + "List_of_NASDAQ-100_companies", _W + "Nasdaq-100"), "Ticker"),
+    "Dow Jones": ((_W + "List_of_Dow_Jones_Industrial_Average_companies", _W + "Dow_Jones_Industrial_Average"), "Symbol"),
 }
+
+# A live list outside these bounds is the wrong table or a broken page, not the index.
+LIVE_RANGE = {"S&P 500": (450, 520), "Nasdaq 100": (90, 110), "Dow Jones": (28, 32)}
+# Header names Wikipedia has used for the ticker column (matched after footnotes and case are stripped).
+TICKER_COLUMNS = ("ticker", "symbol", "ticker symbol", "trading symbol")
+_WIKI_TICKER = re.compile(r"^[A-Z][A-Z0-9]{0,5}(-[A-Z]{1,2})?$")
+UNIVERSE_DIR = Path(__file__).resolve().parent.parent / "data" / "universe"
+LIST_CACHE = {"S&P 500": "sp500.csv", "Nasdaq 100": "nasdaq100.csv", "Dow Jones": "dow.csv"}
+
+# Index lists that did not come from their live source in the current universe build:
+# {index name: {"source": "cache" or "builtin", "count", "asof", "reason"}}. Reset by universe_tags().
+FALLBACKS: dict[str, dict] = {}
+
+
+def _norm_col(col) -> str:
+    if isinstance(col, tuple):  # a two-row header comes back as a MultiIndex
+        col = " ".join(str(c) for c in col if not str(c).startswith("Unnamed"))
+    col = re.sub(r"\[[^\]]*\]", "", str(col))  # footnote markers like "Ticker[14]"
+    return re.sub(r"\s+", " ", col).strip().lower()
+
+
+def _clean_ticker(raw) -> str:
+    t = re.sub(r"\[[^\]]*\]", "", str(raw)).strip().upper()
+    t = t.split(":")[-1].strip()  # "NYSE: MMM" -> "MMM"
+    return t.replace(".", "-")
+
+
+def tickers_from_tables(tables, name: str, prefer: str = "") -> list[str]:
+    """The ticker list for an index from the tables of its Wikipedia page.
+
+    Matches the ticker column by name after stripping footnotes, case and spacing, and only accepts a table whose
+    count of valid tickers fits the index (LIVE_RANGE), so a renamed column or an extra table fails loudly
+    instead of returning the wrong list. Raises ValueError when no table fits.
+    """
+    lo, hi = LIVE_RANGE.get(name, (25, 100000))
+    wanted = ([prefer.lower()] if prefer else []) + [c for c in TICKER_COLUMNS if c != prefer.lower()]
+    seen_sizes = []
+    for table in tables:
+        cols = {_norm_col(c): c for c in table.columns}
+        col = next((cols[k] for k in wanted if k in cols), None)
+        if col is None:
+            continue
+        out, seen = [], set()
+        for raw in table[col].dropna():
+            t = _clean_ticker(raw)
+            if _WIKI_TICKER.match(t) and t not in seen:
+                seen.add(t)
+                out.append(t)
+        if lo <= len(out) <= hi:
+            return out
+        seen_sizes.append(len(out))
+    raise ValueError(f"no table with a ticker column holding {lo} to {hi} names"
+                     + (f" (ticker tables found with {seen_sizes} names)" if seen_sizes else " (no ticker column found)"))
 
 
 def _wiki_constituents(name: str) -> list[str]:
     import requests
 
-    url, col = WIKI[name]
-    html = requests.get(url, headers={"User-Agent": "market-scanner/1.0"}, timeout=20).text
-    for table in pd.read_html(io.StringIO(html)):
-        if col in table.columns and len(table) >= 25:
-            return [str(t).replace(".", "-").strip() for t in table[col].dropna()]
-    raise ValueError(f"no table with column {col}")
+    urls, col = WIKI[name]
+    errors = []
+    for url in urls:
+        page = url.rsplit("/", 1)[-1]
+        try:
+            resp = requests.get(url, headers={"User-Agent": "market-scanner/1.0 (+https://github.com/abvarisano-droid/market-scanner)"},
+                                timeout=20)
+            if getattr(resp, "status_code", 200) != 200:
+                raise ValueError(f"Wikipedia returned HTTP {resp.status_code}")
+            return tickers_from_tables(pd.read_html(io.StringIO(resp.text)), name, prefer=col)
+        except Exception as e:  # try the next page; report every page's failure if none works
+            errors.append(f"{page}: {e}")
+    raise ValueError("; ".join(errors))
+
+
+def _list_cache_path(name: str) -> Path:
+    return UNIVERSE_DIR / LIST_CACHE[name]
+
+
+def read_list_cache(name: str) -> tuple[str, list[str]]:
+    """(as-of date, tickers) of the last good live list for a Wikipedia index, or ("", []) when there is none."""
+    path = _list_cache_path(name)
+    if not path.exists():
+        return "", []
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    return (df["asof"].iloc[0] if len(df) else ""), df["ticker"].tolist()
+
+
+def write_list_cache(name: str, tickers: list[str], asof: str | None = None) -> bool:
+    """Save a good live list. Rewrites the file only when the tickers changed, so the nightly commit stays quiet."""
+    path = _list_cache_path(name)
+    if read_list_cache(name)[1] == list(tickers):
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    asof = asof or pd.Timestamp.now(tz="UTC").date().isoformat()
+    pd.DataFrame({"ticker": list(tickers)}).assign(asof=asof).to_csv(path, index=False)
+    return True
+
+
+def _fallback(name: str, source: str, tickers: list[str], asof: str, reason: str) -> list[str]:
+    """Record and log, loudly, that an index list came from a backup source this run."""
+    FALLBACKS[name] = {"source": source, "count": len(tickers), "asof": asof, "reason": reason}
+    what = (f"the cached list from {asof or 'an unknown date'}" if source == "cache"
+            else "the built-in backup basket of its largest names, NOT the full index")
+    log.warning("UNIVERSE FALLBACK: %s is using %s (%d names). Reason: %s", name, what, len(tickers), reason)
+    return tickers
 
 
 # ---- Russell 2000 (iShares IWM holdings) ------------------------------------
 RUSSELL = "Russell 2000"
 RUSSELL_CACHE = Path(__file__).resolve().parent.parent / "data" / "universe" / "russell2000.csv"
-IWM_URL = ("https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/1467271812596.ajax"
-           "?fileType=csv&fileName=IWM_holdings&dataType=fund")
+IWM_PAGE = "https://www.ishares.com/us/products/239710/ishares-russell-2000-etf"
+IWM_URL = IWM_PAGE + "/1467271812596.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund"
+IWM_HEADERS = {
+    "User-Agent": "market-scanner/1.0 (+https://github.com/abvarisano-droid/market-scanner)",
+    "Accept": "text/csv,application/csv,application/vnd.ms-excel,text/plain;q=0.9,*/*;q=0.5",
+    "Referer": IWM_PAGE,  # the holdings link lives on the fund page
+}
 FETCH_TIMEOUT = 30
+RUSSELL_STALE_DAYS = 45  # a cached list older than this is flagged as stale (Russell now reconstitutes twice a year)
 MIN_RUSSELL = 1000  # a real pull has ~1,900+ US equities; anything far below is a bad file
 _TICKER = re.compile(r"^[A-Z]{1,5}(\.[A-Z])?$")
 
@@ -119,35 +222,42 @@ def parse_ishares_holdings(text: str) -> tuple[str, list[dict]]:
     """Parse an iShares holdings CSV into (as-of date ISO, equity rows).
 
     Keeps US-listed USD equities only; drops cash, futures, money market and non-US lines.
-    Tickers are mapped to Yahoo format (BRK.B -> BRK-B). Raises ValueError if it is not a holdings CSV.
+    Tickers are mapped to Yahoo format (BRK.B -> BRK-B). Tolerates a byte order mark, non-breaking spaces,
+    Windows line ends, header names in any case and the legal text iShares appends after the holdings.
+    Raises ValueError if it is not a holdings CSV.
     """
-    lines = text.lstrip("\ufeff").splitlines()
+    lines = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n")
     asof = ""
     start = None
     for i, line in enumerate(lines):
-        row = next(csv.reader([line]), [])
-        if row and row[0].strip().lower().startswith("fund holdings as of") and len(row) > 1:
-            asof = pd.to_datetime(row[1].strip(), errors="coerce")
-            asof = "" if pd.isna(asof) else asof.date().isoformat()
-        if row and row[0].strip() == "Ticker" and "Asset Class" in row:
+        row = [c.replace("\xa0", " ").strip().lstrip("\ufeff") for c in next(csv.reader([line]), [])]
+        if row and row[0].lower().startswith("fund holdings as of") and len(row) > 1:
+            when = pd.to_datetime(row[1], errors="coerce")
+            asof = "" if pd.isna(when) else when.date().isoformat()
+        low = [c.lower() for c in row]
+        if row and low[0] == "ticker" and "asset class" in low:
             start = i
             break
     if start is None:
-        raise ValueError("not an iShares holdings CSV")
+        raise ValueError("not an iShares holdings CSV (no Ticker / Asset Class header row)")
+    header = [c.replace("\xa0", " ").strip().lstrip("\ufeff") for c in next(csv.reader([lines[start]]))]
+    canon = {h.lower(): h for h in ("Ticker", "Name", "Sector", "Asset Class", "Weight (%)", "Location", "Currency")}
+    header = [canon.get(h.lower(), h) for h in header]
     rows = []
-    for r in csv.DictReader(lines[start:]):
-        if (r.get("Asset Class") or "").strip() != "Equity":
+    for r in csv.DictReader(lines[start + 1:], fieldnames=header):
+        r = {k: (v or "").replace("\xa0", " ").strip() if isinstance(v, str) else "" for k, v in r.items() if k}
+        if r.get("Asset Class") != "Equity":
             continue
-        if (r.get("Location") or "").strip() not in ("United States", ""):
+        if r.get("Location", "") not in ("United States", ""):
             continue
-        if (r.get("Currency") or "USD").strip() not in ("USD", ""):
+        if (r.get("Currency") or "USD") not in ("USD", ""):
             continue
-        raw = (r.get("Ticker") or "").strip().upper()
+        raw = r.get("Ticker", "").upper()
         if not _TICKER.match(raw):
             continue
         t = raw.replace(".", "-")
-        rows.append({"ticker": t, "name": (r.get("Name") or "").strip(), "sector": (r.get("Sector") or "").strip(),
-                     "weight": (r.get("Weight (%)") or "").strip()})
+        rows.append({"ticker": t, "name": r.get("Name", ""), "sector": r.get("Sector", ""),
+                     "weight": r.get("Weight (%)", "")})
     seen, out = set(), []
     for r in rows:
         if r["ticker"] not in seen:
@@ -171,17 +281,48 @@ def read_russell_cache(path: Path | None = None) -> tuple[str, list[str]]:
     return (df["asof"].iloc[0] if len(df) else ""), df["ticker"].tolist()
 
 
-def fetch_russell(path: Path | None = None) -> tuple[str, list[str]]:
-    """Download IWM holdings and refresh the cache. Raises on any problem; the old cache stays untouched."""
+def _body(resp) -> str:
+    """Response text decoded as UTF-8 (iShares often sends no charset, and requests would then guess Latin-1)."""
+    raw = getattr(resp, "content", None)
+    if isinstance(raw, (bytes, bytearray)):
+        return bytes(raw).decode("utf-8-sig", errors="replace")
+    return resp.text
+
+
+def _describe(resp) -> str:
+    ctype = ""
+    try:
+        ctype = str((getattr(resp, "headers", None) or {}).get("Content-Type", ""))
+    except Exception:
+        pass
+    url = getattr(resp, "url", "") or ""
+    return f"HTTP {getattr(resp, 'status_code', '?')}, content type {ctype or 'not given'}" + (f", final URL {url}" if url else "")
+
+
+def _iwm_get(url: str, cookies=None):
     import requests
 
-    ua = {"User-Agent": "market-scanner/1.0 (+https://github.com/abvarisano-droid/market-scanner)"}
-    resp = requests.get(IWM_URL, headers=ua, timeout=FETCH_TIMEOUT)
-    if resp.status_code != 200:
-        raise ValueError(f"iShares returned HTTP {resp.status_code}, refusing to parse")
-    text = resp.text
+    return requests.get(url, headers=IWM_HEADERS, timeout=FETCH_TIMEOUT, cookies=cookies)
+
+
+def fetch_russell(path: Path | None = None) -> tuple[str, list[str]]:
+    """Download IWM holdings and refresh the cache. Raises on any problem; the old cache stays untouched.
+
+    If the holdings link answers with a web page, the fund page is opened once (as a browser does before the
+    download link is clicked, which sets the site's session cookies) and the file is asked for one more time.
+    """
+    resp = _iwm_get(IWM_URL)
+    text = _body(resp)
+    if getattr(resp, "status_code", None) == 200 and looks_like_html(text, getattr(resp, "headers", None)):
+        log.info("iShares holdings link returned a web page (%s); opening the fund page and retrying once", _describe(resp))
+        page = _iwm_get(IWM_PAGE)
+        resp = _iwm_get(IWM_URL, cookies=getattr(page, "cookies", None))
+        text = _body(resp)
+    if getattr(resp, "status_code", None) != 200:
+        raise ValueError(f"iShares returned {_describe(resp)}, refusing to parse")
     if looks_like_html(text, getattr(resp, "headers", None)):
-        raise ValueError("iShares returned an HTML page instead of a CSV (no holdings file), treating the pull as failed")
+        raise ValueError(f"iShares returned an HTML page instead of a CSV (no holdings file; {_describe(resp)}), "
+                         "treating the pull as failed")
     asof, rows = parse_ishares_holdings(text)
     if len(rows) < MIN_RUSSELL:
         raise ValueError(f"only {len(rows)} equities parsed, refusing to overwrite the cache")
@@ -189,16 +330,35 @@ def fetch_russell(path: Path | None = None) -> tuple[str, list[str]]:
     return asof, [r["ticker"] for r in rows]
 
 
+def cache_age_days(asof: str, today=None) -> int | None:
+    when = pd.to_datetime(asof, errors="coerce")
+    if pd.isna(when):
+        return None
+    today = pd.Timestamp(today) if today is not None else pd.Timestamp.now(tz="UTC").tz_localize(None)
+    return int((today.normalize() - when.normalize()).days)
+
+
 def russell_constituents(live: bool = True) -> list[str]:
+    reason = ""
     if live:
         try:
             return fetch_russell()[1]
         except Exception as exc:
+            reason = f"live iShares IWM holdings pull failed: {exc}"
             log.warning("live Russell 2000 holdings failed (%s), using cached list", exc)
     asof, tickers = read_russell_cache()
     if not tickers:
         log.warning("no cached Russell 2000 list at %s: Russell 2000 stocks are skipped this run", RUSSELL_CACHE)
         DROPPED[RUSSELL] = "live pull failed and no cached list exists" if live else "no cached list exists"
+        return tickers
+    if live:
+        age = cache_age_days(asof)
+        if age is not None and age > RUSSELL_STALE_DAYS:
+            reason += f"; the cached list is {age} days old (as of {asof}), refresh it with scripts/refresh_russell.py"
+        _fallback(RUSSELL, "cache", tickers, asof, reason)
+        if age is not None:
+            FALLBACKS[RUSSELL]["age_days"] = age
+            FALLBACKS[RUSSELL]["stale"] = age > RUSSELL_STALE_DAYS
     return tickers
 
 
@@ -207,9 +367,18 @@ def constituents(name: str, live: bool = True) -> list[str]:
         return russell_constituents(live)
     if live and name in WIKI:
         try:
-            return _wiki_constituents(name)
-        except Exception as exc:  # network or layout change: fall back quietly
-            log.warning("live constituents for %s failed (%s), using fallback", name, exc)
+            got = _wiki_constituents(name)
+        except Exception as exc:  # network or layout change: use the last good list, never quietly
+            reason = f"live Wikipedia list failed: {exc}"
+            asof, cached = read_list_cache(name)
+            if cached:
+                return _fallback(name, "cache", cached, asof, reason)
+            return _fallback(name, "builtin", list(FALLBACK.get(name, [])), "", reason)
+        try:
+            write_list_cache(name, got)
+        except Exception as exc:  # a read-only checkout must not cost the scan its live list
+            log.warning("could not save the %s list cache (%s)", name, exc)
+        return got
     return list(FALLBACK.get(name, []))
 
 
@@ -220,6 +389,7 @@ def universe_tags(indexes: list[str] | None = None, live: bool = True) -> dict[s
     """Return {ticker: [index names]} in index order. A stock in two indexes keeps both tags."""
     out: dict[str, list[str]] = {}
     DROPPED.clear()
+    FALLBACKS.clear()
     for name in indexes or DEFAULT_INDEXES:
         got = constituents(name, live=live)
         if not got:
