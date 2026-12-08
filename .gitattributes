@@ -1,0 +1,2 @@
+# Vendored upstream code is pinned by SHA-256 (kronos/MANIFEST.json); keep it byte-exact on every OS.
+kronos/vendor/** -text
