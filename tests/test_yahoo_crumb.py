@@ -156,7 +156,7 @@ def test_fundamentals_counts_crumb_refreshes(env):
     env.script["B"] = [FILLED]
     df = data.fundamentals(["A", "B"], workers=1, retry_rounds=(), sleep=lambda s: None)
     assert df.attrs["fetch"] == {"requested": 2, "ok": 2, "recovered": 0, "failed": 0, "skipped": 0,
-                                  "crumb_refreshes": 1}
+                                  "stale": 0, "crumb_refreshes": 1}
 
 
 def test_handler_is_attached_once_and_not_leaked(env):

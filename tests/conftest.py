@@ -1,0 +1,11 @@
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _isolated_yahoo(monkeypatch, tmp_path_factory):
+    """Tests fake Yahoo, so they skip the 0.25s call pacing (tests of the pacer pass `interval=` themselves), and
+    the fundamentals cache points at an empty temp folder so no test reads the real data/cache (where, say,
+    info_A.json is Agilent) through the fresh-row or stale-row lookups. Tests may still point CACHE elsewhere."""
+    from scanner import data
+    monkeypatch.setattr(data, "CALL_INTERVAL", 0)
+    monkeypatch.setattr(data, "CACHE", tmp_path_factory.mktemp("yahoo_cache"))
