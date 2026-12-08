@@ -16,7 +16,8 @@ NY = ZoneInfo("America/New_York")
 # below these the run is flagged "warn" (shares are 0 to 1)
 MIN_PRICE_SHARE = 0.95        # stocks with price data / universe
 MIN_FUNDAMENTALS_SHARE = 0.80  # stocks with any fundamentals / stocks that passed the price checks
-MAX_LAG_HOURS = 20            # hours from the 16:00 New York close to the run
+MAX_STALE_SHARE = 0.20        # stocks whose fundamentals came from an old cached row / stocks that passed
+MAX_LAG_HOURS = 20           # hours from the 16:00 New York close to the run
 
 DROP_KEYS = ("no data", "short history", "stale", "bad values", "illiquid")
 
@@ -62,6 +63,9 @@ def build(scan: dict, generated_at: datetime | None = None) -> dict:
     if row["fundamentals_share"] is not None and row["fundamentals_share"] < MIN_FUNDAMENTALS_SHARE:
         warn.append(f"fundamentals for only {row['fundamentals_share']:.0%} of checked stocks; "
                     "the Mispricing lens saw part of the market")
+    stale = fetch.get("stale") or 0  # rows Yahoo would not refresh tonight, served from the cache (up to 14 days old)
+    if passed and stale / passed > MAX_STALE_SHARE:
+        warn.append(f"fundamentals for {stale} stocks are from the cache, up to 14 days old (Yahoo did not answer)")
     if row["dropped_baskets"]:
         warn.append(f"{row['dropped_baskets']} index basket(s) dropped")
     for fb in scan.get("universe_fallbacks") or []:  # an index list from a backup source is a partial or old universe

@@ -68,11 +68,62 @@ def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
     return out
 
 
-# (pause in seconds, workers). One worker: a shared Yahoo crumb 401s when many threads mint it at once.
-# 2026-12-04 scan (run 47428783281): 16 workers, then 4, then 2, all kept the same dead crumb. 1,681 of 2,346
-# names stayed empty and recovered was 0.
-INFO_RETRY_ROUNDS = ((5, 1), (15, 1))
-FUNDAMENTALS_RETRY_BUDGET = 12 * 60  # seconds. Leaves the 45 minute scan job room for prices and tests.
+# Dec 2026: the nightly first pass fired ~2,350 calls from 16 threads in about 20 seconds. After ~540 of them Yahoo
+# rate-limits the crumb endpoint (HTTP 429) for many minutes; every later call fails at once with a 401, and retry
+# rounds 5 and 15 seconds later recovered 0 (reproduced locally 2026-12-08: 541 of 1,989). So calls are now paced
+# across all threads, rows are cached across nights, and retry rounds wait long enough for the throttle to lift.
+# (pause in seconds, workers). Few workers: a shared Yahoo crumb 401s when many threads mint it at once.
+INFO_RETRY_ROUNDS = ((90, 2), (180, 2))
+FUNDAMENTALS_RETRY_BUDGET = 20 * 60  # seconds. Leaves the 45 minute scan job room for prices and tests.
+CALL_INTERVAL = 0.25   # seconds between Yahoo call starts across all threads (about 4 a second)
+FRESH_HOURS = 72       # a cached row this young is used without asking Yahoo (fundamentals move quarterly)
+STALE_DAYS = 14        # an older cached row stands in when Yahoo will not answer; counted as "stale"
+
+
+def _cache_file(ticker: str) -> Path:
+    return CACHE / f"info_{ticker}.json"
+
+
+def _cached(ticker: str, max_age: float) -> dict | None:
+    """The cached non-empty row for a ticker if it is at most `max_age` seconds old, else None.
+
+    The fetch time is stored in the row ("_fetched", epoch seconds) because a CI cache restore need not keep file
+    times; rows written before that field existed fall back to the file's mtime."""
+    f = _cache_file(ticker)
+    if not f.exists():
+        return None
+    try:
+        raw = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    fetched = raw.pop("_fetched", None) or f.stat().st_mtime
+    row = {k: raw.get(k) for k in FUNDAMENTAL_FIELDS}
+    if time.time() - fetched > max_age or _empty(row):
+        return None
+    return row
+
+
+def _store(ticker: str, row: dict) -> None:
+    _cache_file(ticker).write_text(json.dumps({**row, "_fetched": time.time()}), encoding="utf-8")
+
+
+_pace_lock = threading.Lock()
+_next_call = 0.0
+_pace_clock = time.monotonic  # real clock on purpose: tests fake _clock for the budget, not for pacing
+_pace_sleep = time.sleep
+
+
+def _pace(interval: float) -> None:
+    """Block until this thread's slot: call starts are at least `interval` seconds apart across all threads."""
+    global _next_call
+    if interval <= 0:
+        return
+    with _pace_lock:
+        now = _pace_clock()
+        slot = max(now, _next_call)
+        _next_call = slot + interval
+    if slot > now:
+        _pace_sleep(slot - now)
 
 
 def _empty(row: dict) -> bool:
@@ -173,6 +224,7 @@ def _ask(ticker: str) -> tuple[dict, bool]:
     import yfinance as yf
 
     _ensure_crumb_handler()
+    _pace(getattr(_local, "interval", 0) or 0)  # set by fundamentals(); direct callers are not paced
     _local.hit = False
     hit = False
     try:
@@ -191,11 +243,9 @@ def _info(ticker: str) -> dict:
     once per wave of 401s, the call backs off, and the ticker is asked exactly one more time."""
     global _crumb_streak
     CACHE.mkdir(parents=True, exist_ok=True)
-    f = CACHE / f"info_{ticker}.json"
-    if f.exists() and time.time() - f.stat().st_mtime < 20 * 3600:
-        row = json.loads(f.read_text())
-        if not _empty(row):
-            return row
+    row = _cached(ticker, FRESH_HOURS * 3600)
+    if row is not None:
+        return row
     seen = _crumb_generation()
     row, hit = _ask(ticker)
     if hit and _empty(row):
@@ -203,17 +253,20 @@ def _info(ticker: str) -> dict:
             row, _ = _ask(ticker)
     if not _empty(row):
         _crumb_streak = 0
-        f.write_text(json.dumps(row))
+        _store(ticker, row)
     return row
 
 
-def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_ROUNDS,
-                 sleep=time.sleep, budget: float = FUNDAMENTALS_RETRY_BUDGET) -> pd.DataFrame:
+def fundamentals(tickers: list[str], workers: int = 4, retry_rounds=INFO_RETRY_ROUNDS,
+                 sleep=time.sleep, budget: float = FUNDAMENTALS_RETRY_BUDGET,
+                 interval: float | None = None) -> pd.DataFrame:
     """Fundamentals for every ticker, then slower retry rounds for the ones that came back empty.
 
     Nov 2026: at ~2,300 calls a night Yahoo throttled most of them and 60% of stocks silently lost their
     fundamentals (and so their mispricing score). The result carries attrs["fetch"] = {requested, ok, recovered,
-    failed, skipped, crumb_refreshes} so the run's health record can show it.
+    failed, skipped, stale, crumb_refreshes} so the run's health record can show it. Calls start at most one per
+    `interval` seconds (CALL_INTERVAL by default) across all workers. A ticker Yahoo still will not answer after the
+    retries gets its last cached row if that is at most STALE_DAYS old; those count in "stale" (and in "ok").
 
     The crumb is dropped once at the start so no stale one from earlier in the process is reused (a 401 inside
     _info refreshes it again, see _info). Each retry round drops it too. The deadline is start + `budget` seconds.
@@ -222,14 +275,16 @@ def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_
     day cannot eat the whole scan job."""
     started = _clock()
     deadline = started + budget  # local on purpose: overlapping calls (Streamlit sessions) must not share it
+    pace = CALL_INTERVAL if interval is None else interval
 
     def info(t: str) -> dict:
-        prev = getattr(_local, "deadline", None)
+        prev, prev_pace = getattr(_local, "deadline", None), getattr(_local, "interval", 0)
         _local.deadline = deadline  # lets _refresh_crumb see this call's deadline on this worker thread
+        _local.interval = pace
         try:
             return _info(t)
         finally:
-            _local.deadline = prev
+            _local.deadline, _local.interval = prev, prev_pace
 
     refreshes_before = _crumb_refreshes
     _drop_yahoo_crumb()
@@ -261,9 +316,18 @@ def fundamentals(tickers: list[str], workers: int = 16, retry_rounds=INFO_RETRY_
             skipped += len(cut)
             log.warning("fundamentals: budget ran out mid-round, skipped %d of %d", len(cut), len(todo))
         todo = [t for t in todo if _empty(rows[t])]
+    recovered = len(first_fail) - len(todo)
+    stale = 0
+    for t in todo:
+        row = _cached(t, STALE_DAYS * 86400)
+        if row is not None:
+            rows[t], stale = row, stale + 1
+    if stale:
+        log.warning("fundamentals: %d tickers use a cached row over %dh old (Yahoo did not answer)", stale, FRESH_HOURS)
+        todo = [t for t in todo if _empty(rows[t])]
     df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
     df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
-                         "recovered": len(first_fail) - len(todo), "failed": len(todo), "skipped": skipped,
+                         "recovered": recovered, "failed": len(todo), "skipped": skipped, "stale": stale,
                          "crumb_refreshes": _crumb_refreshes - refreshes_before}
     if todo:
         log.warning("fundamentals: %d of %d still empty after retries", len(todo), len(tickers))

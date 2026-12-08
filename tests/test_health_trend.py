@@ -103,7 +103,7 @@ def test_fundamentals_retries_empty_answers_and_reports(monkeypatch):
     monkeypatch.setattr(data, "_info", fake_info)
     df = data.fundamentals(["OK", "SLOW", "DEAD"], workers=2, sleep=lambda s: None)
     assert df.attrs["fetch"] == {"requested": 3, "ok": 2, "recovered": 1, "failed": 1, "skipped": 0,
-                                  "crumb_refreshes": 0}
+                                  "stale": 0, "crumb_refreshes": 0}
     assert df.loc["SLOW", "sector"] == "Tech" and calls["DEAD"] == 1 + len(data.INFO_RETRY_ROUNDS)
     assert isinstance(df, pd.DataFrame) and list(df.index) == ["OK", "SLOW", "DEAD"]
 
@@ -136,7 +136,7 @@ def test_retry_stops_when_the_budget_is_already_spent(monkeypatch):
                            sleep=lambda s: sleeps.append(s), budget=-1)
     assert sleeps == ["drop"]  # only the session-start drop; no retry round ran
     assert df.attrs["fetch"] == {"requested": 1, "ok": 0, "recovered": 0, "failed": 1, "skipped": 0,
-                                  "crumb_refreshes": 0}
+                                  "stale": 0, "crumb_refreshes": 0}
 
 
 def test_drop_crumb_ignores_a_yfinance_without_a_session(monkeypatch):
