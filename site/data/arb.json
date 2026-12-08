@@ -1,6 +1,6 @@
 {
- "as_of": "2026-12-04",
- "generated_at": "2026-12-04T21:35:48Z",
+ "as_of": "2026-12-07",
+ "generated_at": "2026-12-08T03:03:52Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -126,17 +126,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526395678/d171374ddefm14a.htm",
    "calc": {
-    "target_price": 165.78,
+    "target_price": 165.84,
     "acquirer_price": null,
     "offer_value": 167.0,
-    "spread_usd": 1.22,
-    "spread": 0.007359,
-    "days_to_close": 208,
-    "annualized": 0.012914,
-    "implied_chance": 0.9704,
+    "spread_usd": 1.16,
+    "spread": 0.006995,
+    "days_to_close": 204,
+    "annualized": 0.012515,
+    "implied_chance": 0.9719,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-04"
+    "price_date": "2026-12-07"
    }
   },
   {
@@ -266,8 +266,8 @@
     "offer_value": 13.6,
     "spread_usd": -0.02,
     "spread": -0.001468,
-    "days_to_close": 117,
-    "annualized": -0.004581,
+    "days_to_close": 113,
+    "annualized": -0.004743,
     "implied_chance": 1.0,
     "open_steps": 1,
     "kind": "cash",
@@ -402,150 +402,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1681622/000110465926109351/tm2622593-5_defm14a.htm",
    "calc": {
-    "target_price": 18.3,
+    "target_price": 18.33,
     "acquirer_price": null,
     "offer_value": 18.9,
-    "spread_usd": 0.6,
-    "spread": 0.032787,
-    "days_to_close": 117,
-    "annualized": 0.102284,
-    "implied_chance": 0.9075,
+    "spread_usd": 0.57,
+    "spread": 0.031097,
+    "days_to_close": 113,
+    "annualized": 0.100445,
+    "implied_chance": 0.9122,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-12-04"
-   }
-  },
-  {
-   "id": "UTZ",
-   "status": "pending",
-   "acquirer": {
-    "value": "Intersnack Group GmbH & Co. KG",
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "acquirer_ticker": {
-    "value": null,
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Private buyer; no listed ticker."
-   },
-   "target": {
-    "value": "Utz Brands, Inc.",
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "target_ticker": {
-    "value": "UTZ",
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "cash_per_share": {
-    "value": 14.25,
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "Release: $14.25 per share in cash for all Class A common stock."
-   },
-   "exchange_ratio": {
-    "value": null,
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "All cash for Class A shares."
-   },
-   "cvr": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1739566/000119312526411198/utz_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "No CVR in the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "agreement_date": {
-    "value": "2026-07-20",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1739566/000119312526411198/utz_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announce_date": {
-    "value": "2026-07-21",
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "announced_after_close": {
-    "value": false,
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "The release measures its premium against the July 20 close and the July 21 close (14.06) had already moved to the offer; whether it went out late on July 20 or before the July 21 open, the unaffected session is July 20."
-   },
-   "expected_close": {
-    "value": "fourth quarter of 2026",
-    "source_url": "https://s203.q4cdn.com/214926893/files/doc_news/Utz-Brands-Inc--and-Intersnack-Group-GmbH--Co--KG-Announce-Agreement-to-Take-Utz-Private-and-Partnership-with-Founding-Family-2026.pdf",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "by_date": "2026-12-31"
-   },
-   "unaffected_price": {
-    "value": 7.45,
-    "source_url": "https://finance.yahoo.com/quote/UTZ/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Close on the last trading day before the announcement (2026-07-20), from Yahoo Finance (yfinance, unadjusted). The number itself is not stated in the sources read. Consistent with the release's 91% premium to the July 20 close.",
-    "date": "2026-07-20"
-   },
-   "steps": [
-    {
-     "name": "Stockholder vote",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1739566/000119312526411198/utz_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Special meeting November 13, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "HSR",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1739566/000119312526411198/utz_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Expired September 9, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Ukraine competition clearance",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1739566/000119312526411198/utz_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Obtained September 17, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Financing",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1739566/000119312526411198/utz_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Not a closing condition per the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    }
-   ],
-   "proxy_url": "https://www.sec.gov/Archives/edgar/data/1739566/000119312526411198/utz_defm14a.htm",
-   "calc": {
-    "target_price": 14.29,
-    "acquirer_price": null,
-    "offer_value": 14.25,
-    "spread_usd": -0.04,
-    "spread": -0.002799,
-    "days_to_close": 27,
-    "annualized": -0.03784,
-    "implied_chance": 1.0,
-    "open_steps": 1,
-    "kind": "cash",
-    "price_date": "2026-11-19"
+    "price_date": "2026-12-07"
    }
   },
   {
@@ -670,17 +537,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1172052/000110465926107503/tm2623530-2_defm14a.htm",
    "calc": {
-    "target_price": 103.89,
+    "target_price": 103.85,
     "acquirer_price": null,
     "offer_value": 105.0,
-    "spread_usd": 1.11,
-    "spread": 0.010684,
-    "days_to_close": 117,
-    "annualized": 0.033332,
-    "implied_chance": 0.9654,
+    "spread_usd": 1.15,
+    "spread": 0.011074,
+    "days_to_close": 113,
+    "annualized": 0.035769,
+    "implied_chance": 0.9641,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-04"
+    "price_date": "2026-12-07"
    }
   },
   {
@@ -810,8 +677,8 @@
     "offer_value": 53.0,
     "spread_usd": 0.02,
     "spread": 0.000378,
-    "days_to_close": 27,
-    "annualized": 0.005103,
+    "days_to_close": 23,
+    "annualized": 0.005991,
     "implied_chance": 0.9988,
     "open_steps": 3,
     "kind": "cash",
@@ -936,17 +803,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
    "calc": {
-    "target_price": 102.26,
+    "target_price": 102.25,
     "acquirer_price": null,
     "offer_value": 102.5,
-    "spread_usd": 0.24,
-    "spread": 0.002347,
-    "days_to_close": 208,
-    "annualized": 0.004118,
-    "implied_chance": 0.9701,
+    "spread_usd": 0.25,
+    "spread": 0.002445,
+    "days_to_close": 204,
+    "annualized": 0.004375,
+    "implied_chance": 0.9689,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-04"
+    "price_date": "2026-12-07"
    }
   },
   {
@@ -1077,17 +944,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/798359/000114036126038922/ny20083034x1_defm14a.htm",
    "calc": {
-    "target_price": 57.32,
-    "acquirer_price": 15.11,
-    "offer_value": 57.418,
-    "spread_usd": 0.098,
-    "spread": 0.00171,
-    "days_to_close": 27,
-    "annualized": 0.023112,
-    "implied_chance": 0.9792,
+    "target_price": 56.85,
+    "acquirer_price": 14.95,
+    "offer_value": 56.81,
+    "spread_usd": -0.04,
+    "spread": -0.000704,
+    "days_to_close": 23,
+    "annualized": -0.011166,
+    "implied_chance": 1.0,
     "open_steps": 3,
     "kind": "stock",
-    "price_date": "2026-12-04"
+    "price_date": "2026-12-07"
    }
   },
   {
@@ -1219,17 +1086,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
    "calc": {
-    "target_price": 20.25,
+    "target_price": 20.29,
     "acquirer_price": null,
     "offer_value": 20.35,
-    "spread_usd": 0.1,
-    "spread": 0.004938,
-    "days_to_close": 117,
-    "annualized": 0.015406,
-    "implied_chance": 0.8039,
+    "spread_usd": 0.06,
+    "spread": 0.002957,
+    "days_to_close": 113,
+    "annualized": 0.009552,
+    "implied_chance": 0.8824,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-04"
+    "price_date": "2026-12-07"
    }
   },
   {
@@ -1365,8 +1232,8 @@
     "offer_value": 34.0,
     "spread_usd": -0.05,
     "spread": -0.001468,
-    "days_to_close": 27,
-    "annualized": -0.019851,
+    "days_to_close": 23,
+    "annualized": -0.023303,
     "implied_chance": 1.0,
     "open_steps": 2,
     "kind": "cash",
@@ -1378,6 +1245,10 @@
   {
    "id": "ITGR",
    "reason": "no recent price for target ITGR (deal closed or delisted?)"
+  },
+  {
+   "id": "UTZ",
+   "reason": "no recent price for target UTZ (deal closed or delisted?)"
   }
  ]
 }
