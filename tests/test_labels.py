@@ -32,5 +32,5 @@ def test_no_buy_sell_in_user_facing_source():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     for f in ["app.py", "scanner/pipeline.py"]:
-        txt = (root / f).read_text()
+        txt = (root / f).read_text(encoding="utf-8")
         assert not re.search(r"\b(BUY|SELL|WATCH)\b", txt), f
