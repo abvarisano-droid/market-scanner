@@ -4,9 +4,9 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
-JS = (SITE / "scrollfx.js").read_text()
-CSS = (SITE / "scrollfx.css").read_text()
-HTML = (SITE / "index.html").read_text()
+JS = (SITE / "scrollfx.js").read_text(encoding="utf-8")
+CSS = (SITE / "scrollfx.css").read_text(encoding="utf-8")
+HTML = (SITE / "index.html").read_text(encoding="utf-8")
 
 
 def test_motion_is_gated_and_reduced_motion_exits():
@@ -40,21 +40,22 @@ def test_no_dashes_in_new_text():
 
 
 def test_dashes_full_range_banned_in_new_text():
-    opener = re.search(r'<header class="lintro">.*?</header>', (SITE / "app.js").read_text()).group(0)
+    opener = re.search(r'<header class="lintro">.*?</header>', (SITE / "app.js").read_text(encoding="utf-8")).group(0)
     for t in (JS, CSS, re.search(r"<noscript>.*?</noscript>", HTML, re.S).group(0), opener):
         assert not re.search("[\u2010-\u2015]", t)
 
 
 def test_opener_does_not_overstate_the_record():
-    app = (SITE / "app.js").read_text()
+    app = (SITE / "app.js").read_text(encoding="utf-8")
     assert "every call graded in public" not in app
     assert "grades every call against" not in app
-    assert "Published the weekday after the close, with Bullish and Bearish calls graded in public against the S&amp;P 500." in app
+    assert "graded in public against" not in app  # calls are graded only once their 5, 20 or 60 day window closes
+    assert "Published the weekday after the close. Every Bullish and Bearish call is logged and graded against the S&amp;P 500 once its window closes." in app
     assert "f.universe.toLocaleString() + '</b> stocks, <b>' + nIdx" in app
 
 
 def test_lenis_license_is_vendored():
-    lic = (SITE / "vendor" / "LICENSE.lenis").read_text()
+    lic = (SITE / "vendor" / "LICENSE.lenis").read_text(encoding="utf-8")
     assert "MIT License" in lic and "Copyright (c) 2024 darkroom.engineering" in lic
     assert "Permission is hereby granted" in lic
 
@@ -77,5 +78,5 @@ def test_lenis_snaps_on_navigation_and_keys():
     assert "immediate: true, force: true" in JS
     for k in ('"Home"', '"End"'):
         assert k in JS
-    app = (SITE / "app.js").read_text()
+    app = (SITE / "app.js").read_text(encoding="utf-8")
     assert app.count("window.__lenis.scrollTo(0, { immediate: true, force: true })") == 2
