@@ -256,3 +256,48 @@ def test_nasdaq_builtin_backup_is_loud(tmp_path, monkeypatch, caplog):
     assert fb["source"] == "builtin" and fb["count"] == len(universe.FALLBACK["Nasdaq 100"])
     assert "NOT the full index" in caplog.text
     assert not (tmp_path / "nasdaq100.csv").exists()  # a bad pull never becomes the cache
+
+
+# ---- 2026-12-08: Wikipedia moved the Nasdaq 100 and Dow tables onto list pages ----------------------------------
+def _pages(monkeypatch, tmp_path, by_page: dict):
+    """Fake Wikipedia: the last path segment of the URL picks the response; unknown pages are a 404."""
+    import requests
+    monkeypatch.setattr(universe, "UNIVERSE_DIR", tmp_path)
+    monkeypatch.setattr(universe, "FALLBACKS", {})  # module state; earlier tests may have left entries
+    seen = []
+
+    def get(url, *a, **k):
+        page = url.rsplit("/", 1)[-1]
+        seen.append(page)
+        return _Resp(by_page[page]) if page in by_page else _Resp("not found", status=404)
+
+    monkeypatch.setattr(requests, "get", get)
+    return seen
+
+
+def test_list_page_is_tried_first():
+    for name in ("Nasdaq 100", "Dow Jones"):
+        urls, _ = universe.WIKI[name]
+        assert urls[0].rsplit("/", 1)[-1].startswith("List_of_") and len(urls) == 2
+
+
+def test_list_page_wins_and_old_article_is_not_fetched(tmp_path, monkeypatch):
+    seen = _pages(monkeypatch, tmp_path, {"List_of_NASDAQ-100_companies": _wiki_html("Ticker", NDX)})
+    assert universe.constituents("Nasdaq 100") == NDX and universe.FALLBACKS == {}
+    assert seen == ["List_of_NASDAQ-100_companies"]
+
+
+def test_old_article_is_the_backup_page(tmp_path, monkeypatch):
+    dow = [f"D{chr(65 + i)}" for i in range(26)] + ["MMM", "AAPL", "KO", "V"]
+    seen = _pages(monkeypatch, tmp_path, {"Dow_Jones_Industrial_Average": _wiki_html("Symbol", dow)})
+    assert universe.constituents("Dow Jones") == dow and universe.FALLBACKS == {}
+    assert seen == ["List_of_Dow_Jones_Industrial_Average_companies", "Dow_Jones_Industrial_Average"]
+
+
+def test_every_failed_page_is_named_in_the_fallback_reason(tmp_path, monkeypatch):
+    # list page 404s, old article has only the history table: the reason must name both
+    _pages(monkeypatch, tmp_path, {"Nasdaq-100": "<table><tr><th>Year</th><th>Close</th></tr><tr><td>1985</td><td>132</td></tr></table>"})
+    universe.universe_tags(["Nasdaq 100"], live=True)
+    reason = universe.FALLBACKS["Nasdaq 100"]["reason"]
+    assert "List_of_NASDAQ-100_companies: Wikipedia returned HTTP 404" in reason
+    assert "Nasdaq-100: no table with a ticker column" in reason

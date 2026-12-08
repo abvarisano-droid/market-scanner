@@ -72,10 +72,14 @@ FALLBACK = {
                       "035420.KS", "051910.KS", "000270.KS"],
 }
 
+# Pages tried in order; the first one with a table that fits the index wins. Wikipedia moved the Nasdaq 100 and
+# Dow tables off the index articles onto list pages in late 2026, so the list page comes first and the old
+# article stays as a backup in case they move back.
+_W = "https://en.wikipedia.org/wiki/"
 WIKI = {
-    "S&P 500": ("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", "Symbol"),
-    "Nasdaq 100": ("https://en.wikipedia.org/wiki/Nasdaq-100", "Ticker"),
-    "Dow Jones": ("https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average", "Symbol"),
+    "S&P 500": ((_W + "List_of_S%26P_500_companies",), "Symbol"),
+    "Nasdaq 100": ((_W + "List_of_NASDAQ-100_companies", _W + "Nasdaq-100"), "Ticker"),
+    "Dow Jones": ((_W + "List_of_Dow_Jones_Industrial_Average_companies", _W + "Dow_Jones_Industrial_Average"), "Symbol"),
 }
 
 # A live list outside these bounds is the wrong table or a broken page, not the index.
@@ -135,12 +139,19 @@ def tickers_from_tables(tables, name: str, prefer: str = "") -> list[str]:
 def _wiki_constituents(name: str) -> list[str]:
     import requests
 
-    url, col = WIKI[name]
-    resp = requests.get(url, headers={"User-Agent": "market-scanner/1.0 (+https://github.com/abvarisano-droid/market-scanner)"},
-                        timeout=20)
-    if getattr(resp, "status_code", 200) != 200:
-        raise ValueError(f"Wikipedia returned HTTP {resp.status_code}")
-    return tickers_from_tables(pd.read_html(io.StringIO(resp.text)), name, prefer=col)
+    urls, col = WIKI[name]
+    errors = []
+    for url in urls:
+        page = url.rsplit("/", 1)[-1]
+        try:
+            resp = requests.get(url, headers={"User-Agent": "market-scanner/1.0 (+https://github.com/abvarisano-droid/market-scanner)"},
+                                timeout=20)
+            if getattr(resp, "status_code", 200) != 200:
+                raise ValueError(f"Wikipedia returned HTTP {resp.status_code}")
+            return tickers_from_tables(pd.read_html(io.StringIO(resp.text)), name, prefer=col)
+        except Exception as e:  # try the next page; report every page's failure if none works
+            errors.append(f"{page}: {e}")
+    raise ValueError("; ".join(errors))
 
 
 def _list_cache_path(name: str) -> Path:
