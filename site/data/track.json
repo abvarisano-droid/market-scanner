@@ -1,17 +1,17 @@
 {
- "asof": "2026-12-04",
+ "asof": "2026-12-07",
  "banner": "",
  "by_lens": {
   "mispricing": {
-   "calls": 238,
+   "calls": 256,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.68,
-     "ci_high_pct": 60.0,
-     "ci_low_pct": 37.2,
-     "graded": 70,
-     "hit_rate_pct": 48.6,
-     "hits": 34
+     "avg_excess_pct": -0.93,
+     "ci_high_pct": 57.6,
+     "ci_low_pct": 36.8,
+     "graded": 85,
+     "hit_rate_pct": 47.1,
+     "hits": 40
     },
     "5": {
      "avg_excess_pct": -0.52,
@@ -32,15 +32,15 @@
    }
   },
   "short_term": {
-   "calls": 480,
+   "calls": 510,
    "windows": {
     "20": {
-     "avg_excess_pct": -2.71,
-     "ci_high_pct": 54.7,
-     "ci_low_pct": 37.2,
-     "graded": 120,
-     "hit_rate_pct": 45.8,
-     "hits": 55
+     "avg_excess_pct": -2.53,
+     "ci_high_pct": 57.0,
+     "ci_low_pct": 41.0,
+     "graded": 147,
+     "hit_rate_pct": 49.0,
+     "hits": 72
     },
     "5": {
      "avg_excess_pct": -0.51,
@@ -61,15 +61,15 @@
    }
   },
   "swing": {
-   "calls": 480,
+   "calls": 510,
    "windows": {
     "20": {
-     "avg_excess_pct": 4.02,
-     "ci_high_pct": 77.2,
-     "ci_low_pct": 60.6,
-     "graded": 115,
-     "hit_rate_pct": 69.6,
-     "hits": 80
+     "avg_excess_pct": 5.64,
+     "ci_high_pct": 78.1,
+     "ci_low_pct": 63.4,
+     "graded": 143,
+     "hit_rate_pct": 71.3,
+     "hits": 102
     },
     "5": {
      "avg_excess_pct": -0.48,
@@ -90,7 +90,7 @@
    }
   }
  },
- "calls_logged": 1198,
+ "calls_logged": 1276,
  "disclaimer": "Not investment advice.",
  "entry_rule": "next trading day close",
  "first_grades": {
@@ -2803,16 +2803,16 @@
  ],
  "interval": "95% Wilson interval",
  "log": {
-  "head": "8439c0c32d77171d47731986837d944cc40222355841d140df6ebaa3299c8730",
-  "rows": 1198,
+  "head": "f0f391e5a7f3a00c02b935714b2174204cff8448f3c158bb329cfd055a4ba5bf",
+  "rows": 1276,
   "verified": true
  },
  "min_days": 60,
- "note": "Only 24 trading days of calls so far (need 60). Treat results as noise.",
- "pending": 386,
+ "note": "Only 25 trading days of calls so far (need 60). Treat results as noise.",
+ "pending": 464,
  "sample": false,
  "status": "still noise",
- "trading_days": 24,
+ "trading_days": 25,
  "windows": [
   5,
   20,
