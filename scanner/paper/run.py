@@ -7,7 +7,9 @@ arms. ``--dry-run`` writes to data/paper-dryrun/ (or --out), starts that journal
 GENESIS row, and uses an offline stub in place of the API: it never builds a real client. Without
 ``--dry-run`` the journal must already hold the real GENESIS row (a later phase writes it); a real
 client is used only when ANTHROPIC_API_KEY is set, otherwise the model arms fall back to flagged
-rules picks.
+rules picks. A real run takes no --out and no --now, needs a session after the scan date, and always
+reads and writes the committed data/paper (usage file, raw records, journal); the prompt and rules
+files must still match the pins in GENESIS or the model arms write a pin_mismatch SKIP.
 
 Re-running for the same scan date and entry session adds nothing. The default entry session is the
 next weekday after the scan date; holidays are not handled here (the session calendar comes later).
@@ -63,6 +65,17 @@ def _pay(r):
         return {}
 
 
+def build_client():
+    """The real client: one billed attempt per call (no SDK retries) with a 60 second timeout, so one hold covers it."""
+    import anthropic
+    return anthropic.Anthropic(timeout=60.0, max_retries=0)
+
+
+def _real_genesis(rows) -> bool:
+    """True when the journal starts with a GENESIS row that is not a dry-run one."""
+    return bool(rows) and rows[0]["event"] == "GENESIS" and not _pay(rows[0]).get("dry_run")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Paper trader decide step")
     ap.add_argument("--dry-run", action="store_true", help="offline stub client, writes to data/paper-dryrun/")
@@ -74,6 +87,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     root = config.ROOT
+    if not a.dry_run:
+        if a.out:
+            ap.error("--out is only for --dry-run; a real run always writes to the committed data/paper")
+        if a.now:
+            ap.error("--now is only for --dry-run; a real run uses the current time")
     out = Path(a.out) if a.out else root / (config.DRYRUN_DIR if a.dry_run else "data/paper")
     scan_path = Path(a.scan) if Path(a.scan).is_absolute() else root / a.scan
     scan = json.loads(scan_path.read_text(encoding="utf-8"))
@@ -83,6 +101,11 @@ def main(argv=None) -> int:
 
     jpath = out / "journal.csv"
     existing = journal.read(jpath)
+    if not a.dry_run:
+        if session <= scan_date:
+            ap.error(f"entry session {session} must be after the scan date {scan_date}")
+        if not _real_genesis(existing):
+            ap.error("the journal has no real GENESIS row; a real run needs one (a later phase writes it)")
     todo = [arm for arm in a.arms
             if not any(r["event"] in ("DECISION", "SKIP") and r["arm"] == arm and r["session"] == session
                        and r["date"] == scan_date and _pay(r).get("kind", "day") == "day" for r in existing)]
@@ -93,14 +116,16 @@ def main(argv=None) -> int:
     prompt_text = (root / config.PROMPT_PATH).read_text(encoding="utf-8")
     if a.dry_run:
         client = DryRunClient()
-    elif os.getenv("ANTHROPIC_API_KEY"):
-        import anthropic
-        client = anthropic.Anthropic()
+        usage_path, raw_dir = out / "ai_usage.json", out / "raw"
+        expected = _pay(existing[0]).get("pins") if existing else pins.pin_hashes()
     else:
-        client = None
+        client = build_client() if os.getenv("ANTHROPIC_API_KEY") else None
+        # the total cap and the raw records always live in the committed folder, never a caller's path
+        usage_path, raw_dir = root / config.USAGE_PATH, root / config.RAW_DIR
+        expected = _pay(existing[0]).get("pins")
     rows = decide.decide_day(shortlist.build_shortlist(scan), date=scan_date, session=session, now=now, client=client,
-                             usage_path=out / "ai_usage.json", raw_dir=out / "raw", prompt_text=prompt_text,
-                             arms=todo)
+                             usage_path=usage_path, raw_dir=raw_dir, prompt_text=prompt_text, arms=todo,
+                             expected_pins=expected or None)
     if a.dry_run and not existing:
         rows.insert(0, {"date": scan_date, "ticker": "", "event": "GENESIS", "arm": "", "session": "",
                         "decided_at": now.isoformat(),

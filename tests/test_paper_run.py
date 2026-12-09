@@ -121,3 +121,116 @@ def test_bounds_json_has_ranges_around_each_default():
 def test_committed_usage_file_starts_empty():
     u = json.loads((ROOT / config.USAGE_PATH).read_text(encoding="utf-8"))
     assert u["total_usd"] == 0 and u["runs"] == []
+
+
+# ---- round 2 audit fixes: real mode ----
+
+import shutil
+from types import SimpleNamespace
+
+FUTURE = "2099-01-05"  # a session far ahead so the real clock is always before its open
+
+
+@pytest.fixture
+def real_root(tmp_path, monkeypatch):
+    for rel in (config.PROMPT_PATH, config.RULES_PATH, config.BOUNDS_PATH, config.USAGE_PATH, "data/latest_scan.json"):
+        dest = tmp_path / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, dest)
+    monkeypatch.setattr(config, "ROOT", tmp_path)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    return tmp_path
+
+
+def genesis(root, **payload):
+    body = {"rules_version": config.RULES_VERSION, "model": "claude-haiku-5-5", "pins": pins.pin_hashes(root)}
+    body.update(payload)
+    journal.append(root / "data" / "paper" / "journal.csv",
+                   [{"date": "2026-12-01", "ticker": "", "event": "GENESIS", "arm": "", "session": "",
+                     "decided_at": "2026-12-01T00:00:00+00:00", "payload": json.dumps(body, sort_keys=True)}])
+
+
+def fake_anthropic(monkeypatch, made):
+    import anthropic
+
+    def build(**kw):
+        made.append(kw)
+        return run.DryRunClient()
+
+    monkeypatch.setattr(anthropic, "Anthropic", build)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+
+
+def test_real_client_has_one_attempt_and_a_60_second_timeout(monkeypatch):
+    made = []
+    fake_anthropic(monkeypatch, made)
+    run.build_client()
+    assert made == [{"timeout": 60.0, "max_retries": 0}]
+
+
+def test_real_mode_refuses_out_without_dry_run(real_root, tmp_path):
+    genesis(real_root)
+    with pytest.raises(SystemExit):
+        run.main(["--out", str(tmp_path / "elsewhere"), "--session", FUTURE])
+    assert not (tmp_path / "elsewhere").exists()
+
+
+def test_real_mode_rejects_now(real_root):
+    genesis(real_root)
+    with pytest.raises(SystemExit):
+        run.main(["--now", NOW, "--session", FUTURE])
+    assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
+
+
+@pytest.mark.parametrize("session", ["2026-12-08", "2026-12-07"])
+def test_real_mode_needs_a_session_after_the_scan_date(real_root, session):
+    genesis(real_root)
+    with pytest.raises(SystemExit):
+        run.main(["--session", session])
+    assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
+
+
+def test_real_mode_refuses_when_there_is_no_genesis_row(real_root):
+    with pytest.raises(SystemExit):
+        run.main(["--session", FUTURE])
+    assert not (real_root / "data/paper/journal.csv").exists()
+
+
+def test_real_mode_refuses_a_dry_run_genesis_row(real_root):
+    genesis(real_root, dry_run=True)
+    with pytest.raises(SystemExit):
+        run.main(["--session", FUTURE])
+    assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
+
+
+def test_real_mode_uses_the_committed_usage_file_and_raw_folder(real_root, monkeypatch):
+    genesis(real_root)
+    fake_anthropic(monkeypatch, [])
+    assert run.main(["--session", FUTURE]) == 0
+    usage = json.loads((real_root / config.USAGE_PATH).read_text())
+    assert usage["total_usd"] > 0 and len(usage["runs"]) == 2
+    assert (real_root / config.RAW_DIR / "2026-12-08-control.json").exists()
+    assert not (real_root / "data" / "paper-dryrun").exists()
+
+
+def test_real_mode_total_cap_comes_from_the_committed_usage_file(real_root, monkeypatch):
+    genesis(real_root)
+    (real_root / config.USAGE_PATH).write_text(json.dumps({"total_usd": 14.9999, "runs": []}))
+    made = []
+    fake_anthropic(monkeypatch, made)
+    run.main(["--session", FUTURE])
+    rows = journal.read(real_root / "data/paper/journal.csv")
+    flagged = [json.loads(r["payload"]).get("fallback_reason") for r in rows if r["event"] == "DECISION"
+               and r["arm"] == "control"]
+    assert set(flagged) == {"over_cap"}
+
+
+def test_real_mode_pin_mismatch_skips_the_model_arms(real_root, monkeypatch):
+    genesis(real_root)
+    (real_root / config.PROMPT_PATH).write_text("an edited prompt, untrusted", encoding="utf-8")
+    fake_anthropic(monkeypatch, [])
+    assert run.main(["--session", FUTURE]) == 0
+    rows = journal.read(real_root / "data/paper/journal.csv")
+    skips = {r["arm"]: json.loads(r["payload"]) for r in rows if r["event"] == "SKIP"}
+    assert skips["control"]["reason"] == "pin_mismatch" and skips["learner"]["reason"] == "pin_mismatch"
+    assert skips["rules"]["reason"] == "decided"

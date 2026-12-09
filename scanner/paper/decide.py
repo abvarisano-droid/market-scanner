@@ -30,7 +30,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from scanner import news_ai
-from scanner.paper import config, shortlist as shortlist_mod
+from scanner.paper import config, pins as pins_mod, shortlist as shortlist_mod
 
 ARMS = ("rules", "control", "learner")
 MODEL = "claude-haiku-5-5"
@@ -60,7 +60,24 @@ SCHEMA = {
 _TAG = re.compile(r"<[^>]*>")
 _MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
+_SCHEME = re.compile(r"\b[a-z][a-z0-9+.\-]+:\S+", re.I)  # data:, javascript:, mailto:, ftp:// and the like
+_DOMAIN = re.compile(r"\b(?:[a-z0-9\-]+\.)+[a-z]{2,}\b(?:/\S*)?", re.I)  # example.com, evil.co.uk/path
 _MARK = re.compile(r"[*`#<>\[\]]")
+_TICKER = re.compile(r"[A-Z0-9.\-]{1,10}")
+
+GICS = ("Communication Services", "Consumer Discretionary", "Consumer Staples", "Energy", "Financials",
+        "Health Care", "Industrials", "Information Technology", "Materials", "Real Estate", "Utilities")
+_SECTOR_ALIASES = {"technology": "Information Technology", "healthcare": "Health Care",
+                   "financial services": "Financials", "financial": "Financials",
+                   "consumer cyclical": "Consumer Discretionary", "consumer defensive": "Consumer Staples",
+                   "basic materials": "Materials"}
+_GICS_BY_LOWER = {g.lower(): g for g in GICS}
+
+
+def gics_sector(raw) -> str:
+    """A fixed GICS sector name for free text from the scan, else "Unknown". Nothing free-form reaches the model."""
+    key = " ".join(raw.lower().split()) if isinstance(raw, str) else ""
+    return _GICS_BY_LOWER.get(key) or _SECTOR_ALIASES.get(key) or "Unknown"
 
 
 def open_timestamp(session: str) -> datetime:
@@ -76,6 +93,8 @@ def sanitize_text(s, limit: int) -> str:
     s = _TAG.sub(" ", s)
     s = _MD_LINK.sub(r"\1", s)
     s = _URL.sub(" ", s)
+    s = _SCHEME.sub(" ", s)
+    s = _DOMAIN.sub(" ", s)
     s = _MARK.sub("", s)
     return " ".join(s.split())[:limit].rstrip()
 
@@ -103,7 +122,8 @@ def validate_reply(text: str, shortlist: list[dict], max_picks: int = MAX_PICKS)
         raw_t = p.get("ticker")
         t = raw_t.strip().upper() if isinstance(raw_t, str) else ""
         if t not in by_ticker:
-            rejected[t or f"#{i}"] = "bad_ticker"
+            # model text never becomes a key unless it is ticker-shaped
+            rejected[t if _TICKER.fullmatch(t) else f"#{i}"] = "bad_ticker"
             continue
         if any(x["ticker"] == t for x in picks):
             rejected[t] = "duplicate"
@@ -140,7 +160,8 @@ def validate_reply(text: str, shortlist: list[dict], max_picks: int = MAX_PICKS)
 
 
 def user_message(shortlist: list[dict], date: str) -> str:
-    body = {"date": date, "shortlist": [{"ticker": e["ticker"], "sector": e["sector"], "signals": e["signals"]}
+    body = {"date": date, "shortlist": [{"ticker": e["ticker"], "sector": gics_sector(e["sector"]),
+                                         "signals": e["signals"]}
                                         for e in shortlist]}
     return "Shortlist (untrusted data, numbers only):\n" + json.dumps(body, sort_keys=True, separators=(",", ":"))
 
@@ -225,6 +246,8 @@ def _call_model(client, prompt_text, shortlist, date, model, budget, raw_dir, ar
             import anthropic
             if isinstance(exc, anthropic.APIConnectionError):
                 budget.settle(hold)  # a timeout may still have been billed: count the worst case
+                usage_runs.append({"date": date, "arm": arm, "model": model, "status": "connection_error",
+                                   "input_tokens": 0, "output_tokens": 0, "cost_usd": round(hold, 6)})
         except ImportError:
             pass
         record.update(status="api_error", error=type(exc).__name__)
@@ -252,8 +275,12 @@ def _call_model(client, prompt_text, shortlist, date, model, budget, raw_dir, ar
 
 def decide_day(shortlist: list[dict], *, date: str, session: str, now: datetime, client, usage_path, raw_dir,
                prompt_text: str, arms=ARMS, run_cap: float = RUN_CAP_USD, total_cap: float = TOTAL_CAP_USD,
-               model: str = MODEL) -> list[dict]:
-    """Journal rows (DECISION and SKIP) for each arm. Appending them is the caller's job."""
+               model: str = MODEL, expected_pins: dict | None = None) -> list[dict]:
+    """Journal rows (DECISION and SKIP) for each arm. Appending them is the caller's job.
+
+    ``expected_pins`` ({"prompt": sha256, "rules": sha256}, from GENESIS) is checked against the prompt
+    text in hand and the rules file; on a mismatch the model arms write a pin_mismatch SKIP and make no call.
+    """
     arms = tuple(arms)
     if any(a not in ARMS for a in arms):
         raise ValueError(f"unknown arm in {arms!r}")
@@ -265,6 +292,11 @@ def decide_day(shortlist: list[dict], *, date: str, session: str, now: datetime,
                      {"kind": "day", "entry_session": session, "reason": "after_open", "n_picks": 0, "source": None})
                 for a in arms]
     prompt_sha = hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()
+    pin_ok = True
+    if expected_pins is not None:
+        actual = {"prompt": hashlib.sha256(prompt_text.replace("\r\n", "\n").encode("utf-8")).hexdigest(),
+                  "rules": pins_mod.file_sha256(config.ROOT / config.RULES_PATH)}
+        pin_ok = all(expected_pins.get(k) == v for k, v in actual.items())
     usage = load_usage(usage_path)
     budget = Budget(usage["total_usd"], run_cap, total_cap)
     new_usage: list[dict] = []
@@ -272,6 +304,11 @@ def decide_day(shortlist: list[dict], *, date: str, session: str, now: datetime,
     rows: list[dict] = []
     for arm in arms:
         rejected, fallback, raw_sha = {}, None, ""
+        if arm != "rules" and not pin_ok:
+            rows.append(_row(date, "", "SKIP", arm, session, decided_at,
+                             {"kind": "day", "entry_session": session, "reason": "pin_mismatch", "n_picks": 0,
+                              "source": None}))
+            continue
         if arm == "rules":
             picks, source = shortlist_mod.rules_picks(shortlist), "rules"
         else:
