@@ -124,12 +124,14 @@ def _cap() -> float:
 
 
 def _worst_case(req: dict) -> float:
-    """USD held before a call: the request's input tokens (estimated, 1 token per 3 characters, on the high side) plus
-    MAX_TOKENS of output, both at the dearest PRICES row, since a refusal fallback can be served by a dearer model."""
+    """USD held before a call: a safe ceiling on the request's input tokens (1 token per 2 characters of prompt, plus the
+    output_config JSON schema at the same rate, plus 500 for overhead) plus MAX_TOKENS of output, both at the dearest
+    PRICES row, since a refusal fallback can be served by a dearer model."""
     chars = len(SYSTEM) + sum(len(str(m.get("content", ""))) for m in req["messages"])
+    in_tokens = chars // 2 + len(json.dumps(SCHEMA)) // 2 + 500
     in_price = max(p[0] for p in PRICES.values())
     out_price = max(p[1] for p in PRICES.values())
-    return ((chars // 3 + 1) * in_price + MAX_TOKENS * out_price) / 1e6
+    return (in_tokens * in_price + MAX_TOKENS * out_price) / 1e6
 
 
 def start_run() -> dict:
@@ -153,7 +155,7 @@ def _err(kind: str) -> None:
     USAGE["errors"][kind] = USAGE["errors"].get(kind, 0) + 1
 
 
-def _count(msg) -> None:
+def _count(msg, hold: float = 0.0) -> None:
     u = getattr(msg, "usage", None)
     if u is None:
         return
@@ -164,8 +166,8 @@ def _count(msg) -> None:
     # priced at the model that answered: a refusal fallback can be served by another model
     c = cost_usd(getattr(msg, "model", MODEL) or MODEL, vals["input_tokens"], vals["output_tokens"], vals["cache_read_input_tokens"],
                  vals["cache_creation_input_tokens"])
-    if c is not None:
-        USAGE["cost_usd"] += c
+    # an answering model that is not a PRICES key cannot be priced: charge the full hold so the cap cannot be bypassed
+    USAGE["cost_usd"] += c if c is not None else hold
 
 
 def _request(row: dict, headlines: list[dict]) -> dict:
@@ -234,10 +236,11 @@ def ai_call(row: dict, headlines: list[dict], client=None) -> dict | None:
         return None
     except anthropic.APIConnectionError:
         _err("connection")
+        USAGE["cost_usd"] += hold  # a timeout may still have been billed: count the worst case
         return None
     finally:
         USAGE["held_usd"] = 0.0  # released: the actual cost is added to cost_usd by _count below
-    _count(msg)
+    _count(msg, hold)
     if msg.stop_reason != "end_turn":
         _err(msg.stop_reason or "unknown_stop")  # max_tokens, refusal, ...: the rules model writes this one
         return None
