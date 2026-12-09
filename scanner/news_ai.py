@@ -20,7 +20,7 @@ NEG = {"miss", "misses", "cut", "cuts", "downgrade", "downgraded", "lawsuit", "p
        "recall", "plunge", "slump", "weak", "warns", "warning", "layoff", "layoffs", "fraud", "decline",
        "falls", "drops", "bearish", "tariff", "delay", "loss", "sinks", "underperform", "halt"}
 
-MODEL = os.getenv("SCANNER_MODEL", "claude-sonnet-5-5")
+DEFAULT_MODEL = "claude-haiku-5-5"
 log = logging.getLogger(__name__)
 
 
@@ -76,8 +76,18 @@ FALLBACK_BETA = "server-side-fallback-2026-07-01"
 # USD per million tokens: input, output, cache read, 5 minute cache write (Claude API list prices, 2026-10-06)
 PRICES = {"claude-sonnet-5-5": (2.00, 10.00, 0.20, 2.50), "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
           "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125)}
-PROPOSED_CAP_USD = 0.50  # proposed per-run cap (about 5x the expected cost). Not enabled: set AI_RUN_COST_CAP_USD to use.
+PROPOSED_CAP_USD = 0.50  # per-run cap, on by default (about 5x the expected cost); AI_RUN_COST_CAP_USD may only lower it
 KEEP_RUNS = 120
+
+
+def resolve_model(raw: str | None) -> str | None:
+    """SCANNER_MODEL (empty or unset means the default). None when it is not a PRICES key: no AI is used then."""
+    name = (raw or "").strip() or DEFAULT_MODEL
+    return name if name in PRICES else None
+
+
+# An unknown name is kept as written so the run log says why there was no AI; ai_call refuses it.
+MODEL = resolve_model(os.getenv("SCANNER_MODEL")) or (os.getenv("SCANNER_MODEL") or "").strip()
 
 SYSTEM = (
     "You are a skeptical equity analyst writing for a public stock scanner that grades its own calls. "
@@ -104,12 +114,24 @@ USAGE: dict = {}
 _STATE = {"fallbacks": True}
 
 
-def _cap() -> float | None:
+def _cap() -> float:
+    """Per-run cap in USD: always on at PROPOSED_CAP_USD. The env var can only lower it; a bad or higher value is ignored."""
     try:
         v = float(os.getenv("AI_RUN_COST_CAP_USD") or "")
     except ValueError:
-        return None
-    return v if v > 0 else None
+        return PROPOSED_CAP_USD
+    return v if 0 < v <= PROPOSED_CAP_USD else PROPOSED_CAP_USD
+
+
+def _worst_case(req: dict) -> float:
+    """USD held before a call: a safe ceiling on the request's input tokens (1 token per 2 characters of prompt, plus the
+    output_config JSON schema at the same rate, plus 500 for overhead) plus MAX_TOKENS of output, both at the dearest
+    PRICES row, since a refusal fallback can be served by a dearer model."""
+    chars = len(SYSTEM) + sum(len(str(m.get("content", ""))) for m in req["messages"])
+    in_tokens = chars // 2 + len(json.dumps(SCHEMA)) // 2 + 500
+    in_price = max(p[0] for p in PRICES.values())
+    out_price = max(p[1] for p in PRICES.values())
+    return (in_tokens * in_price + MAX_TOKENS * out_price) / 1e6
 
 
 def start_run() -> dict:
@@ -117,7 +139,7 @@ def start_run() -> dict:
     USAGE.clear()
     USAGE.update(model=MODEL, key_present=bool(os.getenv("ANTHROPIC_API_KEY")), calls=0, ok=0, skipped=0, errors={},
                  input_tokens=0, output_tokens=0, cache_read_input_tokens=0, cache_creation_input_tokens=0,
-                 cost_usd=0.0, cap_usd=_cap(), stopped=None)
+                 cost_usd=0.0, held_usd=0.0, cap_usd=_cap(), stopped=None)
     _STATE["fallbacks"] = True
     return USAGE
 
@@ -133,7 +155,7 @@ def _err(kind: str) -> None:
     USAGE["errors"][kind] = USAGE["errors"].get(kind, 0) + 1
 
 
-def _count(msg) -> None:
+def _count(msg, hold: float = 0.0) -> None:
     u = getattr(msg, "usage", None)
     if u is None:
         return
@@ -144,8 +166,8 @@ def _count(msg) -> None:
     # priced at the model that answered: a refusal fallback can be served by another model
     c = cost_usd(getattr(msg, "model", MODEL) or MODEL, vals["input_tokens"], vals["output_tokens"], vals["cache_read_input_tokens"],
                  vals["cache_creation_input_tokens"])
-    if c is not None:
-        USAGE["cost_usd"] += c
+    # an answering model that is not a PRICES key cannot be priced: charge the full hold so the cap cannot be bypassed
+    USAGE["cost_usd"] += c if c is not None else hold
 
 
 def _request(row: dict, headlines: list[dict]) -> dict:
@@ -182,15 +204,23 @@ def ai_call(row: dict, headlines: list[dict], client=None) -> dict | None:
         return None
     if not USAGE:
         start_run()
-    if USAGE["stopped"] or (USAGE["cap_usd"] is not None and USAGE["cost_usd"] >= USAGE["cap_usd"]):
+    if MODEL not in PRICES:  # not a priced model: no AI, the rules model writes every pick
+        if not USAGE["stopped"]:
+            USAGE["stopped"] = "unknown model"
+            log.warning("AI thesis off for this run: SCANNER_MODEL %r is not a known priced model", MODEL)
+        return None
+    req = _request(row, headlines)
+    hold = _worst_case(req)
+    if USAGE["stopped"] or USAGE["cost_usd"] + hold > USAGE["cap_usd"]:
         USAGE["skipped"] += 1
         if not USAGE["stopped"]:
             USAGE["stopped"] = "cost cap reached"
         return None
     client = client or anthropic.Anthropic(api_key=key)
     USAGE["calls"] += 1
+    USAGE["held_usd"] = hold  # the worst case is held while the call is out; _count swaps it for the actual cost
     try:
-        msg = _send(client, _request(row, headlines))
+        msg = _send(client, req)
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.NotFoundError) as exc:
         kind = {anthropic.AuthenticationError: "auth", anthropic.PermissionDeniedError: "permission",
                 anthropic.NotFoundError: "not_found"}[type(exc)]
@@ -206,8 +236,11 @@ def ai_call(row: dict, headlines: list[dict], client=None) -> dict | None:
         return None
     except anthropic.APIConnectionError:
         _err("connection")
+        USAGE["cost_usd"] += hold  # a timeout may still have been billed: count the worst case
         return None
-    _count(msg)
+    finally:
+        USAGE["held_usd"] = 0.0  # released: the actual cost is added to cost_usd by _count below
+    _count(msg, hold)
     if msg.stop_reason != "end_turn":
         _err(msg.stop_reason or "unknown_stop")  # max_tokens, refusal, ...: the rules model writes this one
         return None

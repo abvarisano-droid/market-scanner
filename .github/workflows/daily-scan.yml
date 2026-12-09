@@ -64,6 +64,8 @@ jobs:
         env:
           # Optional. Without it the scan uses the rules model for the "why" text.
           ANTHROPIC_API_KEY: ${{ secrets.MARKET_TEAM_ANTHROPIC_API_KEY }}
+          # Optional repo variable; empty or unset means claude-haiku-5-5. The code refuses a model it has no price for.
+          SCANNER_MODEL: ${{ vars.SCANNER_MODEL }}
       - name: Save Yahoo fundamentals cache (even if a later step fails)
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
