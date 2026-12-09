@@ -155,6 +155,91 @@ def test_missing_bar_voids():
     assert v[0]["date"] == SESS[2]
 
 
+def test_missing_bar_for_as_of_session_is_retried_not_voided():
+    bars = {"T": [b for b in flat(100, SESS) if b[0] != SESS[2]]}
+    rows = run(SESS, bars, {SESS[0]: [cand("T")]}, last=SESS[2])
+    assert of(rows, "VOID") == [] and of(rows, "EXIT") == []
+    rows = run(SESS, bars, {SESS[0]: [cand("T")]}, rows=rows, last=SESS[3])
+    v = of(rows, "VOID")
+    assert len(v) == 1 and v[0]["date"] == SESS[2] and pay(v[0])["reason"] == "missing bar"
+
+
+def test_open_far_from_prior_close_on_entry_day_is_skipped_as_split():
+    for entry_open in (40, 230):
+        bars = {"T": [(SESS[0], 100, 100, 100, 100)] + [(d, entry_open, entry_open, entry_open, entry_open)
+                                                         for d in SESS[1:]]}
+        rows = run(SESS, bars, {SESS[1]: [cand("T")]})
+        assert of(rows, "FILL") == []
+        assert pay(of(rows, "SKIP")[0])["reason"] == "split suspected"
+
+
+def test_open_inside_ratio_band_on_entry_day_still_fills():
+    bars = {"T": [(SESS[0], 100, 100, 100, 100)] + [(d, 110, 110, 110, 110) for d in SESS[1:]]}
+    rows = run(SESS, bars, {SESS[1]: [cand("T")]})
+    assert len(of(rows, "FILL")) == 1
+
+
+def test_naive_timestamp_is_rejected():
+    for bad in ("2026-01-05T09:30:00", "2026-01-05"):
+        with pytest.raises(ValueError):
+            sim._ts(bad)
+    assert sim._ts("2026-01-05T14:30:00Z") == sim._ts("2026-01-05T09:30:00-05:00")
+
+
+def test_naive_decided_at_is_rejected_by_plan_fills():
+    bars = {"T": flat(100, SESS)}
+    with pytest.raises(ValueError):
+        run(SESS, bars, {SESS[0]: [cand("T", decided="2026-01-02T15:00:00")]}, last=SESS[0])
+
+
+def test_offsets_compare_correctly_across_dst_boundary():
+    # 2026-03-09 is the first Monday after US DST began (03-08): open 09:30 EDT = 13:30Z.
+    ss = ["2026-03-06", "2026-03-09", "2026-03-10"]
+    bars = {"T": flat(100, ss)}
+    open_edt = "2026-03-09T09:30:00-04:00"
+
+    def go(decided):
+        new = sim.plan_fills(ARM, ss[1], open_edt, [cand("T", decided=decided)], bars, ss, [], START)
+        return new[0]
+
+    # 09:29 EDT is before the open and fills; the same wall clock with the old -05:00 offset
+    # (09:29 EST = 14:29Z) is after the open and is refused. Plain string order would get both wrong.
+    assert go("2026-03-09T09:29:00-04:00")["event"] == "FILL"
+    assert pay(go("2026-03-09T09:29:00-05:00"))["reason"] == "decided after open"
+    # Friday's 16:00 EST close-time decision is before Monday's open.
+    assert go("2026-03-06T16:00:00-05:00")["event"] == "FILL"
+
+
+def test_same_session_exit_does_not_fund_same_session_open_fill():
+    # A fills at S0 open (60% weight) and stops out at S1 close-of-day; B wants 60% at S1 open.
+    # At S1 open A is still held, so there is no cash for B and gross would exceed the cap.
+    a = [(SESS[0], 100, 101, 99.5, 100.5), (SESS[1], 100, 101, 96, 99)] + flat(99, SESS[2:])
+    b = flat(100, SESS)
+    bars = {"A": a, "B": b}
+    plan = {SESS[0]: [cand("A")], SESS[1]: [cand("B")]}
+    rows = run(SESS, bars, plan, weight=0.6)
+    ex = [r for r in of(rows, "EXIT") if r["ticker"] == "A"][0]
+    assert ex["date"] == SESS[1]
+    sk = [r for r in of(rows, "SKIP") if r["ticker"] == "B"]
+    assert len(sk) == 1 and pay(sk[0])["reason"] == "insufficient cash"
+    assert [r for r in of(rows, "FILL") if r["ticker"] == "B"] == []
+
+
+def test_exit_dated_at_session_still_counts_in_open_gross_and_cash():
+    a = [(SESS[0], 100, 101, 99.5, 100.5), (SESS[1], 100, 101, 96, 99)] + flat(99, SESS[2:])
+    bars = {"A": a, "B": flat(100, SESS)}
+    rows = run(SESS, bars, {SESS[0]: [cand("A")]}, last=SESS[1])
+    assert any(r["event"] == "EXIT" and r["date"] == SESS[1] for r in rows)
+    # Rerun planning for S1 with the S1 EXIT already in the journal must still see A as held.
+    fa = pay(of(rows, "FILL")[0])
+    new = sim.plan_fills(ARM, SESS[1], open_ts(SESS[1]), [cand("B")], bars, SESS, rows, START, weight=0.1)
+    f = pay(new[0])
+    assert new[0]["event"] == "FILL"
+    assert f["gross_after"] == pytest.approx(fa["shares"] * fa["entry_price"] + f["shares"] * f["entry_price"])
+    cash = START - fa["shares"] * fa["entry_price"]
+    assert f["equity_at_fill"] == pytest.approx(cash + fa["shares"] * 100.5)
+
+
 def test_decided_after_open_is_refused():
     bars = {"T": flat(100, SESS)}
     for decided in (SESS[0] + "T14:30:00Z", SESS[0] + "T15:00:00Z"):
@@ -312,25 +397,48 @@ def test_property_cash_gross_and_lookahead(block):
     for seed in range(block * 60, block * 60 + 60):
         ss, bars, plan, splits, halts, kw = _random_case(seed)
         rows = run(ss, bars, plan, splits=splits, halts=halts, **kw)
-        cash, basis = START, {}
+        closes = {t: {b[0]: b[4] for b in rs} for t, rs in bars.items()}
+        for i, r in enumerate(rows):
+            if r["event"] != "FILL":
+                continue
+            p = pay(r)
+            d = r["date"]
+            assert r["decided_at"] < open_ts(d), (seed, r)
+            # Independent account at the open of d: only rows written before this FILL, and no
+            # EXIT or VOID dated d or later (those happen after the open). Marks use closes before d.
+            cash, held = START, {}
+            for q in rows[:i]:
+                qp = pay(q)
+                key = (q["ticker"], qp.get("entry_session"))
+                if q["event"] == "FILL":
+                    cash -= qp["shares"] * qp["entry_price"]
+                    held[key] = qp
+                elif q["event"] in ("EXIT", "VOID") and q["date"] < d:
+                    cash += qp["proceeds"] if q["event"] == "EXIT" else qp["cost_basis"]
+                    held.pop(key)
+            marks = open_cost = 0.0
+            for (tk, entry), hp in held.items():
+                px = hp["entry_price"]
+                for day, c in sorted(closes[tk].items()):
+                    if entry <= day < d:
+                        px = c
+                marks += hp["shares"] * px
+                open_cost += hp["shares"] * hp["entry_price"]
+            cost = p["shares"] * p["entry_price"]
+            assert cash - cost >= -1e-6, (seed, r)
+            assert p["equity_at_fill"] == pytest.approx(cash + marks), (seed, r)
+            assert p["gross_after"] == pytest.approx(open_cost + cost), (seed, r)
+            assert p["gross_after"] <= kw["gross_cap"] * p["equity_at_fill"] + 1e-6, (seed, r)
+        cash = START
         for r in rows:
             p = pay(r)
-            key = (r["ticker"], p.get("entry_session"))
             if r["event"] == "FILL":
-                assert r["decided_at"] < open_ts(r["date"]), (seed, r)
-                cost = p["shares"] * p["entry_price"]
-                cash -= cost
-                basis[key] = cost
-                assert cash >= -1e-6, (seed, r)
-                assert p["gross_after"] <= kw["gross_cap"] * p["equity_at_fill"] + 1e-6, (seed, r)
+                cash -= p["shares"] * p["entry_price"]
             elif r["event"] == "EXIT":
                 cash += p["proceeds"]
-                basis.pop(key)
             elif r["event"] == "VOID":
                 cash += p["cost_basis"]
-                basis.pop(key)
         assert cash >= -1e-6
-        assert sum(basis.values()) <= 1.0 * (cash + sum(basis.values())) + 1e-6
 
 
 @pytest.mark.parametrize("block", range(4))

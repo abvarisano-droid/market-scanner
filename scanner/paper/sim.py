@@ -5,14 +5,15 @@ calendar is a sorted list of NYSE session dates; the first one is session 1 of t
 Every function returns new journal row dicts (scanner.paper.journal.COLS) or numbers; the caller
 appends them. Existing rows are never recomputed: a key that already has a row yields nothing.
 
-Order inside one night is settle (exits and VOIDs through that session), fills, then settle again
-so the entry-day bar is walked for the new fills.
+Order inside one night is settle through the prior session, fills at the open, then settle through
+the session itself (its exits and VOIDs, including the entry-day bar of the new fills). Exits
+dated the session never fund that session's open fills.
 """
 from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime
 
 from scanner.paper import config, costs, sizing
 
@@ -23,7 +24,9 @@ EPS = 1e-9
 
 def _ts(text):
     dt = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    if dt.tzinfo is None:
+        raise ValueError(f"timestamp {text!r} has no UTC offset; use Z or an offset like -05:00")
+    return dt
 
 
 def _bar_map(bars):
@@ -130,7 +133,8 @@ def _walk(pos, as_of, bm, sessions, index, splits, halts, max_hold, limit):
             return _void_row(pos, d, "split")
         bar = tb.get(d)
         if bar is None:
-            return _void_row(pos, d, "missing bar")
+            # The feed for as_of itself may just be late: retry tomorrow, VOID only older sessions.
+            return _void_row(pos, d, "missing bar") if d < as_of else None
         _, o, h, lo, c = bar
         if k > idx0:
             prev = tb.get(sessions[k - 1])
@@ -195,12 +199,19 @@ def plan_fills(arm, session, open_timestamp, candidates, bars, sessions, rows, s
         if bar is None or bar[1] <= 0:
             skip(c, "no bar for entry session")
             continue
+        prev = bm.get(c["ticker"], {}).get(prior)
+        if prev and prev[4] > 0 and not (RATIO_LO <= bar[1] / prev[4] <= RATIO_HI):
+            skip(c, "split suspected")
+            continue
         if n_new >= max_new:
             skip(c, "max new per session")
             continue
         bps = costs.cost_bps(c.get("market_cap"), c.get("dollar_adv"))
         entry = costs.apply_cost(bar[1], "buy", bps)
-        acct = account(rows + out, bars, start_equity, arm, session, mark_through=prior)
+        # EXIT and VOID rows dated `session` happen after the open: they must not fund an open fill.
+        at_open = [r for r in rows + out
+                   if not (r["event"] in ("EXIT", "VOID") and r["date"] >= session)]
+        acct = account(at_open, bars, start_equity, arm, session, mark_through=prior)
         shares = math.floor(sizing.equal_weight_notional(acct["equity"] / config.WEIGHT * weight) / entry)
         if shares < 1:
             skip(c, "shares below one")
@@ -225,9 +236,12 @@ def advance(arm, session, open_timestamp, candidates, bars, sessions, rows, star
             splits=(), halts=(), weight=config.WEIGHT, gross_cap=config.GROSS_CAP,
             max_new=config.MAX_NEW_PER_SESSION):
     """One session: settle through it, then take fills. Returns only the new rows."""
-    settled = settle(arm, session, bars, sessions, rows, splits, halts)
+    index = {d: i for i, d in enumerate(sessions)}
+    prior = sessions[index[session] - 1] if index.get(session, 0) > 0 else ""
+    settled = settle(arm, prior, bars, sessions, rows, splits, halts)
     fills = plan_fills(arm, session, open_timestamp, candidates, bars, sessions, rows + settled,
                        start_equity, weight, gross_cap, max_new)
-    # New fills are walked at once so a stop or target on the entry-day bar is recorded tonight.
-    entry_day = settle(arm, session, bars, sessions, rows + settled + fills, splits, halts)
-    return settled + fills + entry_day
+    # Exits dated `session` (old and new positions) are written only after the open fills, so a
+    # position that leaves at this session's close still counts in the open's cash and gross.
+    session_exits = settle(arm, session, bars, sessions, rows + settled + fills, splits, halts)
+    return settled + fills + session_exits

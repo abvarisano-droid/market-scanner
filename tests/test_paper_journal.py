@@ -165,6 +165,46 @@ def test_duplicate_exit_refused_and_distinct_entry_session_allowed(tmp_path):
     assert journal.verify_file(p)["ok"]
 
 
+def test_duplicate_void_refused(tmp_path):
+    p = build(tmp_path)
+    vd = row(ticker="VVV", event="VOID", payload={"entry_session": "2026-12-11"})
+    journal.append(p, [vd])
+    with pytest.raises(journal.JournalError):
+        journal.append(p, [vd])
+
+
+def test_exit_after_void_refused(tmp_path):
+    p = build(tmp_path)
+    journal.append(p, [row(ticker="VVV", event="VOID", payload={"entry_session": "2026-12-11"})])
+    before = p.read_text(encoding="utf-8")
+    with pytest.raises(journal.JournalError):
+        journal.append(p, [row(ticker="VVV", event="EXIT", payload={"entry_session": "2026-12-11"})])
+    assert p.read_text(encoding="utf-8") == before
+
+
+def test_void_after_exit_refused(tmp_path):
+    p = build(tmp_path)
+    journal.append(p, [row(ticker="VVV", event="EXIT", payload={"entry_session": "2026-12-11"})])
+    before = p.read_text(encoding="utf-8")
+    with pytest.raises(journal.JournalError):
+        journal.append(p, [row(ticker="VVV", event="VOID", payload={"entry_session": "2026-12-11"})])
+    assert p.read_text(encoding="utf-8") == before
+
+
+def test_exit_and_void_in_one_batch_refused(tmp_path):
+    p = build(tmp_path)
+    with pytest.raises(journal.JournalError):
+        journal.append(p, [row(ticker="VVV", event="EXIT", payload={"entry_session": "s"}),
+                           row(ticker="VVV", event="VOID", payload={"entry_session": "s"})])
+
+
+def test_void_for_other_entry_session_allowed_after_exit(tmp_path):
+    p = build(tmp_path)
+    journal.append(p, [row(ticker="VVV", event="EXIT", payload={"entry_session": "2026-12-11"})])
+    journal.append(p, [row(ticker="VVV", event="VOID", payload={"entry_session": "2026-12-12"})])
+    assert journal.verify_file(p)["ok"]
+
+
 def test_duplicate_fill_within_one_batch_refused(tmp_path):
     p = build(tmp_path)
     fill = row(ticker="FFF", event="FILL", payload={"entry_session": "s"})

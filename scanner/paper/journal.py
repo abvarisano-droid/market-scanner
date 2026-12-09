@@ -13,7 +13,8 @@ from scanner import calllog
 
 COLS = ["date", "ticker", "event", "arm", "session", "decided_at", "payload"]
 EVENTS = ("GENESIS", "DECISION", "SKIP", "FILL", "EXIT", "VOID", "VERSION", "LESSON", "INTERVENTION")
-ONCE_EVENTS = ("FILL", "EXIT")
+ONCE_EVENTS = ("FILL", "EXIT", "VOID")
+CLOSING_EVENTS = ("EXIT", "VOID")
 
 
 class JournalError(ValueError):
@@ -90,5 +91,10 @@ def append(path, rows: list[dict]) -> None:
             k = _entry_key(r)
             if k in seen:
                 raise JournalError(f"duplicate {r['event']} for arm={k[1]!r} ticker={k[2]!r} entry_session={k[3]!r}")
+            if r["event"] in CLOSING_EVENTS:
+                other = "VOID" if r["event"] == "EXIT" else "EXIT"
+                if (other,) + k[1:] in seen:
+                    raise JournalError(f"{r['event']} refused: {other} already recorded for "
+                                       f"arm={k[1]!r} ticker={k[2]!r} entry_session={k[3]!r}")
             seen.add(k)
     calllog.write_sealed(path, [[r[c] for c in COLS] for r in allrows], COLS)
