@@ -196,6 +196,52 @@ def test_real_mode_refuses_when_there_is_no_genesis_row(real_root):
     assert not (real_root / "data/paper/journal.csv").exists()
 
 
+def _no_api(monkeypatch):
+    import anthropic
+
+    def boom(**kw):
+        raise AssertionError("API client must not be built")
+
+    monkeypatch.setattr(anthropic, "Anthropic", boom)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+
+
+def test_real_mode_refuses_a_genesis_row_with_empty_pins(real_root, monkeypatch):
+    genesis(real_root, pins={})
+    _no_api(monkeypatch)
+    with pytest.raises(SystemExit):
+        run.main(["--session", FUTURE])
+    assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
+    assert not (real_root / config.RAW_DIR).exists()
+
+
+def test_real_mode_refuses_a_genesis_row_with_no_pins_key(real_root, monkeypatch):
+    genesis(real_root)
+    jp = real_root / "data/paper/journal.csv"
+    jp.unlink()
+    body = {"rules_version": config.RULES_VERSION, "model": "claude-haiku-5-5"}
+    journal.append(jp, [{"date": "2026-12-01", "ticker": "", "event": "GENESIS", "arm": "", "session": "",
+                         "decided_at": "2026-12-01T00:00:00+00:00", "payload": json.dumps(body, sort_keys=True)}])
+    _no_api(monkeypatch)
+    with pytest.raises(SystemExit):
+        run.main(["--session", FUTURE])
+    assert len(journal.read(jp)) == 1
+    assert not (real_root / config.RAW_DIR).exists()
+
+
+def test_real_mode_rules_pin_mismatch_skips_every_arm(real_root, monkeypatch):
+    genesis(real_root)
+    with (real_root / config.RULES_PATH).open("a", encoding="utf-8") as f:
+        f.write("\nan edited rule, untrusted\n")
+    fake_anthropic(monkeypatch, [])
+    assert run.main(["--session", FUTURE]) == 0
+    rows = journal.read(real_root / "data/paper/journal.csv")
+    assert [r for r in rows if r["event"] == "DECISION"] == []
+    skips = {r["arm"]: json.loads(r["payload"]) for r in rows if r["event"] == "SKIP"}
+    assert set(skips) == {"rules", "control", "learner"}
+    assert all(s["reason"] == "pin_mismatch" for s in skips.values())
+
+
 def test_real_mode_refuses_a_dry_run_genesis_row(real_root):
     genesis(real_root, dry_run=True)
     with pytest.raises(SystemExit):

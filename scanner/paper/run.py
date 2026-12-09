@@ -73,7 +73,10 @@ def build_client():
 
 def _real_genesis(rows) -> bool:
     """True when the journal starts with a GENESIS row that is not a dry-run one."""
-    return bool(rows) and rows[0]["event"] == "GENESIS" and not _pay(rows[0]).get("dry_run")
+    if not (bool(rows) and rows[0]["event"] == "GENESIS" and not _pay(rows[0]).get("dry_run")):
+        return False
+    p = _pay(rows[0]).get("pins")
+    return isinstance(p, dict) and bool(p.get("prompt")) and bool(p.get("rules"))
 
 
 def main(argv=None) -> int:

@@ -308,7 +308,18 @@ def test_matching_pins_run_normally(env):
     assert len(client.calls) == 1 and decisions(rows)
 
 
-@pytest.mark.parametrize("bad", [{"rules": "0" * 64}, {"prompt": "f" * 64}])
+def test_rules_pin_mismatch_skips_every_arm_including_rules(env):
+    client = FakeClient(reply(good_pick("T00")))
+    rows = run(env, client, arms=("rules", "control", "learner"), expected_pins=dict(_pins(), rules="0" * 64))
+    assert client.calls == []
+    assert decisions(rows) == []
+    for arm in ("rules", "control", "learner"):
+        s = day_skip(rows, arm)
+        assert s["reason"] == "pin_mismatch" and s["n_picks"] == 0
+    assert not env.usage.exists()
+
+
+@pytest.mark.parametrize("bad", [{"prompt": "f" * 64}])
 def test_pin_mismatch_skips_the_model_arms_without_calling_the_api(env, bad):
     client = FakeClient(reply(good_pick("T00")))
     rows = run(env, client, arms=("rules", "control", "learner"), expected_pins=dict(_pins(), **bad))

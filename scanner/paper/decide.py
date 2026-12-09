@@ -292,11 +292,12 @@ def decide_day(shortlist: list[dict], *, date: str, session: str, now: datetime,
                      {"kind": "day", "entry_session": session, "reason": "after_open", "n_picks": 0, "source": None})
                 for a in arms]
     prompt_sha = hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()
-    pin_ok = True
+    pin_ok = rules_ok = True
     if expected_pins is not None:
         actual = {"prompt": hashlib.sha256(prompt_text.replace("\r\n", "\n").encode("utf-8")).hexdigest(),
                   "rules": pins_mod.file_sha256(config.ROOT / config.RULES_PATH)}
         pin_ok = all(expected_pins.get(k) == v for k, v in actual.items())
+        rules_ok = expected_pins.get("rules") == actual["rules"]  # rules v1.0 apply to every arm
     usage = load_usage(usage_path)
     budget = Budget(usage["total_usd"], run_cap, total_cap)
     new_usage: list[dict] = []
@@ -304,7 +305,7 @@ def decide_day(shortlist: list[dict], *, date: str, session: str, now: datetime,
     rows: list[dict] = []
     for arm in arms:
         rejected, fallback, raw_sha = {}, None, ""
-        if arm != "rules" and not pin_ok:
+        if not rules_ok or (arm != "rules" and not pin_ok):
             rows.append(_row(date, "", "SKIP", arm, session, decided_at,
                              {"kind": "day", "entry_session": session, "reason": "pin_mismatch", "n_picks": 0,
                               "source": None}))
