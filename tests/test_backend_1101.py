@@ -240,7 +240,7 @@ def test_ai_call_reads_the_text_block_after_a_thinking_block(monkeypatch):
     out = news_ai.ai_call(ROW, [], client=fake)
     assert out and out["call"] == "Bullish" and out["source"] == "ai"
     kw = fake.beta.messages.calls[0]
-    assert kw["model"] == "claude-sonnet-5-5" and kw["max_tokens"] >= 1500
+    assert kw["model"] == news_ai.MODEL == "claude-haiku-5-5" and kw["max_tokens"] >= 1500
     assert kw["output_config"]["format"]["type"] == "json_schema" and kw["output_config"]["effort"] == "low"
     u = news_ai.USAGE
     assert u["ok"] == 1 and u["input_tokens"] == 700 and u["output_tokens"] == 260
@@ -272,18 +272,118 @@ def test_ai_truncated_or_refused_output_falls_back_and_is_counted(monkeypatch):
     assert news_ai.USAGE["cost_usd"] > 0  # truncated calls still cost money and are counted
 
 
-def test_ai_cost_cap_is_off_by_default_and_enforced_when_set(monkeypatch):
+HAIKU = "claude-haiku-5-5"
+
+
+def test_ai_cost_cap_is_on_by_default_at_50_cents(monkeypatch):
     from scanner import news_ai
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
     monkeypatch.delenv("AI_RUN_COST_CAP_USD", raising=False)
-    news_ai.start_run()
-    assert news_ai.USAGE["cap_usd"] is None
-    monkeypatch.setenv("AI_RUN_COST_CAP_USD", "0.004")
-    news_ai.start_run()
+    u = news_ai.start_run()
+    assert u["cap_usd"] == 0.50 and u["stopped"] is None
+    # a run that has already spent the cap stops: no call is made, the rules model writes the pick
+    u["cost_usd"] = 0.49
     fake = _FakeClient(_msg(GOOD))
-    assert news_ai.ai_call(ROW, [], client=fake)  # 0.004 spent
-    assert news_ai.ai_call(ROW, [], client=fake) is None  # cap reached: rules model instead
-    assert len(fake.beta.messages.calls) == 1 and news_ai.USAGE["skipped"] == 1
+    assert news_ai.ai_call(ROW, [], client=fake) is None
+    assert fake.beta.messages.calls == [] and u["skipped"] == 1 and u["stopped"] == "cost cap reached"
+
+
+def test_env_can_lower_the_cap_but_never_raise_it(monkeypatch):
+    from scanner import news_ai
+    for raw, want in (("0.10", 0.10), ("0.50", 0.50), ("5", 0.50), ("1e9", 0.50), ("inf", 0.50), ("nan", 0.50),
+                      ("0", 0.50), ("-1", 0.50), ("abc", 0.50), ("", 0.50)):
+        monkeypatch.setenv("AI_RUN_COST_CAP_USD", raw)
+        assert news_ai.start_run()["cap_usd"] == want, raw
+
+
+def test_a_call_whose_worst_case_would_pass_the_cap_is_skipped_cleanly(monkeypatch):
+    from scanner import news_ai
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    monkeypatch.setenv("AI_RUN_COST_CAP_USD", "0.004")  # below the worst case of one call (2000 output tokens)
+    u = news_ai.start_run()
+    fake = _FakeClient(_msg(GOOD))
+    assert news_ai.ai_call(ROW, [], client=fake) is None
+    assert fake.beta.messages.calls == [] and u["skipped"] == 1 and u["calls"] == 0
+    assert u["stopped"] == "cost cap reached" and u["cost_usd"] == 0.0
+
+
+def test_the_hold_uses_the_dearest_price_row_and_is_swapped_for_actual_cost(monkeypatch):
+    from scanner import news_ai
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    monkeypatch.delenv("AI_RUN_COST_CAP_USD", raising=False)
+    u = news_ai.start_run()
+    req = news_ai._request(ROW, [])
+    hold = news_ai._worst_case(req)
+    assert hold >= news_ai.MAX_TOKENS * 20 / 1e6  # Opus output price, the dearest row, for the full 2000 tokens
+    # just under the cap with room for only a cheap model's worst case: still skipped, the fallback could be Opus
+    u["cost_usd"] = 0.50 - hold + 0.001
+    fake = _FakeClient(_msg(GOOD))
+    assert news_ai.ai_call(ROW, [], client=fake) is None and fake.beta.messages.calls == []
+    # with room for the hold the call runs, and only the actual cost is kept afterwards
+    u["cost_usd"] = 0.0
+    u["skipped"], u["stopped"] = 0, None
+    assert news_ai.ai_call(ROW, [], client=fake)
+    assert abs(u["cost_usd"] - (700 * 2 + 260 * 10) / 1e6) < 1e-9 and u["held_usd"] == 0.0
+
+
+def test_a_normal_haiku_run_is_not_cut_short(monkeypatch):
+    from scanner import news_ai
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    monkeypatch.delenv("AI_RUN_COST_CAP_USD", raising=False)
+    monkeypatch.setattr(news_ai, "MODEL", HAIKU)
+    u = news_ai.start_run()
+    fake = _FakeClient(_msg(GOOD, model=HAIKU))
+    for _ in range(18):  # a night's picks: 12 high plus 6 low
+        assert news_ai.ai_call(ROW, [], client=fake), u
+    assert u["ok"] == 18 and u["calls"] == 18 and u["skipped"] == 0 and u["stopped"] is None
+    assert u["cost_usd"] < 0.50 and fake.beta.messages.calls[0]["model"] == HAIKU
+
+
+def test_default_model_is_haiku_and_unknown_models_are_refused(monkeypatch):
+    from scanner import news_ai
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    assert news_ai.resolve_model(None) == HAIKU and news_ai.resolve_model("") == HAIKU
+    assert news_ai.resolve_model("  ") == HAIKU
+    assert news_ai.resolve_model("claude-sonnet-5-5") == "claude-sonnet-5-5"
+    assert news_ai.resolve_model("claude-fable-5-2") is None  # not a PRICES key
+    monkeypatch.setattr(news_ai, "MODEL", "claude-fable-5-2")
+    u = news_ai.start_run()
+    fake = _FakeClient(_msg(GOOD))
+    assert news_ai.ai_call(ROW, [], client=fake) is None
+    assert fake.beta.messages.calls == [] and u["stopped"] == "unknown model" and u["calls"] == 0
+    out = news_ai.analyze(ROW, [])
+    assert out["source"] == "rules"  # the scan carries on with the rules model
+
+
+def test_no_key_means_zero_calls_and_a_normal_scan(monkeypatch):
+    from scanner import news_ai
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    u = news_ai.start_run()
+    fake = _FakeClient(_msg(GOOD))
+    assert news_ai.ai_call(ROW, [], client=fake) is None
+    assert fake.beta.messages.calls == [] and u["calls"] == 0 and u["key_present"] is False
+    assert news_ai.analyze(ROW, [])["source"] == "rules"
+
+
+def test_a_reply_from_a_dearer_fallback_model_stays_under_the_cap(monkeypatch):
+    from scanner import news_ai
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    monkeypatch.delenv("AI_RUN_COST_CAP_USD", raising=False)
+    monkeypatch.setattr(news_ai, "MODEL", HAIKU)
+    u = news_ai.start_run()
+    # worst case for one call: all 2000 output tokens at the Opus price
+    fake = _FakeClient(_msg(GOOD, usage=(900, news_ai.MAX_TOKENS, 0, 0), model="claude-opus-5-5"))
+    for _ in range(40):
+        news_ai.ai_call(ROW, [], client=fake)
+    assert u["cost_usd"] <= u["cap_usd"] and u["stopped"] == "cost cap reached" and u["skipped"] > 0
+    assert u["held_usd"] == 0.0
+
+
+def test_usage_records_the_cap_fields(monkeypatch):
+    from scanner import news_ai
+    monkeypatch.delenv("AI_RUN_COST_CAP_USD", raising=False)
+    u = news_ai.start_run()
+    assert u["cap_usd"] == 0.50 and u["stopped"] is None and u["held_usd"] == 0.0
 
 
 def test_usage_file_written_without_secrets(tmp_path, monkeypatch):
@@ -298,8 +398,9 @@ def test_usage_file_written_without_secrets(tmp_path, monkeypatch):
     assert "sk-ant" not in text and "secret" not in text
     d = json.loads(text)
     assert [r["date"] for r in d["runs"]] == ["2026-10-28", "2026-10-29", "2026-10-30"]
-    assert d["runs"][-1]["calls"] == 1 and d["model"] == "claude-sonnet-5-5"
-    assert d["proposed_cap_usd_per_run"] > 0 and d["cap_enabled"] is False
+    assert d["runs"][-1]["calls"] == 1 and d["model"] == "claude-haiku-5-5"
+    assert d["runs"][-1]["cap_usd"] == 0.50 and d["runs"][-1]["stopped"] is None
+    assert d["proposed_cap_usd_per_run"] > 0 and d["cap_enabled"] is True
 
 
 def test_pipeline_writes_usage_even_without_a_key(tmp_path, monkeypatch):
@@ -333,3 +434,12 @@ def test_workflow_hardening():
     assert wd.index("Request a catch-up scan") < wd.index("Commit watchdog.json") and "always() &&" in wd
     for text in (wf, wd):
         assert "@v4\n" not in text and "@v5\n" not in text  # actions pinned to full SHAs
+
+
+def test_workflow_passes_the_model_variable_only_through_env():
+    wf = (ROOT / ".github" / "workflows" / "daily-scan.yml").read_text()
+    assert "SCANNER_MODEL: ${{ vars.SCANNER_MODEL }}" in wf
+    for line in wf.splitlines():  # never an expression inside a run: line (script injection)
+        if line.lstrip().startswith("run:"):
+            assert "vars.SCANNER_MODEL" not in line and "SCANNER_MODEL" not in line
+    assert "sk-ant" not in wf
