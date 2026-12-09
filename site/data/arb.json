@@ -1,6 +1,6 @@
 {
- "as_of": "2026-12-07",
- "generated_at": "2026-12-08T03:03:52Z",
+ "as_of": "2026-12-08",
+ "generated_at": "2026-12-09T19:04:55Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -126,17 +126,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526395678/d171374ddefm14a.htm",
    "calc": {
-    "target_price": 165.84,
+    "target_price": 165.89,
     "acquirer_price": null,
     "offer_value": 167.0,
-    "spread_usd": 1.16,
-    "spread": 0.006995,
-    "days_to_close": 204,
-    "annualized": 0.012515,
-    "implied_chance": 0.9719,
+    "spread_usd": 1.11,
+    "spread": 0.006691,
+    "days_to_close": 203,
+    "annualized": 0.012031,
+    "implied_chance": 0.9731,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-07"
+    "price_date": "2026-12-08"
    }
   },
   {
@@ -266,8 +266,8 @@
     "offer_value": 13.6,
     "spread_usd": -0.02,
     "spread": -0.001468,
-    "days_to_close": 113,
-    "annualized": -0.004743,
+    "days_to_close": 112,
+    "annualized": -0.004785,
     "implied_chance": 1.0,
     "open_steps": 1,
     "kind": "cash",
@@ -402,17 +402,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1681622/000110465926109351/tm2622593-5_defm14a.htm",
    "calc": {
-    "target_price": 18.33,
+    "target_price": 18.38,
     "acquirer_price": null,
     "offer_value": 18.9,
-    "spread_usd": 0.57,
-    "spread": 0.031097,
-    "days_to_close": 113,
-    "annualized": 0.100445,
-    "implied_chance": 0.9122,
+    "spread_usd": 0.52,
+    "spread": 0.028292,
+    "days_to_close": 112,
+    "annualized": 0.092201,
+    "implied_chance": 0.9199,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-12-07"
+    "price_date": "2026-12-08"
    }
   },
   {
@@ -537,17 +537,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1172052/000110465926107503/tm2623530-2_defm14a.htm",
    "calc": {
-    "target_price": 103.85,
+    "target_price": 104.04,
     "acquirer_price": null,
     "offer_value": 105.0,
-    "spread_usd": 1.15,
-    "spread": 0.011074,
-    "days_to_close": 113,
-    "annualized": 0.035769,
-    "implied_chance": 0.9641,
+    "spread_usd": 0.96,
+    "spread": 0.009227,
+    "days_to_close": 112,
+    "annualized": 0.030071,
+    "implied_chance": 0.9701,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-07"
+    "price_date": "2026-12-08"
    }
   },
   {
@@ -677,8 +677,8 @@
     "offer_value": 53.0,
     "spread_usd": 0.02,
     "spread": 0.000378,
-    "days_to_close": 23,
-    "annualized": 0.005991,
+    "days_to_close": 22,
+    "annualized": 0.006263,
     "implied_chance": 0.9988,
     "open_steps": 3,
     "kind": "cash",
@@ -803,17 +803,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
    "calc": {
-    "target_price": 102.25,
+    "target_price": 102.19,
     "acquirer_price": null,
     "offer_value": 102.5,
-    "spread_usd": 0.25,
-    "spread": 0.002445,
-    "days_to_close": 204,
-    "annualized": 0.004375,
-    "implied_chance": 0.9689,
+    "spread_usd": 0.31,
+    "spread": 0.003034,
+    "days_to_close": 203,
+    "annualized": 0.005454,
+    "implied_chance": 0.9614,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-07"
+    "price_date": "2026-12-08"
    }
   },
   {
@@ -944,17 +944,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/798359/000114036126038922/ny20083034x1_defm14a.htm",
    "calc": {
-    "target_price": 56.85,
-    "acquirer_price": 14.95,
-    "offer_value": 56.81,
-    "spread_usd": -0.04,
-    "spread": -0.000704,
-    "days_to_close": 23,
-    "annualized": -0.011166,
+    "target_price": 56.86,
+    "acquirer_price": 14.93,
+    "offer_value": 56.734,
+    "spread_usd": -0.126,
+    "spread": -0.002216,
+    "days_to_close": 22,
+    "annualized": -0.036765,
     "implied_chance": 1.0,
     "open_steps": 3,
     "kind": "stock",
-    "price_date": "2026-12-07"
+    "price_date": "2026-12-08"
    }
   },
   {
@@ -1086,17 +1086,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
    "calc": {
-    "target_price": 20.29,
+    "target_price": 20.3,
     "acquirer_price": null,
     "offer_value": 20.35,
-    "spread_usd": 0.06,
-    "spread": 0.002957,
-    "days_to_close": 113,
-    "annualized": 0.009552,
-    "implied_chance": 0.8824,
+    "spread_usd": 0.05,
+    "spread": 0.002463,
+    "days_to_close": 112,
+    "annualized": 0.008027,
+    "implied_chance": 0.902,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-07"
+    "price_date": "2026-12-08"
    }
   },
   {
@@ -1232,8 +1232,8 @@
     "offer_value": 34.0,
     "spread_usd": -0.05,
     "spread": -0.001468,
-    "days_to_close": 23,
-    "annualized": -0.023303,
+    "days_to_close": 22,
+    "annualized": -0.024362,
     "implied_chance": 1.0,
     "open_steps": 2,
     "kind": "cash",
