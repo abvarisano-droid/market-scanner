@@ -1,0 +1,18 @@
+{
+ "version": "1.0",
+ "note": "Knobs the learner's weekly reflection may change later. Code applies a change only inside these ranges and policy.",
+ "knobs": {
+  "stop_atr": {"default": 1.5, "min": 1.0, "max": 2.0, "step": 0.25},
+  "target_atr": {"default": 3.0, "min": 2.0, "max": 4.0, "step": 0.5},
+  "max_hold": {"default": 5, "min": 3, "max": 5, "step": 1},
+  "max_per_sector": {"default": 3, "min": 2, "max": 4, "step": 1}
+ },
+ "policy": {
+  "max_changes_per_reflection": 2,
+  "min_closed_trades_per_change": 40,
+  "no_changes_in_week": 1,
+  "lock_weeks_after_change": 2,
+  "revert_on_failed_prediction": true,
+  "max_lessons": 5
+ }
+}

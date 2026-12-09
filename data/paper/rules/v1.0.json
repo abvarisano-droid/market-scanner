@@ -1,0 +1,17 @@
+{
+ "version": "1.0",
+ "side": "long_only",
+ "entry": "next session open",
+ "shortlist_size": 30,
+ "max_per_sector": 3,
+ "rules_top_n": 10,
+ "max_new_per_session": 10,
+ "weight": 0.02,
+ "max_hold": 5,
+ "stop_atr": 1.5,
+ "target_atr": 3.0,
+ "sessions": 60,
+ "cost_bps_liquid": 5.0,
+ "cost_bps_other": 15.0,
+ "sizing": "equal weight, primary for every arm"
+}
