@@ -1,13 +1,13 @@
 {
- "model": "claude-sonnet-5-5",
+ "model": "claude-haiku-5-5",
  "prices_per_mtok": {
-  "input": 2.0,
-  "output": 10.0,
-  "cache_read": 0.2,
-  "cache_write_5m": 2.5
+  "input": 0.1,
+  "output": 0.5,
+  "cache_read": 0.01,
+  "cache_write_5m": 0.125
  },
  "proposed_cap_usd_per_run": 0.5,
- "cap_enabled": false,
+ "cap_enabled": true,
  "note": "Estimated from response usage and list prices; the Claude Console bill is the source of truth.",
  "runs": [
   {
@@ -347,6 +347,23 @@
    "cache_read_input_tokens": 0,
    "cache_creation_input_tokens": 0,
    "cap_usd": null,
+   "stopped": null,
+   "cost_usd": 0.0
+  },
+  {
+   "date": "2026-12-08",
+   "run_id": "48361142595",
+   "model": "claude-haiku-5-5",
+   "key_present": false,
+   "calls": 0,
+   "ok": 0,
+   "skipped": 0,
+   "errors": {},
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 0,
+   "cap_usd": 0.5,
    "stopped": null,
    "cost_usd": 0.0
   }

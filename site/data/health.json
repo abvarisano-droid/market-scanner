@@ -1,26 +1,26 @@
 {
  "latest": {
-  "date": "2026-12-07",
-  "universe": 2563,
-  "with_data": 2536,
-  "passed_checks": 2349,
-  "scored": 652,
+  "date": "2026-12-08",
+  "universe": 2577,
+  "with_data": 2550,
+  "passed_checks": 2358,
+  "scored": 2328,
   "picks": 18,
-  "price_share": 0.989,
-  "fundamentals_share": 0.278,
-  "scored_share": 0.278,
-  "fetch_failed": 1696,
+  "price_share": 0.99,
+  "fundamentals_share": 1.0,
+  "scored_share": 0.987,
+  "fetch_failed": 0,
   "fetch_recovered": 0,
   "dropped_no_data": 27,
-  "dropped_short_history": 62,
+  "dropped_short_history": 63,
   "dropped_stale": 0,
   "dropped_bad_values": 0,
-  "dropped_illiquid": 125,
+  "dropped_illiquid": 129,
   "dropped_baskets": 0,
-  "generated_at": "2026-12-08T03:01:55Z",
-  "lag_hours": 6.0,
+  "generated_at": "2026-12-09T19:02:55Z",
+  "lag_hours": 22.0,
   "status": "warn",
-  "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market; Nasdaq 100 list from a built-in backup basket (30 names), live source failed; Dow Jones list from a built-in backup basket (30 names), live source failed; Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed"
+  "warnings": "Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; ran 22 hours after the close"
  },
  "history": [
   {
@@ -192,6 +192,16 @@
    "fetch_failed": 1696,
    "lag_hours": 6.0,
    "warnings": "fundamentals for only 28% of checked stocks; the Mispricing lens saw part of the market; Nasdaq 100 list from a built-in backup basket (30 names), live source failed; Dow Jones list from a built-in backup basket (30 names), live source failed; Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed"
+  },
+  {
+   "date": "2026-12-08",
+   "status": "warn",
+   "price_share": 0.99,
+   "fundamentals_share": 1.0,
+   "scored_share": 0.987,
+   "fetch_failed": 0,
+   "lag_hours": 22.0,
+   "warnings": "Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; ran 22 hours after the close"
   }
  ],
  "thresholds": {
