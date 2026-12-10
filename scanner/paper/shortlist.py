@@ -4,15 +4,18 @@ Pure code, no network. A name needs both a short-term and a swing score, a marke
 the liquid threshold and a price at or above MIN_PRICE. Ranking is the mean of the two scores,
 ties by ticker, at most MAX_PER_SECTOR names per sector.
 
-The scan has no ATR or dollar volume. ``atr`` is a proxy (price times the 63 day annualised
-volatility over sqrt(252), about one daily sigma); ``dollar_adv`` is None, so costs use the
-conservative 15 bps until a later step supplies real bars.
+The scan has no ATR or dollar volume, so real runs pass ``bars`` ({ticker: bars}) and ``as_of``
+(the scan date): ``atr`` is then the Wilder ATR14 of the real bars, ``dollar_adv`` is the 20 day
+mean of close times volume, and a name with dollar_adv below config.LIQUID_MIN_DOLLAR_ADV, or with
+missing or too few bars, is dropped before ranking. Without ``bars`` (offline dry run and old
+tests only) ``atr`` is a proxy (price times the 63 day annualised volatility over sqrt(252), about
+one daily sigma) and ``dollar_adv`` is None, so costs use the conservative 15 bps.
 """
 from __future__ import annotations
 
 import math
 
-from scanner.paper import config
+from scanner.paper import bars_stats, config
 
 SIGNAL_FIELDS = ("chg_1d", "chg_5d", "chg_1m", "chg_3m", "rsi", "pct_from_high", "vol_ratio", "volatility")
 
@@ -27,7 +30,8 @@ def _score(block, ticker):
     return _num((block.get(ticker) or {}).get("score"))
 
 
-def build_shortlist(scan: dict, size: int = config.SHORTLIST_SIZE, per_sector: int = config.MAX_PER_SECTOR) -> list[dict]:
+def build_shortlist(scan: dict, size: int = config.SHORTLIST_SIZE, per_sector: int = config.MAX_PER_SECTOR,
+                    bars: dict | None = None, as_of: str | None = None) -> list[dict]:
     scores = (scan.get("technical") or {}).get("scores") or {}
     st, sw = scores.get("short_term") or {}, scores.get("swing") or {}
     cands = []
@@ -44,10 +48,17 @@ def build_shortlist(scan: dict, size: int = config.SHORTLIST_SIZE, per_sector: i
             v = _num(row.get(f))
             if v is not None:
                 signals[f] = round(v, 4)
-        vol = _num(row.get("volatility"))
-        atr = price * vol / math.sqrt(252) if vol and vol > 0 else price * 0.02
+        if bars is not None:
+            atr = bars_stats.wilder_atr(bars.get(t), as_of=as_of)
+            adv = bars_stats.dollar_adv(bars.get(t), as_of=as_of)
+            if atr is None or adv is None or atr <= 0 or adv < config.LIQUID_MIN_DOLLAR_ADV:
+                continue
+        else:
+            vol = _num(row.get("volatility"))
+            atr = price * vol / math.sqrt(252) if vol and vol > 0 else price * 0.02
+            adv = None
         cands.append({"ticker": t, "sector": row.get("sector") or "Unknown", "score": round((a + b) / 2, 4),
-                      "signals": signals, "market_cap": cap, "price": price, "atr": atr, "dollar_adv": None})
+                      "signals": signals, "market_cap": cap, "price": price, "atr": atr, "dollar_adv": adv})
     cands.sort(key=lambda e: (-e["score"], e["ticker"]))
     out, per = [], {}
     for e in cands:

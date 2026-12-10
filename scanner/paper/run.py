@@ -11,19 +11,23 @@ rules picks. A real run takes no --out and no --now, needs a session after the s
 reads and writes the committed data/paper (usage file, raw records, journal); the prompt and rules
 files must still match the pins in GENESIS or the model arms write a pin_mismatch SKIP.
 
+``--bars PATH`` is a JSON file {ticker: [[date, open, high, low, close, volume], ...]} that gives the
+shortlist its real ATR14 and 20 day dollar volume (bars after the scan date are ignored). A real run
+needs it and errors without it; a dry run may omit it and then uses the offline ATR proxy.
+
 Re-running for the same scan date and entry session adds nothing. The default entry session is the
-next weekday after the scan date; holidays are not handled here (the session calendar comes later).
+next NYSE session after the scan date (scanner.paper.nyse_calendar: weekends and holidays skipped).
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
-from datetime import date as _date, datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
-from scanner.paper import config, decide, journal, pins, shortlist
+from scanner.paper import config, decide, journal, nyse_calendar, pins, shortlist
 
 
 class DryRunClient:
@@ -49,13 +53,6 @@ def _aware(text: str) -> datetime:
     if dt.tzinfo is None:
         raise argparse.ArgumentTypeError("--now needs a UTC offset, like 2026-12-08T22:00:00-05:00")
     return dt
-
-
-def _next_weekday(day: str) -> str:
-    d = _date.fromisoformat(day) + timedelta(days=1)
-    while d.weekday() >= 5:
-        d += timedelta(days=1)
-    return d.isoformat()
 
 
 def _pay(r):
@@ -85,7 +82,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="output folder (default data/paper-dryrun for --dry-run, else data/paper)")
     ap.add_argument("--scan", default="data/latest_scan.json")
     ap.add_argument("--now", type=_aware, help="aware ISO time; default is the current time")
-    ap.add_argument("--session", help="entry session date YYYY-MM-DD; default the next weekday after the scan date")
+    ap.add_argument("--session", help="entry session date YYYY-MM-DD; default the next NYSE session after the scan date")
+    ap.add_argument("--bars", help="JSON {ticker: [[date,o,h,l,c,v],...]}; required for a real run, optional for --dry-run")
     ap.add_argument("--arms", nargs="+", default=list(decide.ARMS), choices=decide.ARMS)
     a = ap.parse_args(argv)
 
@@ -99,7 +97,10 @@ def main(argv=None) -> int:
     scan_path = Path(a.scan) if Path(a.scan).is_absolute() else root / a.scan
     scan = json.loads(scan_path.read_text(encoding="utf-8"))
     scan_date = scan["date"]
-    session = a.session or _next_weekday(scan_date)
+    try:
+        session = a.session or nyse_calendar.next_session(scan_date)
+    except ValueError as e:
+        ap.error(str(e))
     now = a.now or datetime.now(timezone.utc)
 
     jpath = out / "journal.csv"
@@ -109,6 +110,12 @@ def main(argv=None) -> int:
             ap.error(f"entry session {session} must be after the scan date {scan_date}")
         if not _real_genesis(existing):
             ap.error("the journal has no real GENESIS row; a real run needs one (a later phase writes it)")
+        if not a.bars:
+            ap.error("a real run needs --bars (real ATR and dollar volume); only --dry-run may omit it")
+    bars = None
+    if a.bars:
+        bp = Path(a.bars) if Path(a.bars).is_absolute() else root / a.bars
+        bars = json.loads(bp.read_text(encoding="utf-8"))
     todo = [arm for arm in a.arms
             if not any(r["event"] in ("DECISION", "SKIP") and r["arm"] == arm and r["session"] == session
                        and r["date"] == scan_date and _pay(r).get("kind", "day") == "day" for r in existing)]
@@ -126,7 +133,7 @@ def main(argv=None) -> int:
         # the total cap and the raw records always live in the committed folder, never a caller's path
         usage_path, raw_dir = root / config.USAGE_PATH, root / config.RAW_DIR
         expected = _pay(existing[0]).get("pins")
-    rows = decide.decide_day(shortlist.build_shortlist(scan), date=scan_date, session=session, now=now, client=client,
+    rows = decide.decide_day(shortlist.build_shortlist(scan, bars=bars, as_of=scan_date), date=scan_date, session=session, now=now, client=client,
                              usage_path=usage_path, raw_dir=raw_dir, prompt_text=prompt_text, arms=todo,
                              expected_pins=expected or None)
     if a.dry_run and not existing:

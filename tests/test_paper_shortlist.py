@@ -61,6 +61,48 @@ def test_entry_carries_numbers_only_and_an_atr_proxy():
     assert e["dollar_adv"] is None
 
 
+def _bars(n=30, close=50.0, half=1.0, vol=1_000_000, start="2026-11-01"):
+    from datetime import date, timedelta
+    d0 = date.fromisoformat(start)
+    return [[(d0 + timedelta(days=i)).isoformat(), close, close + half, close - half, close, vol] for i in range(n)]
+
+
+def test_with_bars_atr_is_the_real_wilder_atr_and_adv_is_filled():
+    scan = make_scan([("AAA", "S", 80, 70, BIG, 50)])
+    e = shortlist.build_shortlist(scan, bars={"AAA": _bars()}, as_of="2026-12-08")[0]
+    assert e["atr"] == 2.0  # flat bars with a 2.0 range; the proxy would be ~1.0
+    assert e["dollar_adv"] == 50.0 * 1_000_000
+
+
+def test_with_bars_missing_or_short_history_names_are_excluded_before_ranking():
+    scan = make_scan([("TOP", "A", 99, 99, BIG, 50), ("OK", "B", 60, 60, BIG, 50), ("SHORT", "C", 98, 98, BIG, 50)])
+    bars = {"OK": _bars(), "SHORT": _bars(n=10)}
+    out = shortlist.build_shortlist(scan, bars=bars, as_of="2026-12-08")
+    assert [e["ticker"] for e in out] == ["OK"]
+
+
+def test_adv_exactly_at_the_threshold_is_kept_and_just_below_is_dropped():
+    scan = make_scan([("EDGE", "A", 80, 80, BIG, 50), ("LOW", "B", 80, 80, BIG, 50)])
+    at = int(config.LIQUID_MIN_DOLLAR_ADV / 50.0)
+    bars = {"EDGE": _bars(vol=at), "LOW": _bars(vol=at - 1)}
+    assert bars["EDGE"][0][4] * bars["EDGE"][0][5] == config.LIQUID_MIN_DOLLAR_ADV
+    out = shortlist.build_shortlist(scan, bars=bars, as_of="2026-12-08")
+    assert [e["ticker"] for e in out] == ["EDGE"]
+
+
+def test_with_bars_future_bars_after_the_scan_date_are_ignored():
+    scan = make_scan([("AAA", "S", 80, 70, BIG, 50)])
+    b = _bars(n=30, start="2026-11-09")  # ends 2026-12-08
+    b += [["2026-12-09", 50, 90, 10, 50, 1]]
+    e = shortlist.build_shortlist(scan, bars={"AAA": b}, as_of="2026-12-08")[0]
+    assert e["atr"] == 2.0
+
+
+def test_without_bars_the_dry_run_proxy_path_is_unchanged():
+    e = shortlist.build_shortlist(make_scan([("AAA", "S", 80, 70, BIG, 50)]))[0]
+    assert e["dollar_adv"] is None and 0 < e["atr"] < 50
+
+
 def test_ties_break_by_ticker_so_the_list_is_deterministic():
     scan = make_scan([("BBB", "A", 70, 70, BIG, 50), ("AAA", "B", 70, 70, BIG, 50)])
     assert [e["ticker"] for e in shortlist.build_shortlist(scan)] == ["AAA", "BBB"]

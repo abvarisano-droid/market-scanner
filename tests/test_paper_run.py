@@ -192,7 +192,7 @@ def test_real_mode_needs_a_session_after_the_scan_date(real_root, session):
 
 def test_real_mode_refuses_when_there_is_no_genesis_row(real_root):
     with pytest.raises(SystemExit):
-        run.main(["--session", FUTURE])
+        run.main(["--session", FUTURE, "--bars", bars_file(real_root)])
     assert not (real_root / "data/paper/journal.csv").exists()
 
 
@@ -210,7 +210,7 @@ def test_real_mode_refuses_a_genesis_row_with_empty_pins(real_root, monkeypatch)
     genesis(real_root, pins={})
     _no_api(monkeypatch)
     with pytest.raises(SystemExit):
-        run.main(["--session", FUTURE])
+        run.main(["--session", FUTURE, "--bars", bars_file(real_root)])
     assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
     assert not (real_root / config.RAW_DIR).exists()
 
@@ -224,9 +224,66 @@ def test_real_mode_refuses_a_genesis_row_with_no_pins_key(real_root, monkeypatch
                          "decided_at": "2026-12-01T00:00:00+00:00", "payload": json.dumps(body, sort_keys=True)}])
     _no_api(monkeypatch)
     with pytest.raises(SystemExit):
-        run.main(["--session", FUTURE])
+        run.main(["--session", FUTURE, "--bars", bars_file(real_root)])
     assert len(journal.read(jp)) == 1
     assert not (real_root / config.RAW_DIR).exists()
+
+
+def bars_file(root, vol=10_000_000, drop=()):
+    """A --bars JSON covering every ticker of the copied scan: 30 flat bars ending on the scan date."""
+    from datetime import date, timedelta
+    scan = json.loads((root / "data/latest_scan.json").read_text())
+    end = date.fromisoformat(scan["date"])
+    rows = [[(end - timedelta(days=29 - i)).isoformat(), 50.0, 51.0, 49.0, 50.0, vol] for i in range(30)]
+    p = root / "bars.json"
+    p.write_text(json.dumps({r["ticker"]: rows for r in scan["table"] if r["ticker"] not in drop}))
+    return str(p)
+
+
+def test_real_mode_errors_without_bars(real_root, monkeypatch):
+    genesis(real_root)
+    _no_api(monkeypatch)
+    with pytest.raises(SystemExit):
+        run.main(["--session", FUTURE])
+    assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
+    assert not (real_root / config.RAW_DIR).exists()
+
+
+def test_real_mode_with_bars_uses_real_atr_and_adv(real_root, monkeypatch):
+    genesis(real_root)
+    fake_anthropic(monkeypatch, [])
+    seen = {}
+    real = run.shortlist.build_shortlist
+
+    def spy(scan, *a, **kw):
+        out = real(scan, *a, **kw)
+        seen.update(kw, got=out)
+        return out
+
+    monkeypatch.setattr(run.shortlist, "build_shortlist", spy)
+    assert run.main(["--session", FUTURE, "--bars", bars_file(real_root)]) == 0
+    assert seen["as_of"] == "2026-12-08" and isinstance(seen["bars"], dict)
+    assert seen["got"] and all(e["atr"] == 2.0 and e["dollar_adv"] == 5e8 for e in seen["got"])
+
+
+def test_real_mode_bars_with_low_volume_leave_no_names_to_pick(real_root, monkeypatch):
+    genesis(real_root)
+    fake_anthropic(monkeypatch, [])
+    run.main(["--session", FUTURE, "--bars", bars_file(real_root, vol=1)])
+    rows = journal.read(real_root / "data/paper/journal.csv")
+    assert [r for r in rows if r["event"] == "DECISION" and r["arm"] == "rules"] == []
+
+
+def test_dry_run_may_omit_bars_and_may_pass_them(tmp_path, real_root):
+    assert run.main(args(tmp_path / "a")) == 0
+    assert run.main(args(tmp_path / "b", "--bars", bars_file(real_root))) == 0
+
+
+def test_default_entry_session_is_the_next_nyse_session(tmp_path):
+    out = tmp_path / "dry"
+    run.main(["--dry-run", "--out", str(out), "--now", NOW])
+    rows = journal.read(out / "journal.csv")
+    assert {r["session"] for r in rows if r["event"] in ("DECISION", "SKIP")} == {"2026-12-09"}
 
 
 def test_real_mode_rules_pin_mismatch_skips_every_arm(real_root, monkeypatch):
@@ -234,7 +291,7 @@ def test_real_mode_rules_pin_mismatch_skips_every_arm(real_root, monkeypatch):
     with (real_root / config.RULES_PATH).open("a", encoding="utf-8") as f:
         f.write("\nan edited rule, untrusted\n")
     fake_anthropic(monkeypatch, [])
-    assert run.main(["--session", FUTURE]) == 0
+    assert run.main(["--session", FUTURE, "--bars", bars_file(real_root)]) == 0
     rows = journal.read(real_root / "data/paper/journal.csv")
     assert [r for r in rows if r["event"] == "DECISION"] == []
     skips = {r["arm"]: json.loads(r["payload"]) for r in rows if r["event"] == "SKIP"}
@@ -245,14 +302,14 @@ def test_real_mode_rules_pin_mismatch_skips_every_arm(real_root, monkeypatch):
 def test_real_mode_refuses_a_dry_run_genesis_row(real_root):
     genesis(real_root, dry_run=True)
     with pytest.raises(SystemExit):
-        run.main(["--session", FUTURE])
+        run.main(["--session", FUTURE, "--bars", bars_file(real_root)])
     assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
 
 
 def test_real_mode_uses_the_committed_usage_file_and_raw_folder(real_root, monkeypatch):
     genesis(real_root)
     fake_anthropic(monkeypatch, [])
-    assert run.main(["--session", FUTURE]) == 0
+    assert run.main(["--session", FUTURE, "--bars", bars_file(real_root)]) == 0
     usage = json.loads((real_root / config.USAGE_PATH).read_text())
     assert usage["total_usd"] > 0 and len(usage["runs"]) == 2
     assert (real_root / config.RAW_DIR / "2026-12-08-control.json").exists()
@@ -264,7 +321,7 @@ def test_real_mode_total_cap_comes_from_the_committed_usage_file(real_root, monk
     (real_root / config.USAGE_PATH).write_text(json.dumps({"total_usd": 14.9999, "runs": []}))
     made = []
     fake_anthropic(monkeypatch, made)
-    run.main(["--session", FUTURE])
+    run.main(["--session", FUTURE, "--bars", bars_file(real_root)])
     rows = journal.read(real_root / "data/paper/journal.csv")
     flagged = [json.loads(r["payload"]).get("fallback_reason") for r in rows if r["event"] == "DECISION"
                and r["arm"] == "control"]
@@ -275,7 +332,7 @@ def test_real_mode_pin_mismatch_skips_the_model_arms(real_root, monkeypatch):
     genesis(real_root)
     (real_root / config.PROMPT_PATH).write_text("an edited prompt, untrusted", encoding="utf-8")
     fake_anthropic(monkeypatch, [])
-    assert run.main(["--session", FUTURE]) == 0
+    assert run.main(["--session", FUTURE, "--bars", bars_file(real_root)]) == 0
     rows = journal.read(real_root / "data/paper/journal.csv")
     skips = {r["arm"]: json.loads(r["payload"]) for r in rows if r["event"] == "SKIP"}
     assert skips["control"]["reason"] == "pin_mismatch" and skips["learner"]["reason"] == "pin_mismatch"
