@@ -1,19 +1,14 @@
 """Tests for scanner.paper.sim: entries, exits, VOID, idempotence, properties, a 15 session replay."""
 import json
 import random
-from datetime import date, timedelta
 
 import pytest
 
-from scanner.paper import sim
+from scanner.paper import nyse_calendar, sim
 
 ARM = "A"
 START = 100000.0
-SESS = [
-    "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09",
-    "2026-01-12", "2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16",
-    "2026-01-19", "2026-01-20", "2026-01-21", "2026-01-22", "2026-01-23",
-]
+SESS = nyse_calendar.sessions("2026-01-05", 15)
 EARLY = "2026-01-02T20:00:00Z"
 
 
@@ -293,14 +288,70 @@ def test_gross_cap_skips_with_reason():
 
 
 def test_forced_exit_flagged_past_session_60():
-    base = date(2026, 1, 5)
-    ss = [(base + timedelta(days=i)).isoformat() for i in range(64)]
+    ss = nyse_calendar.sessions("2026-01-05", 64)
     bars = {"T": flat(100, ss)}
     rows = run(ss, bars, {ss[58]: [cand("T")]})
     ex = of(rows, "EXIT")[0]
     assert ex["date"] == ss[59]
     assert pay(ex)["forced_exit"] is True
     assert of(run(ss, bars, {ss[60]: [cand("T")]}), "FILL") == []
+
+
+def test_experiment_sessions_come_from_nyse_calendar():
+    assert sim.experiment_sessions("2026-01-05") == nyse_calendar.sessions("2026-01-05", 60)
+    assert sim.experiment_sessions("2026-01-05", 15) == SESS
+    assert "2026-01-19" not in SESS
+
+
+def test_time_exit_counts_sessions_across_thanksgiving_and_weekend():
+    ss = sim.experiment_sessions("2026-11-24", 10)
+    bars = {"T": flat(100, ss)}
+    rows = run(ss, bars, {ss[0]: [cand("T")]})
+    ex = of(rows, "EXIT")
+    assert len(ex) == 1
+    # 11-24, 11-25, 11-27, 11-30, 12-01: Thanksgiving 11-26 and the 11-28/29 weekend are not held.
+    assert ex[0]["date"] == "2026-12-01"
+    assert pay(ex[0])["reason"] == "time"
+    assert pay(ex[0])["sessions_held"] == 5
+
+
+def test_sessions_with_weekend_date_are_rejected():
+    bad = SESS[:5] + ["2026-01-10"] + SESS[5:]
+    bars = {"T": flat(100, SESS)}
+    with pytest.raises(ValueError, match="2026-01-10"):
+        sim.settle(ARM, SESS[3], bars, bad, [])
+    with pytest.raises(ValueError, match="2026-01-10"):
+        sim.plan_fills(ARM, SESS[0], open_ts(SESS[0]), [cand("T")], bars, bad, [], START)
+
+
+def test_sessions_with_holiday_are_rejected():
+    bad = SESS[:10] + ["2026-01-19"] + SESS[10:]
+    bars = {"T": flat(100, SESS)}
+    with pytest.raises(ValueError, match="2026-01-19"):
+        sim.settle(ARM, SESS[3], bars, bad, [])
+    with pytest.raises(ValueError, match="2026-01-19"):
+        sim.plan_fills(ARM, SESS[0], open_ts(SESS[0]), [cand("T")], bars, bad, [], START)
+
+
+def test_sessions_out_of_order_are_rejected():
+    bad = [SESS[1], SESS[0]] + SESS[2:]
+    bars = {"T": flat(100, SESS)}
+    with pytest.raises(ValueError, match=SESS[0]):
+        sim.settle(ARM, SESS[3], bars, bad, [])
+    with pytest.raises(ValueError, match=SESS[0]):
+        sim.plan_fills(ARM, SESS[0], open_ts(SESS[0]), [cand("T")], bars, bad, [], START)
+
+
+def test_six_wide_bars_with_volume_settle_like_five_wide():
+    five = [(SESS[0], 100, 101, 99.5, 100.5), (SESS[1], 100.5, 102, 100, 101),
+            (SESS[2], 101, 102, 96, 97)] + flat(97, SESS[3:])
+    six = [tuple(b) + (1_000_000,) for b in five]
+    plan = {SESS[0]: [cand("T")]}
+    r5 = run(SESS, {"T": five}, plan)
+    r6 = run(SESS, {"T": six}, plan)
+    assert of(r5, "EXIT") and r6 == r5
+    assert sim.equity(r6, {"T": six}, START, ARM, SESS[-1]) == \
+        pytest.approx(sim.equity(r5, {"T": five}, START, ARM, SESS[-1]))
 
 
 def test_rerun_adds_no_rows():
@@ -360,8 +411,7 @@ def test_fifteen_session_fixture_replay():
 def _random_case(seed):
     rng = random.Random(seed)
     n_s = rng.randint(12, 24)
-    base = date(2026, 3, 2)
-    ss = [(base + timedelta(days=i)).isoformat() for i in range(n_s)]
+    ss = nyse_calendar.sessions("2026-03-02", n_s)
     names = [f"S{i}" for i in range(rng.randint(3, 14))]
     bars, splits, halts = {}, set(), set()
     for n in names:
