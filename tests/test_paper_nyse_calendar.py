@@ -17,6 +17,15 @@ def _days():
     return st.integers(0, (LAST - FIRST).days).map(lambda n: FIRST + timedelta(days=n))
 
 
+def test_holidays_match_the_watchdog_calendar():
+    from scanner import watchdog
+    ours = {d.isoformat() for d in cal.HOLIDAYS if d.weekday() < 5}
+    theirs = {d.isoformat() for y in (2026, 2027) for d in watchdog.us_market_holidays(y)}
+    # an early close is a session here and a trading day there, so neither list holds it
+    assert not ours & set(EARLY) and not theirs & set(EARLY)
+    assert ours == theirs, (sorted(ours - theirs), sorted(theirs - ours))
+
+
 @pytest.mark.parametrize("d", HOLIDAYS_2026 + HOLIDAYS_2027)
 def test_listed_holidays_are_not_sessions(d):
     assert not cal.is_session(d)

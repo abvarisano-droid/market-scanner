@@ -116,6 +116,10 @@ def main(argv=None) -> int:
     if a.bars:
         bp = Path(a.bars) if Path(a.bars).is_absolute() else root / a.bars
         bars = json.loads(bp.read_text(encoding="utf-8"))
+        if not isinstance(bars, dict):
+            ap.error(f"--bars must be a JSON object {{ticker: bars}}, got {type(bars).__name__}")
+        if not bars and not a.dry_run:
+            ap.error("--bars is empty; a real run needs bars for the shortlist names")
     todo = [arm for arm in a.arms
             if not any(r["event"] in ("DECISION", "SKIP") and r["arm"] == arm and r["session"] == session
                        and r["date"] == scan_date and _pay(r).get("kind", "day") == "day" for r in existing)]

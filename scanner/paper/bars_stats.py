@@ -21,6 +21,11 @@ def _upto(bars, as_of):
     return [b for b in bars if as_of is None or str(b[0]) <= as_of]
 
 
+def _ascending(rows):
+    dates = [str(b[0]) for b in rows]
+    return all(x < y for x, y in zip(dates, dates[1:]))
+
+
 def wilder_atr(bars, period: int = 14, as_of: str | None = None):
     """Wilder ATR of the bars up to ``as_of``, or None.
 
@@ -30,7 +35,7 @@ def wilder_atr(bars, period: int = 14, as_of: str | None = None):
     any non-finite, non-positive or inverted (high below low) bar.
     """
     rows = _upto(bars, as_of)
-    if len(rows) < period + 1:
+    if len(rows) < period + 1 or not _ascending(rows):
         return None
     trs, prev = [], None
     for b in rows:
@@ -53,7 +58,7 @@ def dollar_adv(bars, n: int = 20, as_of: str | None = None):
     None with fewer than n bars or when any of those bars has a missing or non-finite close or volume.
     """
     rows = _upto(bars, as_of)
-    if len(rows) < n:
+    if len(rows) < n or not _ascending(rows):
         return None
     vals = []
     for b in rows[-n:]:

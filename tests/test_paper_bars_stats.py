@@ -22,6 +22,23 @@ def true_ranges(bars):
     return out
 
 
+def test_unsorted_or_duplicate_dates_give_none():
+    ok = flat_bars(30)
+    swapped = ok[:10] + [ok[11], ok[10]] + ok[12:]
+    dup = ok[:10] + [ok[10]] + ok[10:]
+    for bad in (swapped, dup):
+        assert bs.wilder_atr(bad) is None
+        assert bs.dollar_adv(bad) is None
+    assert bs.wilder_atr(ok) is not None and bs.dollar_adv(ok) is not None
+
+
+def test_disorder_after_as_of_is_ignored():
+    ok = flat_bars(30)
+    bad_tail = ok[:20] + [ok[21], ok[20]] + ok[22:]
+    assert bs.wilder_atr(bad_tail, as_of=ok[19][0]) == bs.wilder_atr(ok, as_of=ok[19][0])
+    assert bs.dollar_adv(bad_tail, as_of=ok[19][0]) == bs.dollar_adv(ok, as_of=ok[19][0])
+
+
 # ---- wilder_atr: hand computed ----
 
 def test_atr_seed_is_the_mean_of_the_first_fourteen_true_ranges():

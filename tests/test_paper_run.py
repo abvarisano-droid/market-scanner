@@ -279,6 +279,25 @@ def test_dry_run_may_omit_bars_and_may_pass_them(tmp_path, real_root):
     assert run.main(args(tmp_path / "b", "--bars", bars_file(real_root))) == 0
 
 
+@pytest.mark.parametrize("body", ["null", "[]", "{}"])
+def test_real_mode_rejects_a_bars_file_that_is_not_a_non_empty_object(real_root, monkeypatch, body):
+    genesis(real_root)
+    _no_api(monkeypatch)
+    (real_root / "bad.json").write_text(body)
+    with pytest.raises(SystemExit) as e:
+        run.main(["--session", FUTURE, "--bars", str(real_root / "bad.json")])
+    assert e.value.code == 2
+    assert len(journal.read(real_root / "data/paper/journal.csv")) == 1
+
+
+@pytest.mark.parametrize("body", ["null", "[]"])
+def test_dry_run_rejects_a_bars_file_that_is_not_an_object(tmp_path, real_root, body):
+    (real_root / "bad.json").write_text(body)
+    with pytest.raises(SystemExit) as e:
+        run.main(args(tmp_path / "x", "--bars", str(real_root / "bad.json")))
+    assert e.value.code == 2
+
+
 def test_default_entry_session_is_the_next_nyse_session(tmp_path):
     out = tmp_path / "dry"
     run.main(["--dry-run", "--out", str(out), "--now", NOW])
