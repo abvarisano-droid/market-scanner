@@ -1,7 +1,11 @@
 """Pure paper-trading simulator: fills, exits, VOIDs and equity. No network, no file access.
 
-Bars are {ticker: [(date, open, high, low, close), ...]} with ISO date strings, sorted. The session
-calendar is a sorted list of NYSE session dates; the first one is session 1 of the experiment.
+Bars are {ticker: [(date, open, high, low, close), ...]} with ISO date strings, sorted. A bar may
+also carry a sixth field, volume, as the --bars file does; only the first five fields are read.
+The session calendar is a list of real NYSE sessions from scanner.paper.nyse_calendar, built with
+experiment_sessions(start); the first one is session 1 of the experiment. Holds are counted in
+those sessions, never in calendar days, and settle and plan_fills raise ValueError on a list with
+a weekend, a holiday or dates out of order.
 Every function returns new journal row dicts (scanner.paper.journal.COLS) or numbers; the caller
 appends them. Existing rows are never recomputed: a key that already has a row yields nothing.
 
@@ -15,11 +19,26 @@ import json
 import math
 from datetime import datetime
 
-from scanner.paper import config, costs, sizing
+from scanner.paper import config, costs, nyse_calendar, sizing
 
 RATIO_LO = 0.45
 RATIO_HI = 2.2
 EPS = 1e-9
+
+
+def experiment_sessions(start, n=config.SESSIONS):
+    """The experiment's n NYSE sessions from the first session on or after start."""
+    return nyse_calendar.sessions(start, n)
+
+
+def _check_sessions(sessions):
+    prev = None
+    for d in sessions:
+        if not nyse_calendar.is_session(d):
+            raise ValueError(f"{d} in sessions is not an NYSE session")
+        if prev is not None and d <= prev:
+            raise ValueError(f"{d} in sessions is not after {prev}; sessions must be strictly ascending")
+        prev = d
 
 
 def _ts(text):
@@ -135,7 +154,7 @@ def _walk(pos, as_of, bm, sessions, index, splits, halts, max_hold, limit):
         if bar is None:
             # The feed for as_of itself may just be late: retry tomorrow, VOID only older sessions.
             return _void_row(pos, d, "missing bar") if d < as_of else None
-        _, o, h, lo, c = bar
+        _, o, h, lo, c = bar[:5]
         if k > idx0:
             prev = tb.get(sessions[k - 1])
             if prev and prev[4] > 0 and not (RATIO_LO <= o / prev[4] <= RATIO_HI):
@@ -156,6 +175,7 @@ def _walk(pos, as_of, bm, sessions, index, splits, halts, max_hold, limit):
 def settle(arm, as_of, bars, sessions, rows, splits=(), halts=(), max_hold=config.MAX_HOLD,
            limit=config.SESSIONS):
     """EXIT and VOID rows for open positions, walking every bar through `as_of` (catches up)."""
+    _check_sessions(sessions)
     bm = _bar_map(bars)
     index = {d: i for i, d in enumerate(sessions)}
     out = []
@@ -170,6 +190,7 @@ def plan_fills(arm, session, open_timestamp, candidates, bars, sessions, rows, s
                weight=config.WEIGHT, gross_cap=config.GROSS_CAP, max_new=config.MAX_NEW_PER_SESSION,
                limit=config.SESSIONS):
     """FILL or SKIP rows for candidates entering at `session` open. Existing keys yield nothing."""
+    _check_sessions(sessions)
     index = {d: i for i, d in enumerate(sessions)}
     seen = {_key(r) for r in rows if r["event"] in ("FILL", "SKIP") and r["arm"] == arm
             and _pay(r).get("entry_session") == session}
