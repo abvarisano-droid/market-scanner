@@ -47,7 +47,8 @@ jobs:
           D="$(date +%F)"
           git commit -m "Watchdog ${D}"
           # FORCE: the newest report replaces an older unmerged one
-          BRANCH="bot/watchdog" TITLE="Watchdog ${D}" FORCE=1 \
+          # MERGE: the PR squash-merges itself once opened (the branch is deleted, so the next run starts fresh from main)
+          BRANCH="bot/watchdog" TITLE="Watchdog ${D}" FORCE=1 MERGE=1 \
             BODY="Automated by the Scan watchdog workflow: refreshes site/data/watchdog.json." \
             bash scripts/ci_open_pr.sh
       - name: Fail if a scan was missed

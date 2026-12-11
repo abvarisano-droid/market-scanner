@@ -22,6 +22,7 @@ pytestmark = pytest.mark.skipif(BASH is None, reason="bash not available")
 
 GIT_STUB = """#!/usr/bin/env bash
 echo "git $*" >> "$STUB_LOG"
+if [ "$1 $2" = "rev-parse HEAD" ]; then echo "deadbeef1234"; exit 0; fi
 if [ -n "${GIT_FAIL_FIRST:-}" ] && [ ! -e "$STUB_DIR/git_failed_once" ]; then
   : > "$STUB_DIR/git_failed_once"
   exit 1
@@ -31,8 +32,15 @@ exit 0
 
 GH_STUB = """#!/usr/bin/env bash
 echo "gh $*" >> "$STUB_LOG"
-if [ "$1 $2" = "pr list" ]; then printf '%s' "${GH_LIST_OUT:-}"; exit 0; fi
-if [ "$1 $2" = "pr create" ] && [ -n "${GH_CREATE_FAIL:-}" ]; then echo "blocked" >&2; exit 1; fi
+if [ "$1 $2" = "pr list" ]; then
+  if [ -e "$STUB_DIR/created" ]; then printf '%s' "${GH_LIST_AFTER_CREATE:-}"; else printf '%s' "${GH_LIST_OUT:-}"; fi
+  exit 0
+fi
+if [ "$1 $2" = "pr create" ]; then
+  if [ -n "${GH_CREATE_FAIL:-}" ]; then echo "blocked" >&2; exit 1; fi
+  : > "$STUB_DIR/created"; exit 0
+fi
+if [ "$1 $2" = "pr merge" ] && [ -n "${GH_MERGE_FAIL:-}" ]; then echo "not mergeable" >&2; exit 1; fi
 exit 0
 """
 
@@ -106,3 +114,74 @@ def test_create_failure_names_the_repo_setting():
     assert r.returncode == 1
     assert "::error::" in r.stdout + r.stderr
     assert "Allow GitHub Actions to create and approve pull requests" in r.stdout + r.stderr
+
+
+def merges(calls):
+    return [c for c in calls if c.startswith("gh pr merge")]
+
+
+def test_without_merge_env_nothing_is_merged():
+    r, calls = run_script(base(GH_LIST_OUT="57"))
+    assert r.returncode == 0, r.stderr
+    assert merges(calls) == []
+
+
+def test_merge_after_update_squashes_deletes_branch_and_pins_head():
+    r, calls = run_script(base(GH_LIST_OUT="57", MERGE="1", FORCE="1"))
+    assert r.returncode == 0, r.stderr
+    m = merges(calls)
+    assert len(m) == 1
+    assert m[0].startswith("gh pr merge 57 ")
+    assert "--squash" in m[0] and "--delete-branch" in m[0] and "--match-head-commit deadbeef1234" in m[0]
+    assert calls.index(m[0]) > max(i for i, c in enumerate(calls) if c.startswith("gh pr edit"))
+    assert calls.index(m[0]) > max(i for i, c in enumerate(calls) if c.startswith("git push"))
+
+
+def test_merge_after_create_resolves_the_new_pr_number():
+    r, calls = run_script(base(GH_LIST_OUT="", GH_LIST_AFTER_CREATE="61", MERGE="1"))
+    assert r.returncode == 0, r.stderr
+    assert any(c.startswith("gh pr create") for c in calls)
+    assert merges(calls) and merges(calls)[0].startswith("gh pr merge 61 ")
+
+
+def test_merge_failure_is_loud():
+    r, _ = run_script(base(GH_LIST_OUT="57", MERGE="1", GH_MERGE_FAIL="1"))
+    assert r.returncode != 0
+    assert "::error::" in r.stdout + r.stderr
+
+
+def test_merge_with_unresolvable_pr_number_fails():
+    r, calls = run_script(base(GH_LIST_OUT="", GH_LIST_AFTER_CREATE="", MERGE="1"))
+    assert r.returncode != 0
+    assert "::error::" in r.stdout + r.stderr
+    assert merges(calls) == []
+
+
+def test_merge_uses_repo_flag_when_github_repository_is_set():
+    _, calls = run_script(base(GH_LIST_OUT="57", MERGE="1", GITHUB_REPOSITORY="o/r"))
+    assert "-R o/r" in merges(calls)[0]
+
+
+def test_merge_only_mode_pushes_nothing_and_merges_the_branch_pr():
+    r, calls = run_script(base(GH_LIST_OUT="57", MERGE_ONLY="1", TITLE=""))
+    assert r.returncode == 0, r.stderr
+    assert not any(c.startswith("git push") or c.startswith("gh pr create") or c.startswith("gh pr edit") for c in calls)
+    m = merges(calls)
+    assert len(m) == 1 and m[0].startswith("gh pr merge 57 ")
+    assert "--squash" in m[0] and "--delete-branch" in m[0] and "--match-head-commit deadbeef1234" in m[0]
+
+
+def test_merge_only_mode_fails_when_no_open_pr():
+    r, calls = run_script(base(GH_LIST_OUT="", MERGE_ONLY="1", TITLE=""))
+    assert r.returncode != 0 and "::error::" in r.stdout + r.stderr
+    assert merges(calls) == []
+
+
+def test_merge_only_mode_still_rejects_a_bad_branch():
+    r, calls = run_script(base(BRANCH="main", MERGE_ONLY="1", TITLE=""))
+    assert r.returncode != 0 and calls == []
+
+
+def test_merge_only_failure_is_loud():
+    r, _ = run_script(base(GH_LIST_OUT="57", MERGE_ONLY="1", TITLE="", GH_MERGE_FAIL="1"))
+    assert r.returncode != 0 and "::error::" in r.stdout + r.stderr

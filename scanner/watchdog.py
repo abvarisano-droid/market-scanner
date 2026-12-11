@@ -99,8 +99,24 @@ def market_date(now: datetime) -> date:
     return d
 
 
-def need_scan(scan_dates, now: datetime) -> bool:
-    return market_date(now) not in set(scan_dates)
+def remote_branch_exists(d: date, run=subprocess.run) -> bool:
+    """True when origin has the bot branch bot/daily-scan-<d> (its PR is waiting to merge). Any failure
+    (no network, git missing, timeout) is False: a failed lookup must never block a scan."""
+    try:
+        r = run(["git", "ls-remote", "--heads", "origin", f"bot/daily-scan-{d.isoformat()}"],
+                cwd=ROOT, capture_output=True, text=True, timeout=30)
+    except Exception:
+        return False
+    return r.returncode == 0 and bool((r.stdout or "").strip())
+
+
+def need_scan(scan_dates, now: datetime, branch_exists=None) -> bool:
+    """True when the newest closed session has no scan commit. With `branch_exists` (a function of the date),
+    an open bot branch for that date counts as the scan being in, so a second scan is not started."""
+    md = market_date(now)
+    if md in set(scan_dates):
+        return False
+    return not (branch_exists is not None and branch_exists(md))
 
 
 def missed_weekdays(scan_dates, now: datetime, lookback_days: int = LOOKBACK_DAYS, since: date | None = None) -> list[date]:
@@ -169,7 +185,7 @@ def main(argv=None) -> int:
     now = _now()
     dates = scan_dates_from_git()
     if "--need-scan" in args:
-        need = need_scan(dates, now)
+        need = need_scan(dates, now, branch_exists=remote_branch_exists)
         line = f"need={'true' if need else 'false'}"
         print(f"{line} (market date {market_date(now).isoformat()}, last scan "
               f"{dates[-1].isoformat() if dates else 'none'})")

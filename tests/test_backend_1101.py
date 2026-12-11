@@ -112,6 +112,7 @@ def test_need_scan_cli(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     monkeypatch.setattr(watchdog, "scan_dates_from_git", lambda repo=watchdog.ROOT: [date(2026, 10, 29)])
     monkeypatch.setattr(watchdog, "_now", lambda: utc(2026, 10, 30, 21, 30))
+    monkeypatch.setattr(watchdog, "remote_branch_exists", lambda d, run=None: False)  # no network in tests
     assert watchdog.main(["--need-scan"]) == 0
     assert "need=true" in out.read_text()
     monkeypatch.setattr(watchdog, "scan_dates_from_git", lambda repo=watchdog.ROOT: [date(2026, 10, 30)])

@@ -72,6 +72,7 @@ jobs:
           git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
           D="$(date +%F)"
           git commit -m "Weekly SEC refresh ${D}"
-          BRANCH="bot/sec-refresh" TITLE="Weekly SEC refresh ${D}" FORCE=1 \
+          # MERGE: the PR squash-merges itself once opened (the branch is deleted, so the next run starts fresh from main)
+          BRANCH="bot/sec-refresh" TITLE="Weekly SEC refresh ${D}" FORCE=1 MERGE=1 \
             BODY="Automated by the Weekly SEC refresh workflow: refreshes site/data/longterm.json." \
             bash scripts/ci_open_pr.sh
