@@ -94,3 +94,13 @@ def test_git_subject_parser(tmp_path):
     for s in ("Daily scan 2026-10-29", "other", "Daily scan 2026-10-30"):
         run("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-qm", s)
     assert w.scan_dates_from_git(tmp_path) == [date(2026, 10, 29), date(2026, 10, 30)]
+
+
+def test_git_subject_parser_accepts_squash_merge_titles(tmp_path):
+    # PRs are squash-merged, so GitHub appends " (#57)" to the title
+    import subprocess
+    run = lambda *a: subprocess.run(a, cwd=tmp_path, check=True, capture_output=True)
+    run("git", "init", "-q")
+    for s in ("Daily scan 2026-12-09 (#56)", "Watchdog 2026-12-10 (#58)", "Daily scan 2026-12-10 (#57)"):
+        run("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-qm", s)
+    assert w.scan_dates_from_git(tmp_path) == [date(2026, 12, 9), date(2026, 12, 10)]
