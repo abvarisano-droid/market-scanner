@@ -4,13 +4,17 @@ on:
     - cron: "23 11 * * 0"   # Sundays 11:23 UTC
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: sec-refresh
   cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # main takes changes by pull request only: this job pushes bot/sec-refresh and opens or updates its PR
+    permissions:
+      contents: write
+      pull-requests: write
     concurrency:
       group: repo-push
       cancel-in-progress: false
@@ -40,7 +44,7 @@ jobs:
         run: echo "ym=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       - name: Restore raw SEC JSON cache
         if: steps.ua.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: data/cache/sec
           key: sec-facts-${{ steps.month.outputs.ym }}
@@ -56,20 +60,18 @@ jobs:
       - name: Tests
         if: steps.ua.outputs.run == 'true'
         run: python -m pytest -q
-      - name: Commit long-term data
+      - name: Commit long-term data (bot branch and pull request, never main)
         if: steps.ua.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git config user.name "market-scanner-bot"
           git config user.email "actions@users.noreply.github.com"
           git add site/data/longterm.json
-          git commit -m "Weekly SEC refresh $(date +%F)" || echo "nothing to commit"
-          for attempt in 1 2 3; do
-            if git pull --rebase && git push; then
-              exit 0
-            fi
-            echo "push attempt $attempt failed, retrying"
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 5))
-          done
-          echo "push failed after 3 attempts"
-          exit 1
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          D="$(date +%F)"
+          git commit -m "Weekly SEC refresh ${D}"
+          BRANCH="bot/sec-refresh" TITLE="Weekly SEC refresh ${D}" FORCE=1 \
+            BODY="Automated by the Weekly SEC refresh workflow: refreshes site/data/longterm.json." \
+            bash scripts/ci_open_pr.sh

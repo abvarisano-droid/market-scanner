@@ -12,8 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: write  # commit site/data/watchdog.json
-      actions: write   # only to request a catch-up run of daily-scan.yml in this repo
+      contents: write       # push bot/watchdog (main takes changes by pull request only)
+      pull-requests: write  # open or update the watchdog.json PR
+      actions: write        # only to request a catch-up run of daily-scan.yml in this repo
     concurrency:
       group: repo-push
       cancel-in-progress: false
@@ -34,19 +35,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run daily-scan.yml --ref main -f force=false -R "$GITHUB_REPOSITORY"
-      - name: Commit watchdog.json
+      - name: Commit watchdog.json (bot branch and pull request, never main)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git config user.name "market-scanner-bot"
           git config user.email "actions@users.noreply.github.com"
           git add site/data/watchdog.json
           git diff --cached --quiet && { echo "no change"; exit 0; }
-          git commit -m "Watchdog $(date +%F)"
-          for attempt in 1 2 3; do
-            if git pull --rebase && git push; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 5))
-          done
-          exit 1
+          D="$(date +%F)"
+          git commit -m "Watchdog ${D}"
+          # FORCE: the newest report replaces an older unmerged one
+          BRANCH="bot/watchdog" TITLE="Watchdog ${D}" FORCE=1 \
+            BODY="Automated by the Scan watchdog workflow: refreshes site/data/watchdog.json." \
+            bash scripts/ci_open_pr.sh
       - name: Fail if a scan was missed
         if: steps.check.outcome == 'failure'
         run: |

@@ -10,7 +10,7 @@ on:
         type: boolean
         default: true
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: daily-scan
   cancel-in-progress: false
@@ -43,6 +43,14 @@ jobs:
     if: needs.gate.outputs.need == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # main takes changes by pull request only: this job pushes bot/daily-scan-<date> and opens or updates its PR.
+    # arb and kronos-commit add their commits to the same branch.
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      branch: ${{ steps.commit.outputs.branch }}
+      title: ${{ steps.commit.outputs.title }}
     concurrency:
       group: repo-push
       cancel-in-progress: false
@@ -89,8 +97,12 @@ jobs:
           python -m pytest -q -rf 2>&1 | tee "$RUNNER_TEMP/pytest.log" && exit 0
           grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/pytest.log" | head -20 | sed 's/^/::error title=Test failed::/'
           exit 1
-      - name: Commit reports, picks and site data
+      - name: Commit reports, picks and site data (bot branch and pull request, never main)
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git config user.name "market-scanner-bot"
           git config user.email "actions@users.noreply.github.com"
           # add only the paths that exist: data/universe is created only when the iShares Russell 2000 pull works,
@@ -101,39 +113,49 @@ jobs:
           # title with the scan's US market as-of date, not the run date: a late start after midnight UTC must not
           # label Friday's scan as Saturday (the watchdog and the backup gate read these titles)
           scan_asof=$(python -c "import json; print(json.load(open('data/latest_scan.json'))['date'])")
-          git commit -m "Daily scan ${scan_asof}" || echo "nothing to commit"
-          for attempt in 1 2 3; do
-            if git pull --rebase && git push; then
-              exit 0
-            fi
-            echo "push attempt $attempt failed, retrying"
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 5))
-          done
-          echo "push failed after 3 attempts"
-          exit 1
+          [[ "$scan_asof" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::bad scan date"; exit 1; }
+          if git diff --cached --quiet; then
+            echo "::notice::nothing to commit; no branch or pull request"
+            echo "branch=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "Daily scan ${scan_asof}"
+          echo "branch=bot/daily-scan-${scan_asof}" >> "$GITHUB_OUTPUT"
+          echo "title=Daily scan ${scan_asof}" >> "$GITHUB_OUTPUT"
+          # FORCE: a rerun for the same market date replaces the branch
+          BRANCH="bot/daily-scan-${scan_asof}" TITLE="Daily scan ${scan_asof}" FORCE=1 \
+            BODY="Automated by the Daily scan workflow. Squash-merge: the title is read by the scan watchdog and its gate." \
+            bash scripts/ci_open_pr.sh
   # Merger arb desk prices (site/arb.html). Runs after each scan: last closes for the deals in data/arb/deals.json,
   # cut at the newest closed US session. continue-on-error, so an arb problem never touches the scan; a failure still
   # shows red on the run and the watchdog flags arb.json as stale. A deal whose target stopped trading (closed) is
   # skipped with a warning annotation until it is removed from deals.json. Not investment advice.
   arb:
     needs: scan
+    if: needs.scan.outputs.branch != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
-    permissions: { contents: write }
+    permissions:
+      contents: write
+      pull-requests: write
     concurrency:
       group: repo-push
       cancel-in-progress: false
     steps:
+      # the scan's bot branch (its commit is not on main until the PR merges); this job adds one commit on top
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with: { ref: main }
+        with: { ref: "${{ needs.scan.outputs.branch }}" }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
       - name: Refresh arb prices
         run: python scripts/refresh_arb.py
-      - name: Commit only site/data/arb.json
+      - name: Commit only site/data/arb.json (onto the scan's branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.scan.outputs.branch }}
+          TITLE: ${{ needs.scan.outputs.title }}
         run: |
           git add site/data/arb.json
           git diff --cached --quiet && { echo "no change"; exit 0; }
@@ -141,13 +163,9 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           D="$(python -c "import json; print(json.load(open('site/data/arb.json'))['as_of'])")"
           git commit -m "Arb prices $D"
-          for attempt in 1 2 3; do
-            if git pull --rebase && git push; then exit 0; fi
-            echo "push attempt $attempt failed, retrying"
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 5))
-          done
-          echo "::error::push failed after 3 attempts"; exit 1
+          # plain push (fast-forward onto the scan's branch); the script also makes sure the PR exists
+          BODY="Automated by the Daily scan workflow. Squash-merge: the title is read by the scan watchdog and its gate." \
+            bash scripts/ci_open_pr.sh
   # Kronos model range for stock pages (2026-11-02, brief: second-brain Projects/Market Scanner/picks/brief-kronos-trader.md;
   # spec: docs/kronos-range.md). A model range, not a prediction. Not investment advice. Free: CPU only, no API, no secrets.
   # kronos-forecast has no write token: it reads the chart file the scan just committed, downloads the pinned weights
@@ -157,13 +175,15 @@ jobs:
   # problem never touches the scan. Runtime cap: the model step stops starting tickers after 13 minutes.
   kronos-forecast:
     needs: scan
+    if: needs.scan.outputs.branch != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
     permissions: { contents: read }
     steps:
+      # the scan's bot branch: the chart file it wrote is not on main until the PR merges
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with: { ref: main, persist-credentials: false }
+        with: { ref: "${{ needs.scan.outputs.branch }}", persist-credentials: false }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with: { python-version: "3.11" }
       - name: Model input (last 64 daily candles of each page, ending at the scan's close)
@@ -222,17 +242,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   kronos-commit:
-    needs: kronos-forecast
+    # needs arb too (continue-on-error counts as done), so arb's commit is on the branch before this job checks it out
+    needs: [scan, arb, kronos-forecast]
+    if: needs.scan.outputs.branch != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
-    permissions: { contents: write }
+    permissions:
+      contents: write
+      pull-requests: write
     concurrency:
       group: repo-push
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with: { ref: main, persist-credentials: false }
+        with: { ref: "${{ needs.scan.outputs.branch }}", persist-credentials: false }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with: { python-version: "3.11" }
       - name: Copy the trusted scripts (before the artifact is read)
@@ -261,6 +285,8 @@ jobs:
       - name: Commit only the Kronos files
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.scan.outputs.branch }}
+          TITLE: ${{ needs.scan.outputs.title }}
         run: |
           set -uo pipefail
           bad="$(git status --porcelain --ignored --untracked-files=all | grep -v -e '^?? site/data/kronos/' -e '^ M site/data/kronos/' -e '^?? data/kronos_log.csv$' -e '^ M data/kronos_log.csv$' || true)"
@@ -274,10 +300,6 @@ jobs:
           git -c core.hooksPath=/dev/null commit -q -m "Kronos ranges $D"
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           trap 'git config --local --unset-all http.https://github.com/.extraheader || true' EXIT
-          for attempt in 1 2 3; do
-            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
-            echo "push attempt $attempt failed, retrying"
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 5))
-          done
-          echo "::error::push failed after 3 attempts"; exit 1
+          # plain push onto the scan's bot branch (never main); the script also makes sure the PR exists
+          BODY="Automated by the Daily scan workflow. Squash-merge: the title is read by the scan watchdog and its gate." \
+            bash scripts/ci_open_pr.sh
