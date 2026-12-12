@@ -254,7 +254,7 @@
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
     app.innerHTML =
-      '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
+      '<header class="lintro"><span class="label">Daily scan across the major indexes</span><p class="lintro-t"><b>' + f.universe.toLocaleString() + '</b> stocks, <b>' + nIdx + '</b> indexes.</p><p class="lintro-sub">Published the weekday after the close. Every Bullish and Bearish call is logged and graded against the S&amp;P 500 once its window closes.</p></header><div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h1>How far does a stock <em>really</em> move?</h1></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
       '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public. Find a stock below.</p>' +
@@ -499,7 +499,7 @@
       "<li>The track record is short and each lens has few calls, so hit rates swing widely. Calls ignore trading costs and taxes.</li>" +
       "<li>The global baskets are fixed lists, not full index membership.</li></ul>" +
       '<p class="disc" style="margin-top:20px"><strong>Not investment advice.</strong> Read the <a href="#/track">track record</a> before trusting any lens.</p></section>';
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true, force: true });
   }
   function loadMethod() {
     app.innerHTML = '<section class="hero"><span class="label">How it works</span><p class="lede">Loading...</p></section>';
@@ -531,7 +531,7 @@
       if (window.console) console.warn("view failed", pg, e);
       app.innerHTML = '<section class="hero"><h1>This view <em>hit a snag.</em></h1><p class="lede">Something in this page could not be drawn. Use the menu to open another view. Not investment advice.</p></section>';
     }
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true, force: true });
   }
 
   Promise.all([load("data/summary.json"), load("data/track.json")]).then(function (r) {
