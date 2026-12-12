@@ -538,12 +538,16 @@
     S.latest = r[0]; S.track = r[1];
     document.getElementById("asof").textContent = "(latest scan " + S.latest.asof + ")";
     if (S.latest.banner) { var b = document.getElementById("banner"); b.textContent = S.latest.banner; b.hidden = false; }
+    function lagLine() {
+      var m = STALE.lagNote(S.latest.asof, new Date().toISOString().slice(0, 10)), el = document.getElementById("wd");
+      if (m && el.hidden) { el.textContent = m; el.hidden = false; }
+    }
     fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
-      if (!w || !w.missed || !w.missed.length) return;
+      if (!w || !w.missed || !w.missed.length) return lagLine();
       var el = document.getElementById("wd");
       el.textContent = STALE.staleNote(S.latest.asof, w.missed, new Date().toISOString().slice(0, 10));
       el.hidden = false;
-    }).catch(function () {});
+    }).catch(lagLine);
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */
     fetch("data/health.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
       var l = h && h.latest;

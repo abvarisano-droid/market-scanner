@@ -28,12 +28,27 @@ def test_stale_note_cases():
     assert note("garbage", ["2026-11-25"], "2026-12-01") == "Scan missed on 2026-11-25."
 
 
+def lag(asof, today):
+    js = f"const S=require({json.dumps(str(SITE / 'stale.js'))});" \
+         f"console.log(JSON.stringify(S.lagNote({json.dumps(asof)},{json.dumps(today)})))"
+    return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_lag_note_only_after_a_long_gap():
+    assert lag("2026-12-08", "2026-12-09") == ""
+    assert lag("2026-12-04", "2026-12-08") == ""  # Friday scan seen on Tuesday: a long weekend
+    assert lag("2026-12-08", "2026-12-13") == "Latest scan is 2026-12-08, 5 days old. The scan normally runs every weekday, so newer data is delayed."
+    assert lag("2026-12-08", "2027-01-02").startswith("Latest scan is 2026-12-08, 25 days old.")
+    assert lag(None, "2026-12-13") == "" and lag("garbage", "2026-12-13") == ""
+
+
 def test_app_uses_stale_note():
     app = (SITE / "app.js").read_text()
     assert "may be a day behind" not in app
     assert "STALE.staleNote" in app
     idx = (SITE / "index.html").read_text()
-    assert idx.index("stale.js?v=1") < idx.index("app.js?v=")
+    assert idx.index("stale.js?v=2") < idx.index("app.js?v=")
 
 
 def test_arb_u_flag_links_to_legend():
