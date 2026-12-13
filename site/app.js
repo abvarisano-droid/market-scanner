@@ -544,6 +544,7 @@
       el.textContent = message;
       el.hidden = !message;
     }
+    showScanStatus(null); // A stalled watchdog must not hide a known delay.
     fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; }).then(showScanStatus);
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */

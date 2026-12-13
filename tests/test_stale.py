@@ -33,7 +33,7 @@ def test_lag_and_history_are_independent():
     for missed in (None, [], "bad", {}, [False, "2026-02-29", ["2026-12-01"]]):
         assert note("2026-12-08", missed, "2026-12-12") == ""
         assert note("2026-12-08", missed, "2026-12-13") == lag("2026-12-08", "2026-12-13")
-    gaps = ["2026-12-09", None, "2026-12-10"]
+    gaps = ["2026-12-09", None, "2026-12-10", "2099-01-01"]
     delayed = note("2026-12-08", gaps, "2026-12-13")
     assert delayed.count("Latest scan") == 1 and "delayed" in delayed
     recovered = note("2026-12-14", gaps, "2026-12-14")

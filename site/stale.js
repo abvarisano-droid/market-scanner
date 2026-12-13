@@ -9,8 +9,10 @@
     return t;
   }
   function staleNote(asof, missed, today) {
+    var cutoff = parse(today);
     var list = Array.isArray(missed) ? missed.filter(function (date) {
-      return typeof date === "string" && parse(date) !== null;
+      var day = typeof date === "string" ? parse(date) : null;
+      return day !== null && (cutoff === null || day <= cutoff);
     }) : [];
     var delay = lagNote(asof, today);
     if (!list.length) return delay;
