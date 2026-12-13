@@ -9,18 +9,20 @@
     return t;
   }
   function staleNote(asof, missed, today) {
-    var cutoff = parse(today);
-    var list = Array.isArray(missed) ? missed.filter(function (date) {
+    var cutoff = parse(today), latest = parse(asof);
+    var list = Array.isArray(missed) ? Array.from(new Set(missed)).filter(function (date) {
       var day = typeof date === "string" ? parse(date) : null;
-      return day !== null && (cutoff === null || day <= cutoff);
+      // A delayed watchdog may still flag the scan already on screen.
+      if (day === null || day === latest || (cutoff !== null && day > cutoff)) return false;
+      var weekday = new Date(day).getUTCDay();
+      return weekday !== 0 && weekday !== 6;
     }) : [];
     var delay = lagNote(asof, today);
     if (!list.length) return delay;
     var miss = (list.length === 1 ? "Scan missed on " : "Scans missed on ") + list.join(", ") + ".";
     if (delay) return delay + " " + miss;
-    var a = parse(asof), t = parse(today);
-    if (a === null || t === null) return miss;
-    var days = Math.round((t - a) / 86400000);
+    if (latest === null || cutoff === null) return miss;
+    var days = Math.round((cutoff - latest) / 86400000);
     if (days < 0) return miss;
     return "Latest scan is " + asof + ", " + days + (days === 1 ? " day old. " : " days old. ") + miss;
   }
