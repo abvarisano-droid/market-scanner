@@ -422,6 +422,22 @@
   }
 
   function track() {
+    if (!S.track) {
+      var hash = location.hash, request = load("data/track.json");
+      S.trackRequest = request;
+      app.textContent = "Loading track record...";
+      request.then(function (record) {
+        if (location.hash !== hash || request !== S.trackRequest) return;
+        if (!record || record.asof !== S.latest.asof) throw new Error("Track date mismatch");
+        S.track = record;
+        track();
+      }).catch(function () {
+        if (location.hash !== hash || request !== S.trackRequest) return;
+        S.track = null;
+        app.textContent = "Track record unavailable. Try again later.";
+      });
+      return;
+    }
     var T = S.track, C = 2 * Math.PI * 96, p = Math.min(1, T.trading_days / T.min_days), noise = T.trading_days < T.min_days;
     var FG = T.first_grades || {}, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     function day(d) { var x = String(d || "").split("-"); return x.length === 3 ? MON[+x[1] - 1] + " " + (+x[2]) : ""; }
@@ -534,19 +550,23 @@
     window.scrollTo(0, 0);
   }
 
-  Promise.all([load("data/summary.json"), load("data/track.json")]).then(function (r) {
-    S.latest = r[0]; S.track = r[1];
+  load("data/summary.json").then(function (summary) {
+    if (!summary || !STALE.validScanDate(summary.asof, new Date().toISOString().slice(0, 10))) throw new Error("Invalid scan date");
+    S.latest = summary;
+    if (window.V5) V5.scanDate = summary.asof;
     document.getElementById("asof").textContent = "(latest scan " + S.latest.asof + ")";
     if (S.latest.banner) { var b = document.getElementById("banner"); b.textContent = S.latest.banner; b.hidden = false; }
-    function showScanStatus(w) {
-      var message = STALE.staleNote(S.latest.asof, w && w.missed, new Date().toISOString().slice(0, 10));
+    var watchdog = null;
+    function showScanStatus() {
+      var message = STALE.staleNote(S.latest.asof, watchdog && watchdog.missed, new Date().toISOString().slice(0, 10));
       var el = document.getElementById("wd");
       el.textContent = message;
       el.hidden = !message;
     }
-    showScanStatus(null); // A stalled watchdog must not hide a known delay.
+    showScanStatus(); // A stalled watchdog must not hide a known delay.
     fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; }).then(showScanStatus);
+      .catch(function () { return null; }).then(function (w) { watchdog = w; showScanStatus(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) showScanStatus(); });
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */
     fetch("data/health.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
       var l = h && h.latest;

@@ -8,6 +8,10 @@
     if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
     return t;
   }
+  function validScanDate(asof, today) {
+    var day = typeof asof === "string" ? parse(asof) : null, cutoff = parse(today);
+    return day !== null && cutoff !== null && day <= cutoff;
+  }
   function staleNote(asof, missed, today) {
     var cutoff = parse(today), latest = parse(asof);
     var list = Array.isArray(missed) ? Array.from(new Set(missed)).filter(function (date) {
@@ -34,6 +38,6 @@
     if (days <= 4) return "";
     return "Latest scan is " + asof + ", " + days + " days old. The scan normally runs every weekday, so newer data is delayed.";
   }
-  var api = { staleNote: staleNote, lagNote: lagNote };
+  var api = { validScanDate: validScanDate, staleNote: staleNote, lagNote: lagNote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.STALE = api;
 })(this);
