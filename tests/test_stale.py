@@ -18,7 +18,7 @@ def note(asof, missed, today):
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 def test_stale_note_cases():
     assert note("2026-11-24", ["2026-11-25", "2026-11-27"], "2026-12-01") == \
-        "Latest scan is 2026-11-24, 7 days old. Scans missed on 2026-11-25, 2026-11-27."
+        "Latest scan is 2026-11-24, 7 days old. The scan normally runs every weekday, so newer data is delayed. Scans missed on 2026-11-25, 2026-11-27."
     assert note("2026-11-30", ["2026-12-01"], "2026-12-01") == \
         "Latest scan is 2026-11-30, 1 day old. Scan missed on 2026-12-01."
     assert note("2026-11-24", ["2026-11-25"], "2026-12-01").endswith("Scan missed on 2026-11-25.")
@@ -26,6 +26,20 @@ def test_stale_note_cases():
     assert note("2026-12-28", ["2026-12-29"], "2027-01-02").startswith("Latest scan is 2026-12-28, 5 days old.")
     assert note(None, ["2026-11-25", "2026-11-27"], "2026-12-01") == "Scans missed on 2026-11-25, 2026-11-27."
     assert note("garbage", ["2026-11-25"], "2026-12-01") == "Scan missed on 2026-11-25."
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_lag_and_history_are_independent():
+    for missed in (None, [], "bad", {}, [False, "2026-02-29", ["2026-12-01"]]):
+        assert note("2026-12-08", missed, "2026-12-12") == ""
+        assert note("2026-12-08", missed, "2026-12-13") == lag("2026-12-08", "2026-12-13")
+    gaps = ["2026-12-09", None, "2026-12-10"]
+    delayed = note("2026-12-08", gaps, "2026-12-13")
+    assert delayed.count("Latest scan") == 1 and "delayed" in delayed
+    recovered = note("2026-12-14", gaps, "2026-12-14")
+    assert "delayed" not in recovered
+    for message in (delayed, recovered):
+        assert message.endswith("Scans missed on 2026-12-09, 2026-12-10.")
 
 
 def lag(asof, today):
@@ -48,7 +62,7 @@ def test_app_uses_stale_note():
     assert "may be a day behind" not in app
     assert "STALE.staleNote" in app
     idx = (SITE / "index.html").read_text()
-    assert idx.index("stale.js?v=2") < idx.index("app.js?v=")
+    assert idx.index("stale.js?v=3") < idx.index("app.js?v=")
 
 
 def test_arb_u_flag_links_to_legend():
