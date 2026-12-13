@@ -9,14 +9,31 @@
     return t;
   }
   function staleNote(asof, missed, today) {
-    var list = missed || [];
+    var cutoff = parse(today), latest = parse(asof);
+    var list = Array.isArray(missed) ? Array.from(new Set(missed)).filter(function (date) {
+      var day = typeof date === "string" ? parse(date) : null;
+      // A delayed watchdog may still flag the scan already on screen.
+      if (day === null || day === latest || (cutoff !== null && day > cutoff)) return false;
+      var weekday = new Date(day).getUTCDay();
+      return weekday !== 0 && weekday !== 6;
+    }) : [];
+    var delay = lagNote(asof, today);
+    if (!list.length) return delay;
     var miss = (list.length === 1 ? "Scan missed on " : "Scans missed on ") + list.join(", ") + ".";
-    var a = parse(asof), t = parse(today);
-    if (a === null || t === null) return miss;
-    var days = Math.round((t - a) / 86400000);
+    if (delay) return delay + " " + miss;
+    if (latest === null || cutoff === null) return miss;
+    var days = Math.round((cutoff - latest) / 86400000);
     if (days < 0) return miss;
     return "Latest scan is " + asof + ", " + days + (days === 1 ? " day old. " : " days old. ") + miss;
   }
-  var api = { staleNote: staleNote };
+  /* Needs no watchdog file: says so when the newest scan is more than 4 calendar days old (a long weekend is 4). */
+  function lagNote(asof, today) {
+    var a = parse(asof), t = parse(today);
+    if (a === null || t === null) return "";
+    var days = Math.round((t - a) / 86400000);
+    if (days <= 4) return "";
+    return "Latest scan is " + asof + ", " + days + " days old. The scan normally runs every weekday, so newer data is delayed.";
+  }
+  var api = { staleNote: staleNote, lagNote: lagNote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.STALE = api;
 })(this);

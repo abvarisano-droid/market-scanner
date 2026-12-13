@@ -9,10 +9,12 @@ from scanner.paper import config, journal, pins, run
 ROOT = Path(__file__).resolve().parent.parent
 NOW = "2026-12-08T22:00:00-05:00"
 SESSION = "2026-12-09"
+# A frozen scan. data/latest_scan.json is rewritten by every daily scan, so tests must never read it.
+SCAN = str(ROOT / "tests/fixtures/paper_scan_2026-12-08.json")
 
 
 def args(out, *extra):
-    return ["--dry-run", "--out", str(out), "--now", NOW, "--session", SESSION, *extra]
+    return ["--dry-run", "--out", str(out), "--now", NOW, "--session", SESSION, "--scan", SCAN, *extra]
 
 
 @pytest.fixture(autouse=True)
@@ -59,7 +61,7 @@ def test_dry_run_rerun_does_not_duplicate_rows(tmp_path):
 
 def test_dry_run_after_the_open_writes_only_skips(tmp_path):
     out = tmp_path / "dry"
-    run.main(["--dry-run", "--out", str(out), "--now", "2026-12-09T09:31:00-05:00", "--session", SESSION])
+    run.main(["--dry-run", "--out", str(out), "--now", "2026-12-09T09:31:00-05:00", "--session", SESSION, "--scan", SCAN])
     rows = journal.read(out / "journal.csv")
     assert [r["event"] for r in rows] == ["GENESIS", "SKIP", "SKIP", "SKIP"]
     assert all(json.loads(r["payload"])["reason"] == "after_open" for r in rows[1:])
@@ -133,10 +135,11 @@ FUTURE = "2099-01-05"  # a session far ahead so the real clock is always before 
 
 @pytest.fixture
 def real_root(tmp_path, monkeypatch):
-    for rel in (config.PROMPT_PATH, config.RULES_PATH, config.BOUNDS_PATH, config.USAGE_PATH, "data/latest_scan.json"):
+    for rel in (config.PROMPT_PATH, config.RULES_PATH, config.BOUNDS_PATH, config.USAGE_PATH):
         dest = tmp_path / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, dest)
+    shutil.copyfile(SCAN, tmp_path / "data/latest_scan.json")
     monkeypatch.setattr(config, "ROOT", tmp_path)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     return tmp_path
@@ -300,7 +303,7 @@ def test_dry_run_rejects_a_bars_file_that_is_not_an_object(tmp_path, real_root, 
 
 def test_default_entry_session_is_the_next_nyse_session(tmp_path):
     out = tmp_path / "dry"
-    run.main(["--dry-run", "--out", str(out), "--now", NOW])
+    run.main(["--dry-run", "--out", str(out), "--now", NOW, "--scan", SCAN])
     rows = journal.read(out / "journal.csv")
     assert {r["session"] for r in rows if r["event"] in ("DECISION", "SKIP")} == {"2026-12-09"}
 

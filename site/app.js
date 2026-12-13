@@ -538,12 +538,15 @@
     S.latest = r[0]; S.track = r[1];
     document.getElementById("asof").textContent = "(latest scan " + S.latest.asof + ")";
     if (S.latest.banner) { var b = document.getElementById("banner"); b.textContent = S.latest.banner; b.hidden = false; }
-    fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
-      if (!w || !w.missed || !w.missed.length) return;
+    function showScanStatus(w) {
+      var message = STALE.staleNote(S.latest.asof, w && w.missed, new Date().toISOString().slice(0, 10));
       var el = document.getElementById("wd");
-      el.textContent = STALE.staleNote(S.latest.asof, w.missed, new Date().toISOString().slice(0, 10));
-      el.hidden = false;
-    }).catch(function () {});
+      el.textContent = message;
+      el.hidden = !message;
+    }
+    showScanStatus(null); // A stalled watchdog must not hide a known delay.
+    fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; }).then(showScanStatus);
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */
     fetch("data/health.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
       var l = h && h.latest;
