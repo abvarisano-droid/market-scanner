@@ -9,8 +9,15 @@
     return t;
   }
   function staleNote(asof, missed, today) {
-    var list = missed || [];
+    var cutoff = parse(today);
+    var list = Array.isArray(missed) ? missed.filter(function (date) {
+      var day = typeof date === "string" ? parse(date) : null;
+      return day !== null && (cutoff === null || day <= cutoff);
+    }) : [];
+    var delay = lagNote(asof, today);
+    if (!list.length) return delay;
     var miss = (list.length === 1 ? "Scan missed on " : "Scans missed on ") + list.join(", ") + ".";
+    if (delay) return delay + " " + miss;
     var a = parse(asof), t = parse(today);
     if (a === null || t === null) return miss;
     var days = Math.round((t - a) / 86400000);
