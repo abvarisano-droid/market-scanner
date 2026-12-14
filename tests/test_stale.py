@@ -72,7 +72,7 @@ def test_app_uses_stale_note():
     assert "may be a day behind" not in app
     assert "STALE.staleNote" in app
     idx = (SITE / "index.html").read_text()
-    assert idx.index("stale.js?v=4") < idx.index("app.js?v=")
+    assert idx.index("stale.js?v=5") < idx.index("app.js?v=")
 
 
 def test_arb_u_flag_links_to_legend():
@@ -95,3 +95,16 @@ def test_arb_u_click_scrolls_to_legend_without_hash():
     assert "scrollIntoView" in js
     assert "focus(" in js
     assert 'arb.js?v=3' in (SITE / "arb.html").read_text()
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_dashboard_and_detail_recovery():
+    from datetime import date, datetime, timezone
+    from scanner.watchdog import build_report
+
+    dates = [date(2026, 12, 8)]
+    late = build_report(dates, datetime(2026, 12, 13, 12, tzinfo=timezone.utc))
+    dates.append(date(2026, 12, 14))
+    recovered = build_report(dates, datetime(2026, 12, 14, 23, tzinfo=timezone.utc))
+    harness = Path(__file__).with_name("scan_recovery.cjs")
+    subprocess.run(["node", str(harness), json.dumps([late, recovered])], check=True)
