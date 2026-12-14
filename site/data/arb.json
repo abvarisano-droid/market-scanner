@@ -1,6 +1,6 @@
 {
- "as_of": "2026-12-08",
- "generated_at": "2026-12-09T19:04:55Z",
+ "as_of": "2026-12-11",
+ "generated_at": "2026-12-14T06:45:55Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -126,152 +126,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526395678/d171374ddefm14a.htm",
    "calc": {
-    "target_price": 165.89,
+    "target_price": 165.87,
     "acquirer_price": null,
     "offer_value": 167.0,
-    "spread_usd": 1.11,
-    "spread": 0.006691,
-    "days_to_close": 203,
-    "annualized": 0.012031,
-    "implied_chance": 0.9731,
+    "spread_usd": 1.13,
+    "spread": 0.006813,
+    "days_to_close": 198,
+    "annualized": 0.012559,
+    "implied_chance": 0.9726,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-08"
-   }
-  },
-  {
-   "id": "DV",
-   "status": "pending",
-   "acquirer": {
-    "value": "Nielsen Holdings (through Neptune BidCo US Inc.)",
-    "source_url": "https://www.provequity.com/news/nielsen-acquire-doubleverify",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "Neptune BidCo US Inc. is the buyer entity named in the proxy (not read in raw text)."
-   },
-   "acquirer_ticker": {
-    "value": null,
-    "source_url": "https://www.provequity.com/news/nielsen-acquire-doubleverify",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Private buyer; no listed ticker."
-   },
-   "target": {
-    "value": "DoubleVerify Holdings, Inc.",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "target_ticker": {
-    "value": "DV",
-    "source_url": "https://www.provequity.com/news/nielsen-acquire-doubleverify",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "cash_per_share": {
-    "value": 13.6,
-    "source_url": "https://www.provequity.com/news/nielsen-acquire-doubleverify",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "exchange_ratio": {
-    "value": null,
-    "source_url": "https://www.provequity.com/news/nielsen-acquire-doubleverify",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "All cash."
-   },
-   "cvr": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "No CVR in the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "agreement_date": {
-    "value": "2026-08-06",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announce_date": {
-    "value": "2026-08-06",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926092121/tm2621904d1_8k.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "The 8-K says the press release is dated August 6, 2026; the Providence Equity copy is dated August 7. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announced_after_close": {
-    "value": true,
-    "source_url": "https://finance.yahoo.com/quote/DV/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Inferred from prices: the August 6 close (11.71) was unaffected and the August 7 close (13.21) jumped to the offer."
-   },
-   "expected_close": {
-    "value": "by the first quarter of 2027",
-    "source_url": "https://www.provequity.com/news/nielsen-acquire-doubleverify",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "by_date": "2027-03-31"
-   },
-   "unaffected_price": {
-    "value": 11.71,
-    "source_url": "https://finance.yahoo.com/quote/DV/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Close on the announcement day, because the deal was announced after that close (2026-08-06), from Yahoo Finance (yfinance, unadjusted). The number itself is not stated in the sources read.",
-    "date": "2026-08-06"
-   },
-   "steps": [
-    {
-     "name": "Stockholder vote",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926120260/tm2627835d3_8k.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Approved October 29, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "HSR",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Proxy: the waiting period expired. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Foreign approvals (Australia, Cyprus, Germany, Morocco)",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Financing",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Not a closing condition per the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    }
-   ],
-   "proxy_url": "https://www.sec.gov/Archives/edgar/data/1819928/000110465926111962/tm2621904-12_defm14a.htm",
-   "calc": {
-    "target_price": 13.62,
-    "acquirer_price": null,
-    "offer_value": 13.6,
-    "spread_usd": -0.02,
-    "spread": -0.001468,
-    "days_to_close": 112,
-    "annualized": -0.004785,
-    "implied_chance": 1.0,
-    "open_steps": 1,
-    "kind": "cash",
-    "price_date": "2026-11-27"
+    "price_date": "2026-12-11"
    }
   },
   {
@@ -402,17 +267,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1681622/000110465926109351/tm2622593-5_defm14a.htm",
    "calc": {
-    "target_price": 18.38,
+    "target_price": 18.18,
     "acquirer_price": null,
     "offer_value": 18.9,
-    "spread_usd": 0.52,
-    "spread": 0.028292,
-    "days_to_close": 112,
-    "annualized": 0.092201,
-    "implied_chance": 0.9199,
+    "spread_usd": 0.72,
+    "spread": 0.039604,
+    "days_to_close": 107,
+    "annualized": 0.135098,
+    "implied_chance": 0.8891,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-12-08"
+    "price_date": "2026-12-11"
    }
   },
   {
@@ -537,17 +402,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1172052/000110465926107503/tm2623530-2_defm14a.htm",
    "calc": {
-    "target_price": 104.04,
+    "target_price": 103.93,
     "acquirer_price": null,
     "offer_value": 105.0,
-    "spread_usd": 0.96,
-    "spread": 0.009227,
-    "days_to_close": 112,
-    "annualized": 0.030071,
-    "implied_chance": 0.9701,
+    "spread_usd": 1.07,
+    "spread": 0.010295,
+    "days_to_close": 107,
+    "annualized": 0.03512,
+    "implied_chance": 0.9666,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-08"
+    "price_date": "2026-12-11"
    }
   },
   {
@@ -677,8 +542,8 @@
     "offer_value": 53.0,
     "spread_usd": 0.02,
     "spread": 0.000378,
-    "days_to_close": 22,
-    "annualized": 0.006263,
+    "days_to_close": 17,
+    "annualized": 0.008105,
     "implied_chance": 0.9988,
     "open_steps": 3,
     "kind": "cash",
@@ -803,17 +668,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
    "calc": {
-    "target_price": 102.19,
+    "target_price": 102.1,
     "acquirer_price": null,
     "offer_value": 102.5,
-    "spread_usd": 0.31,
-    "spread": 0.003034,
-    "days_to_close": 203,
-    "annualized": 0.005454,
-    "implied_chance": 0.9614,
+    "spread_usd": 0.4,
+    "spread": 0.003918,
+    "days_to_close": 198,
+    "annualized": 0.007222,
+    "implied_chance": 0.9502,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-08"
+    "price_date": "2026-12-11"
    }
   },
   {
@@ -944,17 +809,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/798359/000114036126038922/ny20083034x1_defm14a.htm",
    "calc": {
-    "target_price": 56.86,
-    "acquirer_price": 14.93,
-    "offer_value": 56.734,
-    "spread_usd": -0.126,
-    "spread": -0.002216,
-    "days_to_close": 22,
-    "annualized": -0.036765,
-    "implied_chance": 1.0,
+    "target_price": 55.41,
+    "acquirer_price": 14.62,
+    "offer_value": 55.556,
+    "spread_usd": 0.146,
+    "spread": 0.002635,
+    "days_to_close": 17,
+    "annualized": 0.056573,
+    "implied_chance": 0.9487,
     "open_steps": 3,
     "kind": "stock",
-    "price_date": "2026-12-08"
+    "price_date": "2026-12-11"
    }
   },
   {
@@ -1086,17 +951,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
    "calc": {
-    "target_price": 20.3,
+    "target_price": 20.28,
     "acquirer_price": null,
     "offer_value": 20.35,
-    "spread_usd": 0.05,
-    "spread": 0.002463,
-    "days_to_close": 112,
-    "annualized": 0.008027,
-    "implied_chance": 0.902,
+    "spread_usd": 0.07,
+    "spread": 0.003452,
+    "days_to_close": 107,
+    "annualized": 0.011774,
+    "implied_chance": 0.8627,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-08"
+    "price_date": "2026-12-11"
    }
   },
   {
@@ -1232,8 +1097,8 @@
     "offer_value": 34.0,
     "spread_usd": -0.05,
     "spread": -0.001468,
-    "days_to_close": 22,
-    "annualized": -0.024362,
+    "days_to_close": 17,
+    "annualized": -0.031528,
     "implied_chance": 1.0,
     "open_steps": 2,
     "kind": "cash",
@@ -1242,6 +1107,10 @@
   }
  ],
  "skipped": [
+  {
+   "id": "DV",
+   "reason": "no recent price for target DV (deal closed or delisted?)"
+  },
   {
    "id": "ITGR",
    "reason": "no recent price for target ITGR (deal closed or delisted?)"
