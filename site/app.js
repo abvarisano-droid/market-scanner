@@ -254,12 +254,14 @@
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
     app.innerHTML =
+      '<div class="desk"><div class="desk-title"><span class="label">Scan date &middot; ' + esc(L.asof) + '</span>' +
+      '<h1>Market replay</h1></div><div class="desk-find">' +
+      '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
+      '<p class="note lnote" id="lmsg" role="status"></p></div><a class="desk-scan" href="#/scan">View scan <span aria-hidden="true">&rarr;</span></a></div>' +
       '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
-      '<h1>How far does a stock <em>really</em> move?</h1></div>' +
+      '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
-      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public. Find a stock below.</p>' +
-      '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Search a ticker, like GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
-      '<p class="note lnote" id="lmsg" role="status"></p></div></section>' + dropNote() + kpis(f, nIdx, L.asof) +
+      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + dropNote() + kpis(f, nIdx, L.asof) +
       '<section class="lcards" aria-label="Where to go next">' +
       '<a class="lcard" href="#/scan"><span class="label">Today\u2019s scan</span><b>' + f.universe.toLocaleString() + " in, " + f.picks + ' setups out</b><span class="lsub">The full funnel, sectors and the ranked bullish and bearish lists, as of ' + esc(L.asof) + '.</span><span class="lgo">Open the scan &rarr;</span></a>' +
       '<a class="lcard" id="lcs" href="#/lookup"><span class="label">Stock pages</span><b>Three years of price</b><span class="lsub">Candles, indicator layers, the volatility cone and the full five-round replay.</span><span class="lgo">Open a stock &rarr;</span></a>' +

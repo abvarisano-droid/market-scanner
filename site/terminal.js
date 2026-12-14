@@ -16,14 +16,14 @@
   }
   function gauge(id, label) {
     return '<div class="tmg"><svg viewBox="0 0 120 66" aria-hidden="true"><path class="tmgt" d="M10 60a50 50 0 0 1 100 0"/><path class="tmgv" id="' + id + 'a" pathLength="100" d="M10 60a50 50 0 0 1 100 0"/></svg>' +
-      '<b class="tmnum" id="' + id + '">0%</b><span class="tml">' + label + "</span></div>";
+      '<b class="tmnum" id="' + id + '">n/a</b><span class="tml">' + label + "</span></div>";
   }
   function shell() {
     return '<div class="tm" id="tm"><div class="tmhead"><span class="tml"><i class="tmdot"></i>Range terminal <span id="tmt">&middot;</span></span>' +
       '<button type="button" class="tmpause" id="tmp" aria-pressed="false">Pause motion</button></div>' +
       '<div class="tmchart"><canvas id="tmc" role="img" aria-label="Recent price candles, then a fan of 20 trading day paths drawn from the stock\'s own past daily moves." aria-describedby="tmdesc"></canvas><span class="sr" id="tmdesc"></span>' +
       '<span class="tmtag tmnow">Now</span><span class="tmtag tmill">Illustrative motion, not market data</span></div>' +
-      '<div class="tmgrid"><div class="tmcol tmmet"><span class="tml">Last close</span><b class="tmbig tmnum" id="tmlast">0.00</b>' +
+      '<div class="tmgrid"><div class="tmcol tmmet"><span class="tml">Last close</span><b class="tmbig tmnum" id="tmlast">n/a</b>' +
       '<span class="tmrng">Range, 20d (bootstrap)</span><div class="tmq"><span><span class="tml">10th</span><b class="tmnum" id="tm10">n/a</b></span><span><span class="tml">Median</span><b class="tmnum" id="tm50">n/a</b></span><span><span class="tml">90th</span><b class="tmnum" id="tm90">n/a</b></span></div>' +
       '<div class="tmeq" id="tmeq" aria-label="Index moves on the latest scan day" role="img"></div><div class="tmrow"><span class="tml">Regime</span><span class="tmbadge" id="tmreg">n/a</span></div></div>' +
       '<div class="tmcol tmgau"><div class="tmgs">' + gauge("tmg1", "Paths ending up") + gauge("tmg2", "Replay hits") + gauge("tmg3", "Passed checks") + "</div>" +
@@ -73,18 +73,15 @@
       var body = lines.map(function (l) { return "<p>" + l + "</p>"; }).join("");
       var lg = document.getElementById("tmlog"); lg.innerHTML = body + '<div aria-hidden="true">' + body + "</div>";
       lg.style.setProperty("--dur", Math.max(20, lines.length * 2.2) + "s");
-      /* count up once to the real values, then hold */
-      var targets = [["tmlast", ch.last || dc[k], money], ["tmg1", sim.upPct / 100, null, "tmg1a"], ["tmg2", hitPct, null, "tmg2a", sm.hits + "/" + nR], ["tmg3", passPct, null, "tmg3a"]];
-      var t0 = performance.now();
-      function setNums(p) {
-        if (me.dead || !document.getElementById("tmlast")) return;
-        targets.forEach(function (x) {
-          var v = x[1] * p, el = document.getElementById(x[0]);
-          if (x[2]) el.textContent = x[2](v);
-          else { el.textContent = (p >= 1 && x[4]) ? x[4] : Math.round(v * 100) + "%"; document.getElementById(x[3]).style.strokeDashoffset = (100 - v * 100).toFixed(1); }
-        });
+      /* Keep the chart animated, but only display actual snapshot values. */
+      document.getElementById("tmlast").textContent = money(ch.last || dc[k]);
+      function setGauge(id, ratio, label) {
+        document.getElementById(id).textContent = label || Math.round(ratio * 100) + "%";
+        document.getElementById(id + "a").style.strokeDashoffset = (100 - ratio * 100).toFixed(1);
       }
-      if (reduce) setNums(1); else (function tick(now) { var p = Math.min(1, (now - t0) / 1400); p = 1 - Math.pow(1 - p, 3); setNums(p); if (p < 1 && !me.dead) requestAnimationFrame(tick); })(t0);
+      setGauge("tmg1", sim.upPct / 100);
+      setGauge("tmg2", hitPct, sm.hits + "/" + nR);
+      setGauge("tmg3", passPct);
       chart(me, ch, sim);
     }).catch(function (e) { if (window.console) console.warn("terminal", e); });
     var pb = document.getElementById("tmp");
