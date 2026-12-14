@@ -2,11 +2,18 @@
   "use strict";
   var NAMES = { mispricing: "Mispricing", short_term: "Short-term", swing: "Swing" };
   var ORDER = ["mispricing", "short_term", "swing"];
-  var data = null, pending = null;
+  var pending = null;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function get() {
-    if (data) return Promise.resolve(data);
-    if (!pending) pending = fetch("data/v5.json").then(function (r) { if (!r.ok) throw new Error("v5"); return r.json(); }).then(function (d) { data = d; return d; });
+    if (!pending) pending = fetch("data/v5.json").then(function (r) {
+      if (!r.ok) throw new Error("v5");
+      return r.json();
+    }).then(function (d) {
+      if (!d || d.asof !== window.V5.scanDate || !d.stocks || typeof d.stocks !== "object" || Array.isArray(d.stocks)) {
+        throw new Error("Invalid or mismatched stock export");
+      }
+      return d;
+    }).catch(function (error) { pending = null; throw error; });
     return pending;
   }
   function chip(l) { return '<span class="chip ' + (l === "Bearish" ? "bear" : l === "Bullish" ? "" : "neutral") + '">' + esc(l) + "</span>"; }
@@ -72,12 +79,24 @@
   var DEF = ["ma50", "ma200", "fan"], STATS = ["Last close", "1 year", "52-week range", "Yearly volatility", "Next event"];
   var COL = { up: "#34e0d6", dn: "#ff7a45", m50: "#c9d6df", m200: "#9c8fd0", bb: "#6fa8c8", up1: "#34e0d6", flat: "#d9f9f7", dn1: "#ff7a45" };
   function getChart(t) {
-    if (!CH[t]) CH[t] = fetch("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (r) { if (!r.ok) throw new Error("chart"); return r.json(); });
+    if (!CH[t]) CH[t] = fetch("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (r) {
+      if (!r.ok) throw new Error("chart");
+      return r.json();
+    }).then(function (p) {
+      if (!p || p.t !== t || !Array.isArray(p.c) || !p.c.length) throw new Error("Invalid chart");
+      return p;
+    }).catch(function (error) { delete CH[t]; throw error; });
     return CH[t];
   }
   function getInd() {
     if (IND) return Promise.resolve(IND);
-    if (!indP) indP = new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = "indicators.js?v=7"; sc.onload = function () { IND = window.IND; ok(IND); }; sc.onerror = no; document.head.appendChild(sc); });
+    if (!indP) indP = new Promise(function (ok, no) {
+      var sc = document.createElement("script");
+      sc.src = "indicators.js?v=7";
+      sc.onload = function () { IND = window.IND; if (IND) ok(IND); else no(new Error("Missing indicators")); };
+      sc.onerror = no;
+      document.head.appendChild(sc);
+    }).catch(function (error) { indP = null; throw error; });
     return indP;
   }
   function state() {
@@ -366,6 +385,7 @@
       drawChart(box, p);
     }).catch(function () {
       if (!box.isConnected) return;
+      if (box._p) { delete CH[t]; box._p = null; }
       box.querySelector(".cs b").textContent = "Chart unavailable";
       box.querySelector(".cplot").innerHTML = '<p class="note" style="padding:16px">The price file could not be loaded. Try again later.</p>';
     });
@@ -671,13 +691,14 @@
       '<ul class="why" style="margin-left:0">' + c.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
   }
   function stock(root, sym) {
+    var hash = location.hash;
     sym = String(sym || "").split("?")[0];
     root.innerHTML = '<section class="hero"><span class="label">Stock</span><p class="lede">Loading...</p></section>';
     root.classList.add("boot"); /* keep the footer below the fold until the page is drawn (no layout shift) */
     get().then(function (d) {
+      if (location.hash !== hash) return;
       root.classList.remove("boot");
       var t = (sym || "").toUpperCase(), s = d.stocks[t] || d.stocks[sym];
-      if (location.hash.indexOf("#/stock") !== 0) return;
       if (!s) {
         root.innerHTML = '<section class="hero"><span class="label">Stock</span><h1>No call on <em>' + esc(sym) + '.</em></h1><p class="lede">Stock pages exist only for names the scanner has made a Bullish or Bearish call on. You can still <a href="#/lookup/' + encodeURIComponent(sym) + '">look it up</a>. Not investment advice.</p></section>';
         return;
@@ -704,7 +725,12 @@
         "<section><h2>Graded calls</h2>" + gr + '<p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></section>';
       var cb = root.querySelector(".chartbox"); if (cb) chart(cb);
       try { if (window.KRONOS) KRONOS.mount(root.querySelector(".kxsec"), t); } catch (e) { if (window.console) console.warn("kronos card failed", e); }
-    }).catch(function () { root.classList.remove("boot"); root.innerHTML = '<section class="hero"><h1>Stock data <em>unavailable.</em></h1><p class="lede">Not investment advice.</p></section>'; });
+    }).catch(function () {
+      if (location.hash !== hash) return;
+      pending = null; // A malformed stock row must not poison subsequent visits.
+      root.classList.remove("boot");
+      root.innerHTML = '<section class="hero"><h1>Stock data <em>unavailable.</em></h1><p class="lede">Not investment advice.</p></section>';
+    });
   }
 
   /* tooltips close on Escape and on a tap outside. Escape keeps focus on the info button (the tip hides, nothing moves);
