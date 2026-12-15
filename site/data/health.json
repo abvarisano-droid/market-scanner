@@ -1,26 +1,26 @@
 {
  "latest": {
-  "date": "2026-12-11",
+  "date": "2026-12-14",
   "universe": 2577,
-  "with_data": 2547,
-  "passed_checks": 2386,
-  "scored": 2356,
+  "with_data": 2549,
+  "passed_checks": 2392,
+  "scored": 2364,
   "picks": 18,
-  "price_share": 0.988,
+  "price_share": 0.989,
   "fundamentals_share": 1.0,
-  "scored_share": 0.987,
+  "scored_share": 0.988,
   "fetch_failed": 0,
   "fetch_recovered": 0,
-  "dropped_no_data": 30,
+  "dropped_no_data": 28,
   "dropped_short_history": 61,
   "dropped_stale": 0,
   "dropped_bad_values": 0,
-  "dropped_illiquid": 100,
+  "dropped_illiquid": 96,
   "dropped_baskets": 0,
-  "generated_at": "2026-12-14T06:43:11Z",
-  "lag_hours": 57.7,
+  "generated_at": "2026-12-15T11:00:48Z",
+  "lag_hours": 14.0,
   "status": "warn",
-  "warnings": "Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale; ran 58 hours after the close"
+  "warnings": "Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale"
  },
  "history": [
   {
@@ -212,6 +212,16 @@
    "fetch_failed": 0,
    "lag_hours": 57.7,
    "warnings": "Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale; ran 58 hours after the close"
+  },
+  {
+   "date": "2026-12-14",
+   "status": "warn",
+   "price_share": 0.989,
+   "fundamentals_share": 1.0,
+   "scored_share": 0.988,
+   "fetch_failed": 0,
+   "lag_hours": 14.0,
+   "warnings": "Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale"
   }
  ],
  "thresholds": {
