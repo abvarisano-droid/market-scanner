@@ -1,6 +1,6 @@
 {
- "as_of": "2026-12-11",
- "generated_at": "2026-12-14T06:45:55Z",
+ "as_of": "2026-12-14",
+ "generated_at": "2026-12-15T11:03:31Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -126,17 +126,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526395678/d171374ddefm14a.htm",
    "calc": {
-    "target_price": 165.87,
+    "target_price": 165.89,
     "acquirer_price": null,
     "offer_value": 167.0,
-    "spread_usd": 1.13,
-    "spread": 0.006813,
-    "days_to_close": 198,
-    "annualized": 0.012559,
-    "implied_chance": 0.9726,
+    "spread_usd": 1.11,
+    "spread": 0.006691,
+    "days_to_close": 197,
+    "annualized": 0.012397,
+    "implied_chance": 0.9731,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-11"
+    "price_date": "2026-12-14"
    }
   },
   {
@@ -267,17 +267,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1681622/000110465926109351/tm2622593-5_defm14a.htm",
    "calc": {
-    "target_price": 18.18,
+    "target_price": 18.25,
     "acquirer_price": null,
     "offer_value": 18.9,
-    "spread_usd": 0.72,
-    "spread": 0.039604,
-    "days_to_close": 107,
-    "annualized": 0.135098,
-    "implied_chance": 0.8891,
+    "spread_usd": 0.65,
+    "spread": 0.035616,
+    "days_to_close": 106,
+    "annualized": 0.122642,
+    "implied_chance": 0.8998,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-12-11"
+    "price_date": "2026-12-14"
    }
   },
   {
@@ -402,17 +402,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1172052/000110465926107503/tm2623530-2_defm14a.htm",
    "calc": {
-    "target_price": 103.93,
+    "target_price": 103.94,
     "acquirer_price": null,
     "offer_value": 105.0,
-    "spread_usd": 1.07,
-    "spread": 0.010295,
-    "days_to_close": 107,
-    "annualized": 0.03512,
-    "implied_chance": 0.9666,
+    "spread_usd": 1.06,
+    "spread": 0.010198,
+    "days_to_close": 106,
+    "annualized": 0.035116,
+    "implied_chance": 0.9669,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-11"
+    "price_date": "2026-12-14"
    }
   },
   {
@@ -542,8 +542,8 @@
     "offer_value": 53.0,
     "spread_usd": 0.02,
     "spread": 0.000378,
-    "days_to_close": 17,
-    "annualized": 0.008105,
+    "days_to_close": 16,
+    "annualized": 0.008612,
     "implied_chance": 0.9988,
     "open_steps": 3,
     "kind": "cash",
@@ -668,17 +668,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
    "calc": {
-    "target_price": 102.1,
+    "target_price": 102.0,
     "acquirer_price": null,
     "offer_value": 102.5,
-    "spread_usd": 0.4,
-    "spread": 0.003918,
-    "days_to_close": 198,
-    "annualized": 0.007222,
-    "implied_chance": 0.9502,
+    "spread_usd": 0.5,
+    "spread": 0.004902,
+    "days_to_close": 197,
+    "annualized": 0.009082,
+    "implied_chance": 0.9377,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-11"
+    "price_date": "2026-12-14"
    }
   },
   {
@@ -809,17 +809,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/798359/000114036126038922/ny20083034x1_defm14a.htm",
    "calc": {
-    "target_price": 55.41,
-    "acquirer_price": 14.62,
-    "offer_value": 55.556,
-    "spread_usd": 0.146,
-    "spread": 0.002635,
-    "days_to_close": 17,
-    "annualized": 0.056573,
-    "implied_chance": 0.9487,
+    "target_price": 57.52,
+    "acquirer_price": 15.17,
+    "offer_value": 57.646,
+    "spread_usd": 0.126,
+    "spread": 0.002191,
+    "days_to_close": 16,
+    "annualized": 0.049972,
+    "implied_chance": 0.9745,
     "open_steps": 3,
     "kind": "stock",
-    "price_date": "2026-12-11"
+    "price_date": "2026-12-14"
    }
   },
   {
@@ -951,158 +951,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1436126/000114036126040834/ny20083637x2_defm14a.htm",
    "calc": {
-    "target_price": 20.28,
+    "target_price": 20.25,
     "acquirer_price": null,
     "offer_value": 20.35,
-    "spread_usd": 0.07,
-    "spread": 0.003452,
-    "days_to_close": 107,
-    "annualized": 0.011774,
-    "implied_chance": 0.8627,
+    "spread_usd": 0.1,
+    "spread": 0.004938,
+    "days_to_close": 106,
+    "annualized": 0.017004,
+    "implied_chance": 0.8039,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-11"
-   }
-  },
-  {
-   "id": "BOW",
-   "status": "pending",
-   "acquirer": {
-    "value": "American Family Mutual Insurance Company, S.I.",
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "acquirer_ticker": {
-    "value": null,
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Mutual insurer, no listed ticker."
-   },
-   "target": {
-    "value": "Bowhead Specialty Holdings Inc.",
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "target_ticker": {
-    "value": "BOW",
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "cash_per_share": {
-    "value": 34.0,
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "exchange_ratio": {
-    "value": null,
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "All cash."
-   },
-   "cvr": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "No CVR in the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "agreement_date": {
-    "value": "2026-08-02",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announce_date": {
-    "value": "2026-08-03",
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "Released 07:01 a.m. Central, August 3, 2026."
-   },
-   "announced_after_close": {
-    "value": false,
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Release time not stated on the release page; treated as before the August 3 open because the Aug 3 close moved to the offer."
-   },
-   "expected_close": {
-    "value": "prior to the end of 2026",
-    "source_url": "https://newsroom.amfam.com/american-family-to-acquire-bowhead-specialty/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "by_date": "2026-12-31"
-   },
-   "unaffected_price": {
-    "value": 30.59,
-    "source_url": "https://finance.yahoo.com/quote/BOW/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Close on the last trading day before the announcement (2026-07-31), from Yahoo Finance (yfinance, unadjusted). The number itself is not stated in the sources read. Matches the proxy's $30.59 unaffected close on July 31, 2026 (read through the summarizing fetch).",
-    "date": "2026-07-31"
-   },
-   "steps": [
-    {
-     "name": "Stockholder vote",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Special meeting November 13, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "HSR",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Expired September 28, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Texas Department of Insurance",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Non-objection letter September 15, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Wisconsin Office of the Commissioner of Insurance",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Filed August 28, 2026; outcome not stated in the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Financing",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Not a closing condition per the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    }
-   ],
-   "proxy_url": "https://www.sec.gov/Archives/edgar/data/2002473/000114036126039513/ny20080231x9_defm14a.htm",
-   "calc": {
-    "target_price": 34.05,
-    "acquirer_price": null,
-    "offer_value": 34.0,
-    "spread_usd": -0.05,
-    "spread": -0.001468,
-    "days_to_close": 17,
-    "annualized": -0.031528,
-    "implied_chance": 1.0,
-    "open_steps": 2,
-    "kind": "cash",
-    "price_date": "2026-11-30"
+    "price_date": "2026-12-14"
    }
   }
  ],
@@ -1118,6 +977,10 @@
   {
    "id": "UTZ",
    "reason": "no recent price for target UTZ (deal closed or delisted?)"
+  },
+  {
+   "id": "BOW",
+   "reason": "no recent price for target BOW (deal closed or delisted?)"
   }
  ]
 }
