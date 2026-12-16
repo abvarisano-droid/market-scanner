@@ -1,188 +1,188 @@
 {
- "asof": "2026-12-14",
+ "asof": "2026-12-15",
  "regime": "Risk-off",
  "read": {
   "direction": "fading",
-  "change": -8.6,
+  "change": -12.4,
   "divergence": null,
   "lookback": 10,
-  "since": "2026-11-23"
+  "since": "2026-11-24"
  },
  "us": {
-  "n": 2255,
-  "above_200": 34.9,
+  "n": 2252,
+  "above_200": 32.3,
   "near_high": 1.7,
-  "near_low": 11.1,
-  "net_highs": -9.4,
-  "up_1d": 30.1,
-  "up_1m": 24.9,
-  "median_1m": -6.97,
-  "median_3m": -9.88
+  "near_low": 15.0,
+  "net_highs": -13.3,
+  "up_1d": 23.1,
+  "up_1m": 21.7,
+  "median_1m": -8.28,
+  "median_3m": -10.48
  },
  "groups": {
   "S&P 500": {
    "n": 500,
-   "above_200": 49.0,
-   "near_high": 1.0,
-   "near_low": 4.2,
-   "net_highs": -3.2,
-   "up_1d": 28.4,
-   "up_1m": 21.4,
-   "median_1m": -4.54,
-   "median_3m": 0.32
+   "above_200": 44.6,
+   "near_high": 0.4,
+   "near_low": 7.6,
+   "net_highs": -7.2,
+   "up_1d": 15.2,
+   "up_1m": 15.8,
+   "median_1m": -6.26,
+   "median_3m": -0.27
   },
   "Russell 2000": {
-   "n": 1741,
-   "above_200": 30.9,
-   "near_high": 1.9,
-   "near_low": 13.1,
-   "net_highs": -11.2,
-   "up_1d": 30.6,
-   "up_1m": 25.8,
-   "median_1m": -8.56,
-   "median_3m": -12.88
+   "n": 1738,
+   "above_200": 28.9,
+   "near_high": 2.1,
+   "near_low": 17.1,
+   "net_highs": -15.0,
+   "up_1d": 25.0,
+   "up_1m": 23.4,
+   "median_1m": -9.48,
+   "median_3m": -13.54
   },
   "International": {
    "n": 137,
-   "above_200": 46.0,
-   "near_high": 3.6,
-   "near_low": 2.9,
-   "net_highs": 0.7,
-   "up_1d": 47.4,
-   "up_1m": 29.9,
-   "median_1m": -3.11,
-   "median_3m": -1.64
+   "above_200": 43.1,
+   "near_high": 2.2,
+   "near_low": 4.4,
+   "net_highs": -2.2,
+   "up_1d": 25.5,
+   "up_1m": 27.0,
+   "median_1m": -4.18,
+   "median_3m": -2.16
   }
  },
  "sectors": [
   {
    "sector": "Utilities",
    "n": 53,
-   "above_200": 28.3,
-   "median_1m": -3.91,
-   "median_3m": 2.93
+   "above_200": 22.6,
+   "median_1m": -5.38,
+   "median_3m": 1.14
   },
   {
    "sector": "Consumer Defensive",
-   "n": 95,
-   "above_200": 48.4,
-   "median_1m": -2.68,
-   "median_3m": 0.24
+   "n": 94,
+   "above_200": 47.9,
+   "median_1m": -4.83,
+   "median_3m": 0.61
   },
   {
    "sector": "Communication Services",
    "n": 84,
-   "above_200": 46.4,
-   "median_1m": -1.66,
-   "median_3m": -2.31
+   "above_200": 44.0,
+   "median_1m": -2.56,
+   "median_3m": -4.15
   },
   {
    "sector": "Consumer Cyclical",
    "n": 231,
-   "above_200": 37.7,
-   "median_1m": -5.51,
-   "median_3m": -2.37
+   "above_200": 33.3,
+   "median_1m": -9.3,
+   "median_3m": -4.36
   },
   {
    "sector": "Real Estate",
-   "n": 142,
-   "above_200": 31.7,
-   "median_1m": -1.76,
-   "median_3m": -4.63
+   "n": 143,
+   "above_200": 31.5,
+   "median_1m": -3.27,
+   "median_3m": -4.44
   },
   {
    "sector": "Healthcare",
-   "n": 443,
-   "above_200": 46.3,
-   "median_1m": -3.28,
-   "median_3m": -5.49
+   "n": 440,
+   "above_200": 45.9,
+   "median_1m": -3.4,
+   "median_3m": -5.82
   },
   {
    "sector": "Industrials",
    "n": 300,
-   "above_200": 36.3,
-   "median_1m": -6.4,
-   "median_3m": -6.59
+   "above_200": 32.0,
+   "median_1m": -7.41,
+   "median_3m": -7.73
   },
   {
    "sector": "Technology",
-   "n": 324,
-   "above_200": 38.0,
-   "median_1m": -9.54,
-   "median_3m": -11.95
+   "n": 325,
+   "above_200": 35.7,
+   "median_1m": -8.47,
+   "median_3m": -11.51
   },
   {
    "sector": "Financial Services",
    "n": 385,
-   "above_200": 21.0,
-   "median_1m": -13.06,
-   "median_3m": -13.94
+   "above_200": 17.7,
+   "median_1m": -15.03,
+   "median_3m": -14.55
   },
   {
    "sector": "Basic Materials",
-   "n": 96,
-   "above_200": 19.8,
-   "median_1m": -10.65,
-   "median_3m": -17.27
+   "n": 95,
+   "above_200": 16.8,
+   "median_1m": -10.48,
+   "median_3m": -19.15
   },
   {
    "sector": "Energy",
    "n": 99,
-   "above_200": 15.2,
-   "median_1m": -12.39,
-   "median_3m": -23.27
+   "above_200": 12.1,
+   "median_1m": -15.25,
+   "median_3m": -21.44
   }
  ],
  "indexes": [
   {
    "name": "S&P 500",
    "symbol": "^GSPC",
-   "level": 6984.580078125,
-   "chg_1d": -0.011546544259772085,
-   "chg_1m": -0.08005635003908551,
-   "chg_3m": -0.07924746911524039,
-   "rsi": 34.506178312052086,
-   "pct_from_high": -0.1067089843365795
+   "level": 6893.4599609375,
+   "chg_1d": -0.013045897701549625,
+   "chg_1m": -0.0883680414301673,
+   "chg_3m": -0.08717778817901622,
+   "rsi": 32.32359394201255,
+   "pct_from_high": -0.11836276754463781
   },
   {
    "name": "Nasdaq 100",
    "symbol": "^NDX",
-   "level": 25951.630859375,
-   "chg_1d": -0.01372784610418254,
-   "chg_1m": -0.08263080840910342,
-   "chg_3m": -0.10319391497427066,
-   "rsi": 43.027363409222424,
-   "pct_from_high": -0.16886883028003685
+   "level": 25728.478515625,
+   "chg_1d": -0.008598779204251339,
+   "chg_1m": -0.07927577697794708,
+   "chg_3m": -0.11112714813779423,
+   "rsi": 45.49306689807212,
+   "pct_from_high": -0.17601554369823003
   },
   {
    "name": "Dow Jones",
    "symbol": "^DJI",
-   "level": 48499.55078125,
-   "chg_1d": -0.010089589475981264,
-   "chg_1m": -0.07261473007094754,
-   "chg_3m": -0.06898337682017086,
-   "rsi": 39.16413906911273,
-   "pct_from_high": -0.10762952914012591
+   "level": 47713.51171875,
+   "chg_1d": -0.016207141093848687,
+   "chg_1m": -0.08852446758903254,
+   "chg_3m": -0.07283809638896976,
+   "rsi": 28.72977243630409,
+   "pct_from_high": -0.12209230326933618
   },
   {
    "name": "Russell 2000",
    "symbol": "^RUT",
-   "level": 2620.580078125,
-   "chg_1d": -0.009666775566856911,
-   "chg_1m": -0.06376425540451547,
-   "chg_3m": -0.08699816309123265,
-   "rsi": 42.05777100356121,
-   "pct_from_high": -0.14595128931255974
+   "level": 2585.5517578125,
+   "chg_1d": -0.013366628482332943,
+   "chg_1m": -0.07344166549211029,
+   "chg_3m": -0.09558462968178649,
+   "rsi": 34.882938523786606,
+   "pct_from_high": -0.15736704113413424
   },
   {
    "name": "FTSE 100 (UK)",
    "symbol": "^FTSE",
-   "level": 10757.7001953125,
-   "chg_1d": -0.0030766844388021575,
-   "chg_1m": -0.013290354525896997,
-   "chg_3m": 0.006474266296720765,
-   "rsi": 66.7088916065579,
-   "pct_from_high": -0.020085259521333
+   "level": 10604.8603515625,
+   "chg_1d": -0.01420748310281017,
+   "chg_1m": -0.025431854483423222,
+   "chg_3m": -0.019530076963178655,
+   "rsi": 59.058890668543754,
+   "pct_from_high": -0.03400738163887829
   },
   {
    "name": "DAX (Germany)",
@@ -267,22 +267,22 @@
   {
    "name": "TSX (Canada)",
    "symbol": "^GSPTSE",
-   "level": 34394.0,
-   "chg_1d": -0.00916109702696477,
-   "chg_1m": -0.0474132624192507,
-   "chg_3m": -0.03339042693734939,
-   "rsi": 56.445007925409016,
-   "pct_from_high": -0.06936601549114663
+   "level": 34220.8984375,
+   "chg_1d": -0.005032899997092555,
+   "chg_1m": -0.04202449070286274,
+   "chg_3m": -0.035794752961580745,
+   "rsi": 50.618829437131176,
+   "pct_from_high": -0.0740498032690754
   },
   {
    "name": "Bovespa (Brazil)",
    "symbol": "^BVSP",
-   "level": 163550.0,
-   "chg_1d": -0.009832055892573854,
-   "chg_1m": -0.04537601270108105,
-   "chg_3m": -0.12636813794355983,
-   "rsi": 49.108381216564304,
-   "pct_from_high": -0.21771489522497578
+   "level": 162465.65625,
+   "chg_1d": -0.006630044328951423,
+   "chg_1m": -0.05794073774484221,
+   "chg_3m": -0.124179081244845,
+   "rsi": 42.667454487592366,
+   "pct_from_high": -0.22290148014751254
   },
   {
    "name": "KOSPI (Korea)",
@@ -555,6 +555,19 @@
    "sp500_net_highs": -3.2,
    "r2k_net_highs": -11.2,
    "spx_level": 6984.58
+  },
+  {
+   "date": "2026-12-15",
+   "regime": "Risk-off",
+   "us_above_200": 32.3,
+   "us_net_highs": -13.3,
+   "us_up_1m": 21.7,
+   "sp500_above_200": 44.6,
+   "r2k_above_200": 28.9,
+   "intl_above_200": 43.1,
+   "sp500_net_highs": -7.2,
+   "r2k_net_highs": -15.0,
+   "spx_level": 6893.46
   }
  ],
  "disclaimer": "A description of the market from the scan's own data, not a forecast. Not investment advice."

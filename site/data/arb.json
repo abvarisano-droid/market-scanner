@@ -1,6 +1,6 @@
 {
- "as_of": "2026-12-14",
- "generated_at": "2026-12-15T11:03:31Z",
+ "as_of": "2026-12-15",
+ "generated_at": "2026-12-16T00:02:09Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -126,17 +126,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1278021/000119312526395678/d171374ddefm14a.htm",
    "calc": {
-    "target_price": 165.89,
+    "target_price": 165.88,
     "acquirer_price": null,
     "offer_value": 167.0,
-    "spread_usd": 1.11,
-    "spread": 0.006691,
-    "days_to_close": 197,
-    "annualized": 0.012397,
-    "implied_chance": 0.9731,
+    "spread_usd": 1.12,
+    "spread": 0.006752,
+    "days_to_close": 196,
+    "annualized": 0.012574,
+    "implied_chance": 0.9729,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-14"
+    "price_date": "2026-12-15"
    }
   },
   {
@@ -267,17 +267,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1681622/000110465926109351/tm2622593-5_defm14a.htm",
    "calc": {
-    "target_price": 18.25,
+    "target_price": 18.35,
     "acquirer_price": null,
     "offer_value": 18.9,
-    "spread_usd": 0.65,
-    "spread": 0.035616,
-    "days_to_close": 106,
-    "annualized": 0.122642,
-    "implied_chance": 0.8998,
+    "spread_usd": 0.55,
+    "spread": 0.029973,
+    "days_to_close": 105,
+    "annualized": 0.104191,
+    "implied_chance": 0.9153,
     "open_steps": 3,
     "kind": "cash",
-    "price_date": "2026-12-14"
+    "price_date": "2026-12-15"
    }
   },
   {
@@ -407,147 +407,12 @@
     "offer_value": 105.0,
     "spread_usd": 1.06,
     "spread": 0.010198,
-    "days_to_close": 106,
-    "annualized": 0.035116,
+    "days_to_close": 105,
+    "annualized": 0.035451,
     "implied_chance": 0.9669,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-14"
-   }
-  },
-  {
-   "id": "HZO",
-   "status": "pending",
-   "acquirer": {
-    "value": "Safe Harbor Marinas (Blackstone Infrastructure)",
-    "source_url": "https://www.stblaw.com/about-us/news/view/2026/08/10/safe-harbor-to-acquire-marinemax-in-$1.5-billion-all-cash-transaction",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "Law-firm copy of the release; MarineMax's own release could not be fetched (403). SHM Holdco, LLC is the buyer entity named in the proxy."
-   },
-   "acquirer_ticker": {
-    "value": null,
-    "source_url": "https://www.stblaw.com/about-us/news/view/2026/08/10/safe-harbor-to-acquire-marinemax-in-$1.5-billion-all-cash-transaction",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Private buyer; no listed ticker."
-   },
-   "target": {
-    "value": "MarineMax, Inc.",
-    "source_url": "https://www.stblaw.com/about-us/news/view/2026/08/10/safe-harbor-to-acquire-marinemax-in-$1.5-billion-all-cash-transaction",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "target_ticker": {
-    "value": "HZO",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "cash_per_share": {
-    "value": 53.0,
-    "source_url": "https://www.stblaw.com/about-us/news/view/2026/08/10/safe-harbor-to-acquire-marinemax-in-$1.5-billion-all-cash-transaction",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "exchange_ratio": {
-    "value": null,
-    "source_url": "https://www.stblaw.com/about-us/news/view/2026/08/10/safe-harbor-to-acquire-marinemax-in-$1.5-billion-all-cash-transaction",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "All cash."
-   },
-   "cvr": {
-    "value": null,
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "No CVR in the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "agreement_date": {
-    "value": "2026-08-09",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announce_date": {
-    "value": "2026-08-10",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526341302/d135056d8k.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "The 8-K says the joint press release is dated August 10, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announced_after_close": {
-    "value": false,
-    "source_url": "https://finance.yahoo.com/quote/HZO/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Inferred from prices: the August 10 close (52.12) had already moved to the offer."
-   },
-   "expected_close": {
-    "value": "by the end of calendar year 2026",
-    "source_url": "https://www.stblaw.com/about-us/news/view/2026/08/10/safe-harbor-to-acquire-marinemax-in-$1.5-billion-all-cash-transaction",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "by_date": "2026-12-31"
-   },
-   "unaffected_price": {
-    "value": 35.68,
-    "source_url": "https://finance.yahoo.com/quote/HZO/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Close on the last trading day before the announcement (2026-08-07), from Yahoo Finance (yfinance, unadjusted). The number itself is not stated in the sources read.",
-    "date": "2026-08-07"
-   },
-   "steps": [
-    {
-     "name": "Stockholder vote",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Special meeting November 11, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "HSR",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Proxy: refiled waiting period to expire October 30, 2026. No filing confirms it expired. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Non-US merger control and foreign investment clearances",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Proxy says these may be required; not named. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Financing",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Not a closing condition per the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    }
-   ],
-   "proxy_url": "https://www.sec.gov/Archives/edgar/data/1057060/000119312526412241/d130789ddefm14a.htm",
-   "calc": {
-    "target_price": 52.98,
-    "acquirer_price": null,
-    "offer_value": 53.0,
-    "spread_usd": 0.02,
-    "spread": 0.000378,
-    "days_to_close": 16,
-    "annualized": 0.008612,
-    "implied_chance": 0.9988,
-    "open_steps": 3,
-    "kind": "cash",
-    "price_date": "2026-11-30"
+    "price_date": "2026-12-15"
    }
   },
   {
@@ -668,17 +533,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
    "calc": {
-    "target_price": 102.0,
+    "target_price": 102.08,
     "acquirer_price": null,
     "offer_value": 102.5,
-    "spread_usd": 0.5,
-    "spread": 0.004902,
-    "days_to_close": 197,
-    "annualized": 0.009082,
-    "implied_chance": 0.9377,
+    "spread_usd": 0.42,
+    "spread": 0.004114,
+    "days_to_close": 196,
+    "annualized": 0.007662,
+    "implied_chance": 0.9477,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-14"
+    "price_date": "2026-12-15"
    }
   },
   {
@@ -809,17 +674,17 @@
    ],
    "proxy_url": "https://www.sec.gov/Archives/edgar/data/798359/000114036126038922/ny20083034x1_defm14a.htm",
    "calc": {
-    "target_price": 57.52,
-    "acquirer_price": 15.17,
-    "offer_value": 57.646,
-    "spread_usd": 0.126,
-    "spread": 0.002191,
-    "days_to_close": 16,
-    "annualized": 0.049972,
-    "implied_chance": 0.9745,
+    "target_price": 57.73,
+    "acquirer_price": 15.22,
+    "offer_value": 57.836,
+    "spread_usd": 0.106,
+    "spread": 0.001836,
+    "days_to_close": 15,
+    "annualized": 0.04468,
+    "implied_chance": 0.9793,
     "open_steps": 3,
     "kind": "stock",
-    "price_date": "2026-12-14"
+    "price_date": "2026-12-15"
    }
   },
   {
@@ -956,12 +821,12 @@
     "offer_value": 20.35,
     "spread_usd": 0.1,
     "spread": 0.004938,
-    "days_to_close": 106,
-    "annualized": 0.017004,
+    "days_to_close": 105,
+    "annualized": 0.017166,
     "implied_chance": 0.8039,
     "open_steps": 2,
     "kind": "cash",
-    "price_date": "2026-12-14"
+    "price_date": "2026-12-15"
    }
   }
  ],
@@ -977,6 +842,10 @@
   {
    "id": "UTZ",
    "reason": "no recent price for target UTZ (deal closed or delisted?)"
+  },
+  {
+   "id": "HZO",
+   "reason": "no recent price for target HZO (deal closed or delisted?)"
   },
   {
    "id": "BOW",
