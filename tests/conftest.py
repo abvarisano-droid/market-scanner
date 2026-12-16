@@ -1,4 +1,14 @@
+import os
+
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def _block_network(monkeypatch):
+    """Opt in with VERIFY_BLOCK_NETWORK=1: only loopback and unix sockets work (tests/netblock.py)."""
+    if os.environ.get("VERIFY_BLOCK_NETWORK") == "1":
+        from tests import netblock
+        netblock.install(monkeypatch)
 
 
 @pytest.fixture(autouse=True)

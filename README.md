@@ -50,6 +50,7 @@ python scripts/export_site.py       # data/latest_scan.json -> site/data/latest.
 python scripts/export_site.py --sample   # regenerate the labeled sample data (synthetic, no network)
 streamlit run app.py                # optional analyst dashboard
 python -m pytest -q                 # offline tests, no network
+bash scripts/verify.sh              # all checks in a scrubbed env, network blocked, tree must stay clean
 ```
 `ANTHROPIC_API_KEY` is optional. In GitHub Actions it is read from the repo secret `MARKET_TEAM_ANTHROPIC_API_KEY` (Settings, Secrets and variables, Actions) and only the scan step sees it. No other secrets are needed.
 
