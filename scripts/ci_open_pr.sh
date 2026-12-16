@@ -20,9 +20,10 @@ fi
 merge_pr() {
   local num="$1" sha repo_args=()
   sha="$(git rev-parse HEAD)"
+  # repo_args may be empty: the ${arr[@]+...} form keeps bash 3.2 (macOS) from failing under set -u.
   # With -R gh does not touch local branches (the runner checkout is not needed after the merge).
   if [ -n "${GITHUB_REPOSITORY:-}" ]; then repo_args=(-R "$GITHUB_REPOSITORY"); fi
-  if ! gh pr merge "$num" "${repo_args[@]}" --squash --delete-branch --match-head-commit "$sha"; then
+  if ! gh pr merge "$num" ${repo_args[@]+"${repo_args[@]}"} --squash --delete-branch --match-head-commit "$sha"; then
     echo "::error::could not merge PR #$num for $BRANCH at $sha. Check the PR for conflicts, a moved branch or a branch rule"
     exit 1
   fi
