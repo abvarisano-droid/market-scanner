@@ -1,17 +1,17 @@
 {
- "asof": "2026-12-16",
+ "asof": "2026-12-17",
  "banner": "",
  "by_lens": {
   "mispricing": {
-   "calls": 346,
+   "calls": 364,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.91,
-     "ci_high_pct": 56.2,
-     "ci_low_pct": 37.4,
-     "graded": 105,
-     "hit_rate_pct": 46.7,
-     "hits": 49
+     "avg_excess_pct": -0.53,
+     "ci_high_pct": 56.0,
+     "ci_low_pct": 38.2,
+     "graded": 117,
+     "hit_rate_pct": 47.0,
+     "hits": 55
     },
     "5": {
      "avg_excess_pct": -0.04,
@@ -32,22 +32,22 @@
    }
   },
   "short_term": {
-   "calls": 660,
+   "calls": 690,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.38,
-     "ci_high_pct": 60.6,
-     "ci_low_pct": 46.0,
-     "graded": 176,
-     "hit_rate_pct": 53.4,
-     "hits": 94
+     "avg_excess_pct": 0.28,
+     "ci_high_pct": 60.4,
+     "ci_low_pct": 46.8,
+     "graded": 205,
+     "hit_rate_pct": 53.7,
+     "hits": 110
     },
     "5": {
-     "avg_excess_pct": 0.52,
-     "ci_high_pct": 57.8,
-     "ci_low_pct": 49.4,
-     "graded": 535,
-     "hit_rate_pct": 53.6,
+     "avg_excess_pct": 0.51,
+     "ci_high_pct": 57.7,
+     "ci_low_pct": 49.3,
+     "graded": 536,
+     "hit_rate_pct": 53.5,
      "hits": 287
     },
     "60": {
@@ -61,23 +61,23 @@
    }
   },
   "swing": {
-   "calls": 660,
+   "calls": 690,
    "windows": {
     "20": {
-     "avg_excess_pct": 7.17,
-     "ci_high_pct": 77.7,
-     "ci_low_pct": 64.5,
-     "graded": 176,
-     "hit_rate_pct": 71.6,
-     "hits": 126
+     "avg_excess_pct": 6.27,
+     "ci_high_pct": 74.1,
+     "ci_low_pct": 61.5,
+     "graded": 207,
+     "hit_rate_pct": 68.1,
+     "hits": 141
     },
     "5": {
      "avg_excess_pct": 1.31,
-     "ci_high_pct": 60.1,
+     "ci_high_pct": 60.2,
      "ci_low_pct": 51.8,
-     "graded": 534,
-     "hit_rate_pct": 56.0,
-     "hits": 299
+     "graded": 535,
+     "hit_rate_pct": 56.1,
+     "hits": 300
     },
     "60": {
      "avg_excess_pct": null,
@@ -90,7 +90,7 @@
    }
   }
  },
- "calls_logged": 1666,
+ "calls_logged": 1744,
  "disclaimer": "Not investment advice.",
  "entry_rule": "next trading day close",
  "first_grades": {
@@ -100,24 +100,6 @@
  },
  "first_logged": "2026-10-30",
  "graded": [
-  {
-   "date": "2026-12-03",
-   "excess": 0.1129,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1442,
-   "ticker": "AESI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-03",
-   "excess": 0.0289,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0602,
-   "ticker": "AGNT",
-   "window": 5
-  },
   {
    "date": "2026-12-03",
    "excess": 0.2287,
@@ -2145,10 +2127,19 @@
   },
   {
    "date": "2026-12-08",
-   "excess": 0.1953,
+   "excess": 0.0037,
    "label": "Bearish",
    "lens": "swing",
-   "stock_return": -0.2348,
+   "stock_return": -0.0431,
+   "ticker": "9988.HK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-08",
+   "excess": 0.1958,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": -0.2352,
    "ticker": "ABAT",
    "window": 5
   },
@@ -2163,10 +2154,10 @@
   },
   {
    "date": "2026-12-08",
-   "excess": 0.1561,
+   "excess": 0.1553,
    "label": "Bearish",
    "lens": "swing",
-   "stock_return": -0.1956,
+   "stock_return": -0.1948,
    "ticker": "ABR",
    "window": 5
   },
@@ -2244,10 +2235,10 @@
   },
   {
    "date": "2026-12-08",
-   "excess": -0.055,
+   "excess": -0.0555,
    "label": "Bearish",
    "lens": "swing",
-   "stock_return": 0.0156,
+   "stock_return": 0.016,
    "ticker": "AIRS",
    "window": 5
   },
@@ -2586,6 +2577,15 @@
   },
   {
    "date": "2026-12-08",
+   "excess": -0.0603,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": -0.0998,
+   "ticker": "INFY.NS",
+   "window": 5
+  },
+  {
+   "date": "2026-12-08",
    "excess": -0.069,
    "label": "Bullish",
    "lens": "swing",
@@ -2685,10 +2685,10 @@
   },
   {
    "date": "2026-12-08",
-   "excess": -0.0329,
+   "excess": -0.0327,
    "label": "Bullish",
    "lens": "short_term",
-   "stock_return": -0.0724,
+   "stock_return": -0.0722,
    "ticker": "QNST",
    "window": 5
   },
@@ -2748,10 +2748,10 @@
   },
   {
    "date": "2026-12-08",
-   "excess": 0.0658,
+   "excess": 0.0605,
    "label": "Bearish",
    "lens": "short_term",
-   "stock_return": -0.1053,
+   "stock_return": -0.1,
    "ticker": "URG",
    "window": 5
   },
@@ -2803,16 +2803,16 @@
  ],
  "interval": "95% Wilson interval",
  "log": {
-  "head": "2e0885783db2a5785ce181f787ff6eeb86901afa5441db2d43183e1bc297511e",
-  "rows": 1666,
+  "head": "0eeac419f42810c9651d3f1a74fc9fccc68e3de21505b3939b6e6c8ce55e7bd9",
+  "rows": 1744,
   "verified": true
  },
  "min_days": 60,
- "note": "Only 32 trading days of calls so far (need 60). Treat results as noise.",
- "pending": 323,
+ "note": "Only 33 trading days of calls so far (need 60). Treat results as noise.",
+ "pending": 399,
  "sample": false,
  "status": "still noise",
- "trading_days": 32,
+ "trading_days": 33,
  "windows": [
   5,
   20,
