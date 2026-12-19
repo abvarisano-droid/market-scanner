@@ -268,6 +268,9 @@ def export(scan: dict, site_dir, sample=False):
     (d / "track.json").write_text(json.dumps(tr, indent=1, sort_keys=True))
     (d / "method.json").write_text(json.dumps(build_method(), indent=1, sort_keys=True))
     from scripts import export_v5; export_v5.export(scan, latest, site_dir, store)  # v5 data: stock pages, changes, report card
+    from scripts import prerender
+    if (Path(site_dir) / "index.html").exists():
+        prerender.run(site_dir)  # refresh the static Today shell from the files just written
     return latest, tr
 
 

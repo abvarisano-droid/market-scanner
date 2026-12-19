@@ -40,7 +40,11 @@
     var el = document.getElementById("asofbadge"); if (!el || !window.ANSWER) return;
     var b = ANSWER.badge(asof, today());
     el.classList.toggle("stale", b.stale);
-    el.innerHTML = (b.stale ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + esc(b.text) + "</span>";
+    var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(asof), dd = d && new Date(Date.UTC(+d[1], +d[2] - 1, +d[3]));
+    var when = dd ? dd.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "") : "";
+    var text = when ? "Data as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + (b.stale ? "Stale, " + b.days + " days old" : "Fresh") : esc(b.text);
+    el.setAttribute("data-asof", asof);
+    el.innerHTML = (b.stale ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + text + "</span>";
   }
 
   /* answer-first header: one sentence, then 5 to 7 metrics, each with a comparison (no prior where the data has none) */
@@ -239,7 +243,7 @@
     return d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " list unavailable on " + esc(x.date) + ", this scan ran without it.</p>"; }).join("") +
       fb.map(function (x) {
         var what = x.source === "cache" ? "its saved list from " + esc(x.asof || "an earlier date") + (x.stale ? ", which may be out of date" : "") : "a short backup list of its largest names, not the full index";
-        return '<p class="note fbnote" role="status">' + esc(x.name) + " live list unavailable on " + esc(x.date) + ", this scan used " + what + " (" + Number(x.count || 0).toLocaleString() + " stocks).</p>";
+        return '<p class="note fbnote' + (x.stale ? " stale-note" : "") + '" role="status">' + (x.stale ? "<b>Stale:</b> " : "") + esc(x.name) + " live list unavailable on " + esc(x.date) + ", this scan used " + what + " (" + Number(x.count || 0).toLocaleString() + " stocks).</p>";
       }).join("");
   }
 
@@ -638,6 +642,15 @@
     route();
   }).catch(function () {
     app.classList.remove("boot"); app.removeAttribute("aria-busy");
+    /* the prerendered Today view is the last good scan: keep it on screen and say the refresh failed, with Retry */
+    var kept = app.querySelector("[data-prerender]"), bn = document.getElementById("banner");
+    if (kept && bn) {
+      var lastGood = document.getElementById("asofbadge"), gd = lastGood && lastGood.getAttribute("data-asof");
+      bn.innerHTML = "<span>Couldn\u2019t load the latest scan" + (gd ? ". Showing the last good scan from " + esc(gd) : "") + '.</span> <button type="button" class="btn retry">Retry</button>';
+      bn.setAttribute("role", "alert"); bn.hidden = false;
+      bn.querySelector(".retry").addEventListener("click", function () { location.reload(); });
+      return;
+    }
     app.innerHTML = '<section class="hero"><h1>Scan data <em>unavailable.</em></h1><p class="lede">The data files could not be loaded. Try again later. Not investment advice.</p></section>';
   });
 })();
