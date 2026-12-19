@@ -61,11 +61,11 @@
       document.getElementById("tm50").textContent = money(sim.p50);
       document.getElementById("tm90").textContent = money(sim.p90);
       document.getElementById("tmdesc").textContent = "Range over 20 trading days from " + sim.n + " bootstrap paths: 10th percentile " + money(sim.p10) + ", median " + money(sim.p50) + ", 90th percentile " + money(sim.p90) + ". " + sim.upPct + "% of paths end up.";
-      var rb = document.getElementById("tmreg"); rb.textContent = reg.label; rb.classList.toggle("trend", reg.label === "TRENDING");
+      var rb = document.getElementById("tmreg"); rb.textContent = reg.label.charAt(0) + reg.label.slice(1).toLowerCase(); rb.classList.toggle("trend", reg.label === "TRENDING");
       /* 2026-11-02: the badge steps through the five replay rounds' real regimes, then holds on today's (title says which) */
       var seq = sm.rounds.map(function (r, j) { return [r.regime.label, "Regime, replay " + (j + 1)]; }).concat([[reg.label, "Regime, today"]]);
       var rl = document.getElementById("tmregl");
-      if (!reduce && seq.length > 1) { var si = seq.length - 1; me.rt = setInterval(function () { if (me.paused || document.hidden || !me.seen) return; si = (si + 1) % (seq.length + 2); var q = seq[Math.min(si, seq.length - 1)]; rb.textContent = q[0]; rl.textContent = q[1]; rb.classList.toggle("trend", q[0] === "TRENDING"); }, 2600); }
+      if (!reduce && seq.length > 1) { var si = seq.length - 1; me.rt = setInterval(function () { if (me.paused || document.hidden || !me.seen) return; si = (si + 1) % (seq.length + 2); var q = seq[Math.min(si, seq.length - 1)]; rb.textContent = q[0].charAt(0) + q[0].slice(1).toLowerCase(); rl.textContent = q[1]; rb.classList.toggle("trend", q[0] === "TRENDING"); }, 2600); }
       /* log: real scan facts as JSON lines */
       var lines = [kv({ scan: L.asof, universe: f.universe, passed: f.passed_checks, scored: f.scored, picks: f.picks })];
       lines.push(kv({ range: t, days: 20, paths: sim.n, p10: +sim.p10.toFixed(2), p50: +sim.p50.toFixed(2), p90: +sim.p90.toFixed(2), up: sim.upPct + "%", regime: reg.label }));
@@ -127,67 +127,54 @@
       ctx.clearRect(0, 0, W, H);
       /* past candles, faint */
       for (var i = 0; i < nC; i++) {
-        var j = o0 + i, x = 16 + (i + 0.5) * G.cw, up = ch.c[j] >= ch.o[j], col = up ? "rgba(52,224,214," : "rgba(255,122,69,";
+        var j = o0 + i, x = 16 + (i + 0.5) * G.cw, up = ch.c[j] >= ch.o[j], col = up ? "rgba(201,211,218," : "rgba(255,122,69,";
         ctx.strokeStyle = col + ".35)"; ctx.beginPath(); ctx.moveTo(x, G.Y(ch.h[j])); ctx.lineTo(x, G.Y(ch.l[j])); ctx.stroke();
         var y1 = G.Y(Math.max(ch.o[j], ch.c[j])), y2 = G.Y(Math.min(ch.o[j], ch.c[j]));
-        ctx.fillStyle = col + ".28)"; ctx.fillRect(x - G.cw * 0.3, y1, G.cw * 0.6, Math.max(1, y2 - y1));
+        if (up) { ctx.strokeStyle = col + ".5)"; ctx.strokeRect(x - G.cw * 0.3 + 0.5, y1 + 0.5, G.cw * 0.6 - 1, Math.max(1, y2 - y1 - 1)); } else { ctx.fillStyle = col + ".35)"; ctx.fillRect(x - G.cw * 0.3, y1, G.cw * 0.6, Math.max(1, y2 - y1)); }
       }
-      var cyc = reduce ? 0.3 : (t % 4200) / 4200, beamA = reduce ? 0.7 : 0.6 + 0.25 * Math.sin(t * 0.002);
-      /* paths: wide faint glow then a thin core */
-      ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+      var cyc = reduce ? 0.3 : (t % 4200) / 4200, beamA = 0.7;
+      /* paths: one thin line each, gray when the path ends up, orange when it ends down */
+      ctx.lineCap = "round";
       G.paths.forEach(function (q) {
-        var c = q.up ? "52,224,214" : "255,122,69";
-        ctx.strokeStyle = "rgba(" + c + ",.07)"; ctx.lineWidth = 5; stroke(q, t);
+        var c = q.up ? "201,211,218" : "255,122,69";
         ctx.strokeStyle = "rgba(" + c + ",.5)"; ctx.lineWidth = 1.1; stroke(q, t);
       });
-      /* 2026-11-02: a slow dashed stream flowing along every path */
-      if (!reduce) { G.paths.forEach(function (q) { ctx.setLineDash([12, 44]); ctx.lineDashOffset = -((t * 0.016 + q.ph * 9) % 56); ctx.strokeStyle = "rgba(" + (q.up ? "120,245,236" : "255,160,110") + ",.5)"; ctx.lineWidth = 1.2; stroke(q, t); }); ctx.setLineDash([]); }
-      /* highlighted median path (all 1,000 paths), thick glow in the existing median color */
+      /* highlighted median path (all 1,000 paths) */
       var MQ = { pts: sim.med, ph: 0 };
-      ctx.strokeStyle = "rgba(217,249,247,.14)"; ctx.lineWidth = 8; stroke(MQ, 0);
-      ctx.strokeStyle = "rgba(217,249,247,.9)"; ctx.lineWidth = 2.2; stroke(MQ, 0);
+      ctx.strokeStyle = "rgba(230,233,235,.9)"; ctx.lineWidth = 2.2; stroke(MQ, 0);
       /* particles with fading trails travel the paths after each pulse */
       if (!reduce && cyc > 0.14 && cyc < 0.96) {
         var u = (cyc - 0.14) / 0.82;
         G.paths.forEach(function (q, n) {
-          var c = q.up ? "120,245,236" : "255,160,110";
+          var c = q.up ? "230,233,235" : "255,122,69";
           for (var k = 0; k < 7; k++) { var uu = u - k * 0.022; if (uu <= 0) break; var sf = uu * sim.h, s0 = Math.floor(sf), fr = sf - s0, a = pathXY(q, s0, t), b = pathXY(q, Math.min(sim.h, s0 + 1), t);
             ctx.fillStyle = "rgba(" + c + "," + (0.9 * (1 - k / 7) * (1 - Math.max(0, u - 0.85) / 0.15)).toFixed(3) + ")";
             ctx.beginPath(); ctx.arc(a[0] + (b[0] - a[0]) * fr, a[1] + (b[1] - a[1]) * fr, 1.8 - k * 0.18, 0, 6.2832); ctx.fill(); }
         });
       }
-      /* the now beam, fading top and bottom */
-      var yN = G.Y(sim.start), gb = ctx.createLinearGradient(0, G.top - 20, 0, G.bot + 10);
-      gb.addColorStop(0, "rgba(52,224,214,0)"); gb.addColorStop(0.5, "rgba(52,224,214," + (0.55 * beamA).toFixed(3) + ")"); gb.addColorStop(1, "rgba(52,224,214,0)");
-      ctx.fillStyle = gb; ctx.fillRect(G.xNow - 7, G.top - 20, 14, G.bot - G.top + 30);
-      gb = ctx.createLinearGradient(0, G.top - 20, 0, G.bot + 10); gb.addColorStop(0, "rgba(200,255,250,0)"); gb.addColorStop(0.5, "rgba(200,255,250," + beamA.toFixed(3) + ")"); gb.addColorStop(1, "rgba(200,255,250,0)");
-      ctx.fillStyle = gb; ctx.fillRect(G.xNow - 0.75, G.top - 20, 1.5, G.bot - G.top + 30);
-      /* pulse ring (ease out) and node flash */
-      if (!reduce && cyc < 0.5) { var e = 1 - Math.pow(1 - cyc / 0.5, 3); ctx.strokeStyle = "rgba(120,245,236," + (0.7 * (1 - e)).toFixed(3) + ")"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(G.xNow, yN, 6 + e * 70, 0, 6.2832); ctx.stroke(); }
-      var fl = reduce ? 0 : Math.max(0, 1 - cyc / 0.12);
-      var rg = ctx.createRadialGradient(G.xNow, yN, 0, G.xNow, yN, 22 + 14 * fl); rg.addColorStop(0, "rgba(160,255,248," + (0.55 + 0.4 * fl).toFixed(3) + ")"); rg.addColorStop(1, "rgba(52,224,214,0)");
-      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(G.xNow, yN, 36, 0, 6.2832); ctx.fill();
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = "#eafffd"; ctx.beginPath(); ctx.arc(G.xNow, yN, 3.4 + 1.6 * fl, 0, 6.2832); ctx.fill();
+      /* the now marker: one thin light line, the selection */
+      var yN = G.Y(sim.start);
+      ctx.fillStyle = "rgba(230,233,235," + beamA.toFixed(3) + ")"; ctx.fillRect(G.xNow - 0.75, G.top - 20, 1.5, G.bot - G.top + 30);
+      ctx.fillStyle = "#e6e9eb"; ctx.beginPath(); ctx.arc(G.xNow, yN, 3.4, 0, 6.2832); ctx.fill();
       /* real end labels: 90th, median, 10th of all 1000 paths */
       ctx.font = "12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"; ctx.textBaseline = "middle";
       var lw = Math.max.apply(null, [sim.p90, sim.p50, sim.p10].map(function (v) { return ctx.measureText(money(v)).width; })), xe = Math.min(G.xNow + sim.h * G.step + 6, W - 34 - lw - 6), ys = [[sim.p90, "90th "], [sim.p50, "Med "], [sim.p10, "10th "]].map(function (r) { return [G.Y(r[0]), r]; });
       for (var m = 1; m < 3; m++) if (ys[m][0] - ys[m - 1][0] < 14) ys[m][0] = ys[m - 1][0] + 14;
-      /* the median label sits in a glowing box where the highlighted path ends */
-      var mx = ctx.measureText("Med " + money(sim.p50)).width; ctx.strokeStyle = "rgba(217,249,247,.75)"; ctx.lineWidth = 1; ctx.shadowColor = "rgba(52,224,214,.6)"; ctx.shadowBlur = 10;
-      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(xe - 6, ys[1][0] - 11, 34 + lw + 12, 22, 6); else ctx.rect(xe - 6, ys[1][0] - 11, 34 + lw + 12, 22); ctx.stroke(); ctx.shadowBlur = 0;
+      /* the median label sits in a hairline box where the highlighted path ends */
+      var mx = ctx.measureText("Med " + money(sim.p50)).width; ctx.strokeStyle = "rgba(230,233,235,.75)"; ctx.lineWidth = 1; 
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(xe - 6, ys[1][0] - 11, 34 + lw + 12, 22, 6); else ctx.rect(xe - 6, ys[1][0] - 11, 34 + lw + 12, 22); ctx.stroke();
       /* node tooltip beside the playhead */
       if (W < 560) {
         /* narrow: one line, right of the playhead and above the fan, so it never covers candles */
-        var tl = "T0 SIMULATED", tw1 = ctx.measureText(tl).width + 16, fanTop = G.Y(sim.p90), tx1 = Math.min(W - tw1 - 4, G.xNow + 10), ty1 = Math.max(G.top, Math.min(yN - 34, fanTop - 30));
-        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx1, ty1, tw1, 20, 6); else ctx.rect(tx1, ty1, tw1, 20); ctx.fillStyle = "rgba(3,8,12,.85)"; ctx.fill(); ctx.strokeStyle = "rgba(52,224,214,.35)"; ctx.stroke();
-        ctx.fillStyle = "#34e0d6"; ctx.fillText(tl, tx1 + 8, ty1 + 10);
+        var tl = "Today, simulated", tw1 = ctx.measureText(tl).width + 16, fanTop = G.Y(sim.p90), tx1 = Math.min(W - tw1 - 4, G.xNow + 10), ty1 = Math.max(G.top, Math.min(yN - 34, fanTop - 30));
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx1, ty1, tw1, 20, 6); else ctx.rect(tx1, ty1, tw1, 20); ctx.fillStyle = "rgba(3,8,12,.85)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.stroke();
+        ctx.fillStyle = "#e6e9eb"; ctx.fillText(tl, tx1 + 8, ty1 + 10);
       } else {
-      var l1 = "NODE T0", l2 = "SIMULATED", tw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width + 12) + 18, tx = Math.max(4, G.xNow - tw - 14), ty = Math.max(G.top, yN - 60);
-      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx, ty, tw, 42, 8); else ctx.rect(tx, ty, tw, 42); ctx.fillStyle = "rgba(3,8,12,.85)"; ctx.fill(); ctx.strokeStyle = "rgba(52,224,214,.35)"; ctx.stroke();
-      ctx.fillStyle = "#cfe9ef"; ctx.fillText(l1, tx + 9, ty + 13); ctx.fillStyle = "rgba(52,224,214,.14)"; ctx.fillRect(tx + 9, ty + 22, ctx.measureText(l2).width + 12, 15); ctx.fillStyle = "#34e0d6"; ctx.fillText(l2, tx + 15, ty + 30);
+      var l1 = "Today", l2 = "Simulated", tw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width + 12) + 18, tx = Math.max(4, G.xNow - tw - 14), ty = Math.max(G.top, yN - 60);
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx, ty, tw, 42, 8); else ctx.rect(tx, ty, tw, 42); ctx.fillStyle = "rgba(3,8,12,.85)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.stroke();
+      ctx.fillStyle = "#cfe9ef"; ctx.fillText(l1, tx + 9, ty + 13); ctx.fillStyle = "#e6e9eb"; ctx.fillText(l2, tx + 15, ty + 30);
       }
-      ys.forEach(function (r) { ctx.fillStyle = "rgba(160,170,180,.85)"; ctx.fillText(r[1][1], xe, r[0]); ctx.fillStyle = "#34e0d6"; ctx.fillText(money(r[1][0]), xe + 34, r[0]); });
+      ys.forEach(function (r) { ctx.fillStyle = "rgba(160,170,180,.85)"; ctx.fillText(r[1][1], xe, r[0]); ctx.fillStyle = "#e6e9eb"; ctx.fillText(money(r[1][0]), xe + 34, r[0]); });
     }
     layout();
     var last = 0;

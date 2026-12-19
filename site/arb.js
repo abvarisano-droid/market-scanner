@@ -150,7 +150,12 @@
   }).then(function (data) {
     S.deals = data.deals || [];
     document.getElementById("arb-asof").textContent = S.deals.length + " deals \u00b7 prices as of " + (data.as_of || "unknown") + " \u00b7 terms as of " + (data.deals_as_of || "unknown");
-    document.getElementById("asof").textContent = "(prices as of " + (data.as_of || "unknown") + ", terms as of " + (data.deals_as_of || "unknown") + ")";
+    var bd = document.getElementById("asofbadge");
+    if (bd && window.ANSWER && data.as_of) {
+      var b = ANSWER.badge(data.as_of, new Date().toISOString().slice(0, 10));
+      bd.className = "asofbadge" + (b.stale ? " stale" : "");
+      bd.textContent = "Prices: " + b.text.charAt(0).toLowerCase() + b.text.slice(1);
+    }
     var want = decodeURIComponent(location.hash.replace(/^#/, ""));
     var ids = S.deals.map(function (d) { return d.id; });
     S.sel = ids.indexOf(want) >= 0 ? want : (sorted()[0] || {}).id;

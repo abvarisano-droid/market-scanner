@@ -104,7 +104,7 @@
 
   function show(app) {
     if (D) return render(app);
-    app.innerHTML = '<section class="hero"><span class="label">Market</span><p class="lede">Loading the market read...</p></section>';
+    app.innerHTML = '<section class="hero skelbox" aria-hidden="true"><span class="skel skel-title"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></section>';
     fetch("data/trend.json").then(function (r) { if (!r.ok) throw new Error("trend"); return r.json(); }).then(function (d) {
       D = d; if (/^#\/market/.test(location.hash)) render(app);
     }).catch(function () {
