@@ -27,7 +27,7 @@
       var c = d.changes, el = document.createElement("section");
       el.id = "v5-changes"; el.className = "v5strip"; el.setAttribute("aria-label", "What changed since the previous scan");
       var body;
-      if (c.empty) body = '<p class="note" style="margin-top:6px">First scan, nothing to compare yet. Once a second day is logged, new and flipped calls show up here.</p>';
+      if (c.empty) body = '<p class="note" style="margin-top:8px">First scan, nothing to compare yet. Once a second day is logged, new and flipped calls show up here.</p>';
       else {
         var nb = c["new"].map(function (x) { return '<li>' + stockLink(x.ticker) + " " + chip(x.call) + ' <span class="label">' + esc(NAMES[x.lens]) + "</span></li>"; }).join("");
         var fl = c.flipped.map(function (x) { return '<li>' + stockLink(x.ticker) + " " + chip(x.from) + " &rarr; " + chip(x.to) + ' <span class="label">' + esc(NAMES[x.lens]) + "</span></li>"; }).join("");
@@ -55,11 +55,11 @@
       });
       var el = document.createElement("section"); el.id = "v5-report";
       el.innerHTML = "<h2>Lens report card</h2>" +
-        '<p class="lede" style="margin-top:6px">' + (r.still_noise ? "<strong>Still noise.</strong> " : "") + r.trading_days + " of " + r.min_days + " trading days logged. " +
+        '<p class="lede" style="margin-top:8px">' + (r.still_noise ? "<strong>Still noise.</strong> " : "") + r.trading_days + " of " + r.min_days + " trading days logged. " +
         (r.still_noise ? "Under " + r.min_days + " trading days, nothing below says how any lens will do. " : "") +
         'Graded count is calls with a finished window. Hit rate is the share that beat the S&amp;P 500 (SPY) for a Bullish call or lagged it for a Bearish call. Average excess is the return gap versus SPY, signed so a Bearish call scores positive when the stock lagged.</p>' +
         '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Lens report card table"><table><thead><tr><th>Lens</th><th>Window</th><th>Graded</th><th>Hit rate</th><th>Avg excess</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>" +
-        '<p class="note">A small graded count can swing hard on one name. Not investment advice.</p>';
+        '<p class="note">A small graded count can swing hard on one name.</p>';
       root.appendChild(el);
     }).catch(function () {});
   }
@@ -68,7 +68,7 @@
   /* ---------- price chart: 3 years of candles, chosen layers, volatility cone ----------
      Spec: main plot 320px (<760) / 460px (>=760); RSI and MACD panels 84px / 110px each.
      The box height is set from the layer state before data arrives, so loading never shifts layout.
-     Palette: up (bull) #34e0d6, down (bear) #ff7a45, 50d #c9d6df, 200d #9c8fd0, Bollinger #6fa8c8, grid #0b1725.
+     Palette: gray ramp for marks, orange for down (with text), a light marker only for selection.
      Type: mono 10px axis (11px desktop), mono 11px cone labels (12px desktop).
      Motion: cone fades in, opacity only, 700ms cubic-bezier(.2,.8,.2,1), 250ms delay. Reduced motion: none.
      Static fallback: the visually hidden table and the role=img summary carry the key numbers.
@@ -77,7 +77,7 @@
   var LAYERS = [["vol", "Volume"], ["ma50", "50-day SMA"], ["ma200", "200-day SMA"], ["bb", "Bollinger Bands (20, 2)"], ["rsi", "RSI (14)"],
     ["macd", "MACD (12, 26, 9)"], ["hl", "52-week range"], ["fan", "Volatility cone (\u00b11\u03c3)"], ["earn", "Next earnings"]];
   var DEF = ["ma50", "ma200", "fan"], STATS = ["Last close", "1 year", "52-week range", "Yearly volatility", "Next event"];
-  var COL = { up: "#34e0d6", dn: "#ff7a45", m50: "#c9d6df", m200: "#9c8fd0", bb: "#6fa8c8", up1: "#34e0d6", flat: "#d9f9f7", dn1: "#ff7a45" };
+  var COL = { up: "#c9d3da", dn: "#ff7a45", m50: "#e6e9eb", m200: "#9ba2a8", bb: "#80878d", up1: "#c9d3da", flat: "#e6e9eb", dn1: "#ff7a45", sel: "#e6e9eb" };
   function getChart(t) {
     if (!CH[t]) CH[t] = fetch("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (r) {
       if (!r.ok) throw new Error("chart");
@@ -195,16 +195,16 @@
       prevM = m;
     }
     var xd = X(p.daily_from) - slot / 2;
-    o.push('<text x="' + (xd - 4).toFixed(1) + '" y="' + (padT - 6) + '" class="ct" font-size="' + (fs - 1) + '" text-anchor="end">WEEKLY</text><text x="' + (xd + 4).toFixed(1) + '" y="' + (padT - 6) + '" class="ct" font-size="' + (fs - 1) + '">DAILY</text>' +
+    o.push('<text x="' + (xd - 4).toFixed(1) + '" y="' + (padT - 6) + '" class="ct" font-size="' + (fs - 1) + '" text-anchor="end">Weekly</text><text x="' + (xd + 4).toFixed(1) + '" y="' + (padT - 6) + '" class="ct" font-size="' + (fs - 1) + '">Daily</text>' +
       '<line x1="' + xd.toFixed(1) + '" x2="' + xd.toFixed(1) + '" y1="' + (padT - 14) + '" y2="' + plotBottom + '" class="cdiv"/>');
-    o.push('<text x="' + (wide ? padL : xEnd) + '" y="' + (padT - 6) + '" class="ct" font-size="' + (fs - 1) + '"' + (wide ? "" : ' text-anchor="end"') + '>AS OF ' + esc(longDate(p.asof).toUpperCase()) + "</text>");
+    o.push('<text x="' + (wide ? padL : xEnd) + '" y="' + (padT - 6) + '" class="ct" font-size="' + (fs - 1) + '"' + (wide ? "" : ' text-anchor="end"') + '>As of ' + esc(longDate(p.asof)) + "</text>");
     o.push('<rect x="' + (xNow + slot).toFixed(1) + '" y="' + padT + '" width="' + (xEnd - xNow - slot).toFixed(1) + '" height="' + ph.toFixed(1) + '" class="cfut"/>' +
       '<text x="' + (xEnd - 2).toFixed(1) + '" y="' + axisY + '" class="ct" font-size="' + fs + '" text-anchor="end">+12 MO</text>');
     /* earnings marker in the future zone */
     if (st.has("earn") && p.event) {
       var days = (new Date(p.event.date + "T00:00:00Z") - new Date(p.asof + "T00:00:00Z")) / 864e5;
       if (days > 0 && days <= 366) { var xe = xNow + (xEnd - xNow) * days / 365;
-        o.push('<line x1="' + xe.toFixed(1) + '" x2="' + xe.toFixed(1) + '" y1="' + padT + '" y2="' + (padT + ph).toFixed(1) + '" class="cev"/><text x="' + (xe + 4).toFixed(1) + '" y="' + (padT + 12) + '" font-size="' + fs + '" class="ct cev-t">EARNINGS ' + MON[new Date(p.event.date + "T00:00:00Z").getUTCMonth()].toUpperCase() + " " + (+p.event.date.slice(8)) + "</text>"); }
+        o.push('<line x1="' + xe.toFixed(1) + '" x2="' + xe.toFixed(1) + '" y1="' + padT + '" y2="' + (padT + ph).toFixed(1) + '" class="cev"/><text x="' + (xe + 4).toFixed(1) + '" y="' + (padT + 12) + '" font-size="' + fs + '" class="ct cev-t">Earnings ' + MON[new Date(p.event.date + "T00:00:00Z").getUTCMonth()] + " " + (+p.event.date.slice(8)) + "</text>"); }
     }
     /* line-end tags for the averages and the last close: placed first so every other label can keep clear of them */
     var yNow = Y(p.last), lt = [], boxes = [];
@@ -238,7 +238,7 @@
       var vmax = Math.max.apply(null, p.v.filter(function (v) { return v != null; })) || 1, vb = padT + ph, vu = "", vd = "", vw = Math.max(0.6, slot * 0.7);
       p.v.forEach(function (v, j) { if (v == null) return; var hgt = v / vmax * (vh - 4), seg = "M" + (X(j) - vw / 2).toFixed(2) + " " + vb.toFixed(1) + "h" + vw.toFixed(2) + "v" + (-hgt).toFixed(1) + "h" + (-vw).toFixed(2) + "Z";
         if (p.c[j] >= p.o[j]) vu += seg; else vd += seg; });
-      o.push('<path d="' + vu + '" fill="' + COL.up + '" opacity=".35"/><path d="' + vd + '" fill="' + COL.dn + '" opacity=".35"/><text x="' + (padL + 2) + '" y="' + (vb - vh + 10).toFixed(1) + '" class="ct" font-size="' + (fs - 1) + '">VOLUME</text>');
+      o.push('<path d="' + vu + '" fill="' + COL.up + '" opacity=".35"/><path d="' + vd + '" fill="' + COL.dn + '" opacity=".35"/><text x="' + (padL + 2) + '" y="' + (vb - vh + 10).toFixed(1) + '" class="ct" font-size="' + (fs - 1) + '">Volume</text>');
     }
     /* price: candles or a close line */
     if (st.mode === "line") {
@@ -272,7 +272,7 @@
         var cands = []; for (var dy = 0; dy <= 72; dy += 4) [dy, -dy].forEach(function (d, q) { if (q && !dy) return; var y = t.y + d; if (y - up < padT - 4 || y + dn > padT + pph + 8) return;
           cands.push({ x0: wide ? xt : xt - w, x1: wide ? xt + w : xt, y0: y - up, y1: y + dn, ty: y }); });
         var b = cands.length ? place(cands, boxes, -1e9, 1e9) : { ty: t.y }, ty = b.ty;
-        fo.push('<text x="' + xt.toFixed(1) + '" y="' + (ty - 2).toFixed(1) + '" font-size="' + lf + '" class="cfl ch" fill="' + s.col + '"' + anc + ">" + (s.k ? s.name + " " + sp(s.pct) : wide ? s.name.toUpperCase() : s.name) + "</text>" +
+        fo.push('<text x="' + xt.toFixed(1) + '" y="' + (ty - 2).toFixed(1) + '" font-size="' + lf + '" class="cfl ch" fill="' + s.col + '"' + anc + ">" + (s.k ? s.name + " " + sp(s.pct) : wide ? s.name : s.name) + "</text>" +
           '<text x="' + xt.toFixed(1) + '" y="' + (ty + (wide ? 13 : 11)).toFixed(1) + '" font-size="' + fs + '" class="ct ch"' + anc + ">" + fmt(s.lvl) + "</text>");
       });
       o.push('<g class="cfang">' + fo.join("") + "</g>");
@@ -283,7 +283,7 @@
       o.push('<rect x="' + (xr - tw).toFixed(1) + '" y="' + (t.y - 8).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="16" rx="3" fill="' + (t.now ? COL.m50 : "#05090e") + '"' + (t.now ? "" : ' stroke="' + t.c + '" stroke-opacity=".7"') + "/>" +
         '<text x="' + (xr - tw / 2).toFixed(1) + '" y="' + (t.y + 3.5).toFixed(1) + '" font-size="' + fs + '" text-anchor="middle" class="ctag" fill="' + (t.now ? "#050505" : t.c) + '">' + esc(t.t) + "</text>");
     });
-    o.push('<circle cx="' + xNow.toFixed(1) + '" cy="' + yNow.toFixed(1) + '" r="9" fill="#34e0d6" opacity=".18"/><circle cx="' + xNow.toFixed(1) + '" cy="' + yNow.toFixed(1) + '" r="4" fill="#34e0d6" stroke="#050505" stroke-width="1.5"/>');
+    o.push('<circle cx="' + xNow.toFixed(1) + '" cy="' + yNow.toFixed(1) + '" r="4" fill="' + COL.sel + '" stroke="#050505" stroke-width="1.5"/>');
     /* sub panels */
     subs.forEach(function (sb) {
       var top = sb[1] + gapP, h = D.sub - gapP - 4, xr0 = padL, xr1 = xNow + slot / 2;
@@ -348,12 +348,15 @@
   function chipRow(st) {
     var seg = [["candles", "Candlesticks"], ["line", "Line"]].map(function (m) { return '<button type="button" class="tg seg" data-mode="' + m[0] + '" aria-pressed="' + (st.mode === m[0]) + '">' + m[1] + "</button>"; }).join("");
     return '<div class="tgs" role="group" aria-label="Chart layers"><button type="button" class="tgplay" aria-pressed="false"><span>Play the range</span></button><span class="tgseg" role="group" aria-label="Price style">' + seg + "</span>" +
-      LAYERS.map(function (l) { return '<button type="button" class="tg" data-k="' + l[0] + '" aria-pressed="' + st.has(l[0]) + '"><span>' + chipLabel(l[1]) + "</span></button>"; }).join("") + "</div>";
+      [["Indicators", LAYERS.slice(0, 5)], ["Overlays and events", LAYERS.slice(5)]].map(function (g) {
+        return '<span class="tgrp" role="group" aria-label="' + g[0] + '">' +
+          g[1].map(function (l) { return '<button type="button" class="tg" data-k="' + l[0] + '" aria-pressed="' + st.has(l[0]) + '"><span>' + chipLabel(l[1]) + "</span></button>"; }).join("") + "</span>";
+      }).join("") + "</div>";
   }
   function chartBox(t) {
     var st = state();
     return '<div class="chartbox" data-t="' + esc(t) + '"><div class="cstats">' + STATS.map(function (l) { return '<div class="cs"><span class="label">' + l + "</span><b>&nbsp;</b></div>"; }).join("") + "</div>" + chipRow(st) +
-      '<div class="cplot" style="height:' + (dims(st).total + 28) + 'px"></div><p class="ccap"><strong>Illustration from past volatility, not a forecast.</strong> The volatility cone is centered on no change from the last close. Its edges are plus and minus one standard deviation of the stock\u2019s own yearly moves (daily volatility over up to three years times the square root of 252), so it widens with time. It is a range of typical moves, not an expected price. Candles are weekly, then daily for the last six months (cyan closed up, orange closed down); indicators are computed on daily closes. Prices from Yahoo Finance daily bars, split and dividend adjusted. Play the range replays five past dates: each draws 1,000 paths from the stock\u2019s own earlier daily moves, centered on no change, and checks the 10th to 90th band against the real close 20 trading days later. Replay on past data. A range of typical moves, not a forecast. Not investment advice.</p><div class="cdata"></div></div>';
+      '<div class="cplot" style="height:' + (dims(st).total + 28) + 'px"></div><p class="ccap"><strong>Illustration from past volatility, not a forecast.</strong> The volatility cone is centered on no change from the last close. Its edges are plus and minus one standard deviation of the stock\u2019s own yearly moves (daily volatility over up to three years times the square root of 252), so it widens with time. It is a range of typical moves, not an expected price. Candles are weekly, then daily for the last six months (light gray closed up, orange closed down); indicators are computed on daily closes. Prices from Yahoo Finance daily bars, split and dividend adjusted. Play the range replays five past dates: each draws 1,000 paths from the stock\u2019s own earlier daily moves, centered on no change, and checks the 10th to 90th band against the real close 20 trading days later. Replay on past data. A range of typical moves, not a forecast.</p><div class="cdata"></div></div>';
   }
   function wire(box) {
     var pb = box.querySelector(".tgplay");
@@ -399,8 +402,8 @@
      Paths draw on two canvases inside a stage that covers the plot (absolute, so nothing moves). DOM beats
      (beam, orb, ring) animate transform and opacity only, with the Web Animations API.
      Easing cubic-bezier(.2,.8,.2,1); durations 160 / 600 / 900 ms. Reduced motion: final frame per round, Next button. */
-  var RANGE = null, rangeP = null, EASE = "cubic-bezier(.2,.8,.2,1)", D_MICRO = 160, D_BEAT = 600, D_FAN = 900, LAND = 60;
-  var RGC = { bg: "#04080b", grid: "#10202a", axis: "#5f7a80", teal: "#34e0d6", red: "#ff7a45", median: "#d9f9f7", up: "#34e0d6", dn: "#ff7a45", ink: "#d8e6e6" };
+  var RANGE = null, rangeP = null, EASE = "cubic-bezier(.2,.8,.2,1)", D_MICRO = 160, D_BEAT = 300, D_FAN = 900, LAND = 60;
+  var RGC = { bg: "#04080b", grid: "#1e2226", axis: "#80878d", teal: "#c9d3da", red: "#ff7a45", median: "#e6e9eb", up: "#c9d3da", dn: "#ff7a45", ink: "#e6e9eb", sel: "#e6e9eb" };
   var NOTE = "Replay on past data. A range of typical moves, not a forecast. Not investment advice.";
   /* timeline of one round, in ms from its start */
   var T_ORB = 450, T_FAN = 900, T_MED = T_FAN + D_FAN, T_LAND = T_MED + 300, T_RING = T_LAND + 20 * LAND, T_END = T_RING + 1100, T_TODAY_END = T_MED + 800;
@@ -499,8 +502,8 @@
     var O = p.o[ci], C = p.c[ci], col = C >= O ? RGC.up : RGC.dn, yt = g.Y(Math.max(O, C)), yb = g.Y(Math.min(O, C));
     c.globalAlpha = bright ? 1 : 0.8; c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 1;
     c.beginPath(); c.moveTo(Math.round(x) + 0.5, g.Y(p.h[ci])); c.lineTo(Math.round(x) + 0.5, g.Y(p.l[ci])); c.stroke();
-    c.fillRect(x - bw / 2, yt, bw, Math.max(1, yb - yt));
-    if (bright) { c.globalAlpha = 0.9; c.strokeStyle = RGC.ink; c.strokeRect(x - bw / 2 - 0.5, yt - 0.5, bw + 1, Math.max(1, yb - yt) + 1); }
+    if (C >= O) c.strokeRect(x - bw / 2 + 0.5, yt + 0.5, bw - 1, Math.max(1, yb - yt - 1)); else c.fillRect(x - bw / 2, yt, bw, Math.max(1, yb - yt));
+    if (bright) { c.globalAlpha = 1; c.strokeStyle = RGC.sel; c.strokeRect(x - bw / 2 - 0.5, yt - 0.5, bw + 1, Math.max(1, yb - yt) + 1); }
     c.globalAlpha = 1;
   }
   function rgBase(R, g) {
@@ -508,16 +511,16 @@
     var fs = R.cw < 600 ? 10 : 11; c.font = fs + "px " + R.mono; c.textBaseline = "alphabetic";
     niceTicks(Math.exp(g.lo), Math.exp(g.hi), 4).forEach(function (v) { var y = g.Y(v); if (y < g.y0 + 6 || y > g.y1 - 4) return;
       c.fillStyle = RGC.grid; c.fillRect(g.x0, Math.round(y) + 0.5, g.x1 - g.x0, 1); c.fillStyle = RGC.axis; c.fillText(fmt(v), g.x0 + 2, y - 4); });
-    if (g.today) { c.fillStyle = "rgba(52,224,214,.035)"; c.fillRect(g.xNow, g.y0, g.x1 - g.xNow, g.y1 - g.y0); c.fillStyle = RGC.axis; c.textAlign = "right"; c.fillText("+12 MO", g.x1, g.y1 + 18); c.textAlign = "left"; }
-    else { c.fillStyle = RGC.axis; c.textAlign = "right"; c.fillText("+20 DAYS", g.FX(g.h), g.y1 + 18); c.textAlign = "left"; }
-    var d0 = R.date[g.a]; if (d0) c.fillText(MON[d0.getUTCMonth()].toUpperCase() + " " + d0.getUTCDate(), g.x0 + 2, g.y1 + 18);
+    if (g.today) { c.fillStyle = "rgba(255,255,255,.03)"; c.fillRect(g.xNow, g.y0, g.x1 - g.xNow, g.y1 - g.y0); c.fillStyle = RGC.axis; c.textAlign = "right"; c.fillText("+12 months", g.x1, g.y1 + 18); c.textAlign = "left"; }
+    else { c.fillStyle = RGC.axis; c.textAlign = "right"; c.fillText("+20 days", g.FX(g.h), g.y1 + 18); c.textAlign = "left"; }
+    var d0 = R.date[g.a]; if (d0) c.fillText(MON[d0.getUTCMonth()] + " " + d0.getUTCDate(), g.x0 + 2, g.y1 + 18);
     for (var i = g.a; i <= g.k; i++) rgCandle(R, g, i, false);
   }
-  /* draw path segments for steps (s0, s1] of the drawn subset; cyan when the path ends above the start, orange below */
+  /* draw path segments for steps (s0, s1] of the drawn subset; gray when the path ends above the start, orange below (the up and down counts are written out beside the chart) */
   function rgFan(R, g, s0, s1) {
     var c = R.fx, s = R.sim, w = s.w, st = s.start;
     c.setTransform(R.dpr, 0, 0, R.dpr, 0, 0); c.save(); c.beginPath(); c.rect(0, g.y0 - 6, R.cw, g.y1 - g.y0 + 12); c.clip();
-    c.globalCompositeOperation = "lighter"; c.lineJoin = "round";
+    c.lineJoin = "round";
     [[true, RGC.teal], [false, RGC.red]].forEach(function (grp) {
       c.beginPath();
       for (var q = 0; q < g.drawn; q++) {
@@ -525,7 +528,7 @@
         c.moveTo(g.FX(s0), g.Y(st * Math.exp(s.cum[o + s0])));
         for (var t = s0 + 1; t <= s1; t++) c.lineTo(g.FX(t), g.Y(st * Math.exp(s.cum[o + t])));
       }
-      c.strokeStyle = grp[1]; c.globalAlpha = 0.05; c.lineWidth = 3; c.stroke();
+      c.strokeStyle = grp[1]; 
       c.globalAlpha = g.drawn > 100 ? 0.16 : 0.24; c.lineWidth = 1; c.stroke();
     });
     c.restore();
@@ -534,9 +537,9 @@
     var c = R.fx, s = R.sim, fs = R.cw < 600 ? 10 : 11;
     c.beginPath(); s.med.forEach(function (v, t) { if (t) c.lineTo(g.FX(t), g.Y(v)); else c.moveTo(g.FX(0), g.Y(v)); });
     c.strokeStyle = RGC.median; c.lineJoin = "round";
-    [[7, 0.1], [3.5, 0.25], [1.6, 1]].forEach(function (k) { c.lineWidth = k[0]; c.globalAlpha = k[1]; c.stroke(); });
+    [[1.6, 1]].forEach(function (k) { c.lineWidth = k[0]; c.globalAlpha = k[1]; c.stroke(); });
     c.globalAlpha = 1; c.font = "600 " + fs + "px " + R.mono;
-    var tags = spread([{ y: g.Y(s.p90), t: "90TH " + fmt(s.p90), c: RGC.teal }, { y: g.Y(s.p50), t: "50TH " + fmt(s.p50), c: RGC.median }, { y: g.Y(s.p10), t: "10TH " + fmt(s.p10), c: RGC.red }], fs + 10, g.y0 + 8, g.y1 - 8);
+    var tags = spread([{ y: g.Y(s.p90), t: "p90 " + fmt(s.p90), c: RGC.teal }, { y: g.Y(s.p50), t: "p50 " + fmt(s.p50), c: RGC.median }, { y: g.Y(s.p10), t: "p10 " + fmt(s.p10), c: RGC.red }], fs + 10, g.y0 + 8, g.y1 - 8);
     var xe = g.FX(g.h);
     tags.forEach(function (t) {
       var tw = c.measureText(t.t).width + 10, x = xe + 6;
@@ -555,7 +558,7 @@
     [].forEach.call(R.panel.querySelectorAll(".rgseg i"), function (c, i) { c.className = i < Math.round(up / 5) ? "u" : "d"; });
     R.panel.querySelector(".rgu").textContent = up; R.panel.querySelector(".rgdn").textContent = 100 - up;
   }
-  function rgPrice(R, v, d) { R.panel.querySelector(".rgn").textContent = fmt(v); R.panel.querySelector(".rgd").textContent = d ? longDate(d.toISOString().slice(0, 10)).toUpperCase() : " "; }
+  function rgPrice(R, v, d) { R.panel.querySelector(".rgn").textContent = fmt(v); R.panel.querySelector(".rgd").textContent = d ? longDate(d.toISOString().slice(0, 10)) : " "; }
   function rgRound(R, j) {
     var p = R.p, today = j >= R.days.length;
     if (j > R.days.length) return;
@@ -565,16 +568,16 @@
     R.fx.setTransform(R.dpr, 0, 0, R.dpr, 0, 0); R.fx.clearRect(0, 0, R.cw, R.H);
     R.st.querySelector(".rgf").classList.remove("dim");
     rgBase(R, g);
-    var ds = d ? MON[d.getUTCMonth()].toUpperCase() + " " + d.getUTCDate() + ", " + d.getUTCFullYear() : "";
+    var ds = d ? MON[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear() : "";
     var nar = R.cw < 600;
-    R.st.querySelector(".rgpill").textContent = today ? (nar ? "TODAY · 12 MO" : "TODAY · 12-MONTH RANGE") : nar ? (j + 1) + "/" + R.days.length + " · " + ds.replace(/, \d+$/, "") : "ROUND " + (j + 1) + "/" + R.days.length + " · REPLAY FROM " + ds;
+    R.st.querySelector(".rgpill").textContent = today ? (nar ? "TODAY · 12 MO" : "TODAY · 12-MONTH RANGE") : nar ? (j + 1) + "/" + R.days.length + " · " + ds.replace(/, \d+$/, "") : "Round " + (j + 1) + "/" + R.days.length + " · REPLAY FROM " + ds;
     R.st.querySelector(".rgnext").textContent = today ? "Replay" : "Next";
     var beam = R.st.querySelector(".rgbeam"), orb = R.st.querySelector(".rgorb"), ring = R.st.querySelector(".rgring");
     beam.style.height = g.y1 + "px"; rgPlace(beam, g.xNow, 0); rgPlace(orb, g.xNow, g.Y(s.start));
-    ring.style.opacity = "0"; orb.querySelector("b").style.opacity = ""; orb.querySelector("b").textContent = today ? "NOW" : "FROM HERE";
+    ring.style.opacity = "0"; orb.querySelector("b").style.opacity = ""; orb.querySelector("b").textContent = today ? "NOW" : "From here";
     rgPrice(R, s.start, d);
     var rg = s.regime, chip = R.panel.querySelector(".rgchip");
-    chip.textContent = rg.label; chip.className = "rgchip " + (rg.label === "TRENDING" ? "tr" : "ch");
+    chip.textContent = rg.label.charAt(0) + rg.label.slice(1).toLowerCase(); chip.className = "rgchip " + (rg.label === "TRENDING" ? "tr" : "ch");
     R.panel.querySelector(".rgrs").textContent = "50-day slope " + sp(rg.slope * 100) + ", efficiency " + rg.eff.toFixed(2);
     rgLog(R, (today ? "Today, " : "Round " + (j + 1) + ", ") + ds + ": " + s.n + " paths from " + fmt(s.start) + (today ? " over 12 months." : " over 20 trading days, using only moves before this date."));
     if (R.rm) { rgFinish(R); return; }
@@ -669,7 +672,7 @@
       if (k === "sector") return esc(v); return v.toFixed(1) + "x"; };
     return '<section class="fund" aria-labelledby="fund-h"><h2 id="fund-h">Fundamentals</h2><div class="fgrid">' + FUND.map(function (f, i) {
       return '<div class="fc"><span class="label">' + f[1] + ' <button type="button" class="info" aria-label="What ' + f[1] + ' means" aria-describedby="ft' + i + '">i</button><span role="tooltip" id="ft' + i + '" class="tip">' + f[2] + '</span></span><b>' + val(f[0]) + "</b></div>";
-    }).join("") + '</div><p class="note">As reported by Yahoo Finance in the latest scan. Figures can be stale or missing. Not investment advice.</p></section>';
+    }).join("") + '</div><p class="note">As reported by Yahoo Finance in the latest scan. Figures can be stale or missing.</p></section>';
   }
 
   /* ---------- link from lookup results ---------- */
@@ -693,14 +696,14 @@
   function stock(root, sym) {
     var hash = location.hash;
     sym = String(sym || "").split("?")[0];
-    root.innerHTML = '<section class="hero"><span class="label">Stock</span><p class="lede">Loading...</p></section>';
+    root.innerHTML = '<section class="hero skelbox" aria-hidden="true"><span class="skel skel-title"></span><span class="skel skel-row"></span><span class="skel skel-row"></span></section>';
     root.classList.add("boot"); /* keep the footer below the fold until the page is drawn (no layout shift) */
     get().then(function (d) {
       if (location.hash !== hash) return;
       root.classList.remove("boot");
       var t = (sym || "").toUpperCase(), s = d.stocks[t] || d.stocks[sym];
       if (!s) {
-        root.innerHTML = '<section class="hero"><span class="label">Stock</span><h1>No call on <em>' + esc(sym) + '.</em></h1><p class="lede">Stock pages exist only for names the scanner has made a Bullish or Bearish call on. You can still <a href="#/lookup/' + encodeURIComponent(sym) + '">look it up</a>. Not investment advice.</p></section>';
+        root.innerHTML = '<section class="hero"><h1>No call on <em>' + esc(sym) + '.</em></h1><p class="lede">Stock pages exist only for names the scanner has made a Bullish or Bearish call on. You can still <a href="#/lookup/' + encodeURIComponent(sym) + '">look it up</a>.</p></section>';
         return;
       }
       var cur = ORDER.map(function (k) { return lensCard(k, s.current[k]); }).join("");
@@ -715,21 +718,21 @@
         s.graded.map(function (g) { return "<tr><td>" + esc(g.date) + "</td><td>" + esc(NAMES[g.lens]) + "</td><td>" + esc(g.call) + '</td><td class="num">' + g.window + 'd</td><td class="num">' + pctTxt(g.stock_return) + '</td><td class="num">' + pctTxt(g.excess) + "</td></tr>"; }).join("") +
         "</tbody></table></div></div>" : '<p class="note">Not graded yet. A call is graded from the next trading day\'s close, over 5, 20 and 60 trading days.</p>';
       var n = Object.keys(dates).length;
-      root.innerHTML = '<section class="hero"><span class="label">' + esc("Stock | " + (s.index ? s.index + " | " : "") + (s.sector || "")) + "</span><h1>" + esc(t) + ' <em style="font-size:.5em">' + esc(s.name) + "</em></h1>" +
+      root.innerHTML = '<section class="hero"><span class="label">' + esc((s.index ? s.index + " | " : "") + (s.sector || "")) + "</span><h1>" + esc(t) + ' <em style="font-size:.5em">' + esc(s.name) + "</em></h1>" +
         '<p class="lede">What the scanner currently says in each view, how its calls on this name have changed, and how they graded.</p>' +
         '<p class="v5link"><a class="btn ghost" href="#/lookup/' + encodeURIComponent(t) + '">Open in lookup</a></p></section>' +
         (s.chart ? '<section class="csec" aria-label="Price chart"><h2>Three years of price</h2>' + chartBox(t) + "</section>" : "") +
         (s.chart ? '<section class="csec kxsec" aria-label="Kronos model range"></section>' : "") + fundCard(s.fund) +
         '<section><h2>Current call by view</h2><div class="hzs">' + cur + "</div></section>" +
-        "<section><h2>Call and score history</h2><p class=\"note\" style=\"margin-top:6px\">" + n + " logged date" + (n === 1 ? "" : "s") + (n === 1 ? ". Only one scan so far, so there is no trend to show yet." : ".") + '</p><div class="twrap hist"><div class="tw" tabindex="0" role="region" aria-label="Call history"><table><tbody>' + hist + "</tbody></table></div></div></section>" +
-        "<section><h2>Graded calls</h2>" + gr + '<p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></section>';
+        "<section><h2>Call and score history</h2><p class=\"note\" style=\"margin-top:8px\">" + n + " logged date" + (n === 1 ? "" : "s") + (n === 1 ? ". Only one scan so far, so there is no trend to show yet." : ".") + '</p><div class="twrap hist"><div class="tw" tabindex="0" role="region" aria-label="Call history"><table><tbody>' + hist + "</tbody></table></div></div></section>" +
+        "<section><h2>Graded calls</h2>" + gr + '<p class="note">Mechanical rules on past data, not a forecast.</p></section>';
       var cb = root.querySelector(".chartbox"); if (cb) chart(cb);
       try { if (window.KRONOS) KRONOS.mount(root.querySelector(".kxsec"), t); } catch (e) { if (window.console) console.warn("kronos card failed", e); }
     }).catch(function () {
       if (location.hash !== hash) return;
       pending = null; // A malformed stock row must not poison subsequent visits.
       root.classList.remove("boot");
-      root.innerHTML = '<section class="hero"><h1>Stock data <em>unavailable.</em></h1><p class="lede">Not investment advice.</p></section>';
+      root.innerHTML = '<section class="hero"><h1>Stock data <em>unavailable.</em></h1><p class="lede">The stock file could not be loaded. Try again later.</p></section>';
     });
   }
 

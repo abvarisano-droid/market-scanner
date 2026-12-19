@@ -19,7 +19,7 @@ const node = () => ({
 
 async function boot({hash="#/scan", asof=old, today=next, files={}}={}) {
   const events = {}, elements = {};
-  for (const id of ["app","asof","wd","hn","cv","pr","lf","lstage"]) elements[id] = node();
+  for (const id of ["app","asof","asofbadge","wd","hn","cv","pr","lf","lstage"]) elements[id] = node();
   elements.cv.parentNode = node();
   if (files.chart) {
     const box = node(), plot = elements.plot = node(), table = elements.table = node();
@@ -46,7 +46,7 @@ async function boot({hash="#/scan", asof=old, today=next, files={}}={}) {
     }
   });
   context.window = context;
-  for (const file of ["tickerfile.js","indicators.js","stale.js","v5.js","app.js"]) {
+  for (const file of ["tickerfile.js","indicators.js","stale.js","answer.js","v5.js","app.js"]) {
     // Stub the canvas replay only. The router, status text, dashboard and stock views run unchanged.
     if (file === "app.js") context.V5.hero = () => null;
     vm.runInContext(fs.readFileSync(path.join(__dirname,"../site",file),"utf8"), context, {filename:file});
@@ -61,7 +61,7 @@ test("delayed history, failed watchdog and next-day recovery on both routes", as
     let finish;
     const pending = new Promise(resolve => {finish=resolve;});
     const page = await boot({hash, today:"2026-12-13", files:{watchdog:()=>pending}});
-    assert.match(page.app.innerHTML, hash === stock ? /Synthetic/ : /Daily scan/);
+    assert.match(page.app.innerHTML, hash === stock ? /Synthetic/ : /stocks in/);
     assert.match(page.wd.textContent, /5 days old.*delayed/);
     finish({missed:["2026-12-09",old,"2026-12-12",null]});
     await flush();
@@ -71,7 +71,7 @@ test("delayed history, failed watchdog and next-day recovery on both routes", as
       assert.match(failed.wd.textContent,/delayed\.$/);
     }
     const fresh = await boot({hash,asof:next,files:{watchdog:()=>({missed:["2026-12-09",next]})}});
-    assert.match(fresh.app.innerHTML, hash === stock ? /Synthetic/ : /Daily scan/);
+    assert.match(fresh.app.innerHTML, hash === stock ? /Synthetic/ : /stocks in/);
     assert.match(fresh.wd.textContent,/0 days old\. Scan missed on 2026-12-09\.$/);
     assert.equal((await boot({hash,asof:next})).wd.hidden,true);
   }
@@ -81,7 +81,7 @@ test("an unavailable track record cannot block the scan or its delay warning", a
   for (const track of [()=>new Promise(()=>{}), ()=>undefined, ()=>"{"]) {
     const p = await boot({files:{track}});
     assert.match(p.wd.textContent,/delayed/);
-    assert.match(p.app.innerHTML,/Daily scan/);
+    assert.match(p.app.innerHTML,/stocks in/);
     await p.go(stock);
     assert.match(p.app.innerHTML,/Synthetic/);
   }
@@ -114,7 +114,7 @@ test("late detail failure cannot overwrite the dashboard", async () => {
   await p.go("#/scan");
   finish(undefined);
   await flush();
-  assert.match(p.app.innerHTML,/Daily scan/);
+  assert.match(p.app.innerHTML,/stocks in/);
 });
 
 test("an open tab updates scan age on return after UTC midnight", async () => {
@@ -132,7 +132,7 @@ test("the landing dashboard and stock page reject broken summaries and recover o
     }
     const p = await boot({hash,asof:next});
     assert.match(p.app.innerHTML,hash ? /Synthetic/ : /Scan at a glance/);
-    assert.equal(p.asof.textContent,"(latest scan 2026-12-14)");
+    assert.match(p.asofbadge.innerHTML,/2026-12-14/);
   }
 });
 
@@ -154,7 +154,7 @@ if (process.argv[2]) test("watchdog reports flow from missed days to a newer sca
       const p = await boot({hash, asof:report.last_scan, today:report.checked_at.slice(0,10), files:{watchdog:()=>report}});
       assert.equal(p.wd.textContent.includes("delayed"),report === late);
       assert.match(p.wd.textContent,/Scans missed on 2026-12-09, 2026-12-10, 2026-12-11\.$/);
-      assert.match(p.app.innerHTML,hash === stock ? /Synthetic/ : /Daily scan/);
+      assert.match(p.app.innerHTML,hash === stock ? /Synthetic/ : /stocks in/);
     }
   }
 });

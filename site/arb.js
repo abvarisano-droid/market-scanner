@@ -109,7 +109,7 @@
         return '<li><span class="chip' + (s.status === "open" ? " bear" : "") + '">' + esc(s.status === "open" ? "Open" : "Done") + "</span> <b>" + esc(s.name) + "</b> " +
           flag(s) + " " + src(s) + (s.note ? '<span class="arb-note">' + esc(s.note) + "</span>" : "") + "</li>";
       }).join("") + "</ul>" +
-      '<p class="arb-note">Implied chance ' + pct(c.implied_chance, 0) + ": rough, assumes the stock falls back to the unaffected price if the deal breaks. Not investment advice.</p>";
+      '<p class="arb-note">Implied chance ' + pct(c.implied_chance, 0) + ": rough, assumes the stock falls back to the unaffected price if the deal breaks.</p>";
     panel.classList.remove("in");
     void panel.offsetWidth;  // restart the fade (transform and opacity only)
     panel.classList.add("in");
@@ -150,7 +150,12 @@
   }).then(function (data) {
     S.deals = data.deals || [];
     document.getElementById("arb-asof").textContent = S.deals.length + " deals \u00b7 prices as of " + (data.as_of || "unknown") + " \u00b7 terms as of " + (data.deals_as_of || "unknown");
-    document.getElementById("asof").textContent = "(prices as of " + (data.as_of || "unknown") + ", terms as of " + (data.deals_as_of || "unknown") + ")";
+    var bd = document.getElementById("asofbadge");
+    if (bd && window.ANSWER && data.as_of) {
+      var b = ANSWER.badge(data.as_of, new Date().toISOString().slice(0, 10));
+      bd.className = "asofbadge" + (b.stale ? " stale" : "");
+      bd.textContent = "Prices: " + b.text.charAt(0).toLowerCase() + b.text.slice(1);
+    }
     var want = decodeURIComponent(location.hash.replace(/^#/, ""));
     var ids = S.deals.map(function (d) { return d.id; });
     S.sel = ids.indexOf(want) >= 0 ? want : (sorted()[0] || {}).id;
@@ -158,6 +163,6 @@
     drawPanel(false);
   }).catch(function () {
     document.getElementById("arb-asof").textContent = "Deal data could not be loaded";
-    rowsEl.innerHTML = '<tr><td colspan="8">The deal file could not be loaded. Try again later. Not investment advice.</td></tr>';
+    rowsEl.innerHTML = '<tr><td colspan="8">The deal file could not be loaded. Try again later.</td></tr>';
   });
 })();

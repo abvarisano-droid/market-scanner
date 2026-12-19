@@ -13,7 +13,46 @@
   function pct(x, d) { if (x == null || x !== x) return "n/a"; return (x >= 0 ? "+" : "") + (x * 100).toFixed(d == null ? 1 : d) + "%"; }
   function sgn(v) { v = Math.round(v); return S.hz === "mispricing" ? (v > 0 ? "+" : "") + v : String(v); }
   function cls(l) { return l === "Bullish" ? "" : l === "Bearish" ? "bear" : "neutral"; }
+  /* Sets above 8 items are split into labelled groups of about 7, in order, so every item stays reachable. */
+  function chunk(items, attrs, noun) {
+    if (items.length <= 8) return items.join("");
+    var per = Math.ceil(items.length / Math.ceil(items.length / 7)), out = "";
+    for (var i = 0; i < items.length; i += per) out += "<div " + attrs + ' role="group" aria-label="' + noun + " " + (i + 1) + " to " + Math.min(i + per, items.length) + '">' + items.slice(i, i + per).join("") + "</div>";
+    return out;
+  }
   function load(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function today() { return new Date().toISOString().slice(0, 10); }
+
+  /* data states: skeleton rows for loading, a designed empty state, text for error. No spinner, no "Loading..." text. */
+  function skeleton(rows) {
+    var r = ""; for (var i = 0; i < (rows || 3); i++) r += '<span class="skel skel-row"></span>';
+    return '<section class="hero skelbox" aria-hidden="true"><span class="skel skel-title"></span>' + r + "</section>";
+  }
+  /* ", N days old" (plus ", stale" past 4 days) for any dataset with its own date */
+  function ageOf(d) {
+    var b = window.ANSWER ? ANSWER.badge(d, today()) : null;
+    return !b || b.days == null ? "" : ", " + b.days + (b.days === 1 ? " day old" : " days old") + (b.stale ? ", stale" : "");
+  }
+  function emptyState(what, creates) { return '<div class="empty" role="status"><b>' + what + "</b>" + creates + "</div>"; }
+
+  /* persistent as-of badge with the age in days; the words (and the icon) carry the state, not the color */
+  function showBadge(asof) {
+    var el = document.getElementById("asofbadge"); if (!el || !window.ANSWER) return;
+    var b = ANSWER.badge(asof, today());
+    el.classList.toggle("stale", b.stale);
+    el.innerHTML = (b.stale ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + esc(b.text) + "</span>";
+  }
+
+  /* answer-first header: one sentence, then 5 to 7 metrics, each with a comparison (no prior where the data has none) */
+  function answerHeader(L, hz, prior) {
+    var m = ANSWER.metrics(L, hz, prior);
+    return '<p class="answerline">' + esc(ANSWER.sentence(L, hz)) + '</p><dl class="metrics" aria-label="Scan at a glance">' + metricsHtml(m) + "</dl>";
+  }
+  function metricsHtml(m) {
+    return m.map(function (k) {
+      return "<div><dt>" + esc(k.label) + '</dt><dd><span class="mv">' + esc(k.value) + '</span><span class="mc">' + esc(k.compare) + "</span></dd></div>";
+    }).join("");
+  }
 
   /* ---------- funnel dot field ---------- */
   var CAP = [
@@ -70,11 +109,9 @@
         else { var prev = d.lvl >= stage - 1; a = d.lvl >= stage ? 0.85 : (d.lvl === stage - 1 ? 0.85 - 0.77 * p : 0.08); if (!prev) a = 0.08; }
         var picked = d.lvl === 3 && stage === 3;
         var r = d.r * (picked ? 1 + 1.2 * p : 1) + pull;
-        if (picked) { ctx.shadowColor = "#34e0d6"; ctx.shadowBlur = 14 * p; } else ctx.shadowBlur = 0;
-        ctx.fillStyle = picked ? "rgba(120,245,236," + a + ")" : surv ? "rgba(52,224,214," + a * 0.75 + ")" : "rgba(150,142,120," + a + ")";
+        ctx.fillStyle = picked ? "rgba(230,233,235," + a + ")" : surv ? "rgba(201,211,218," + a * 0.75 + ")" : "rgba(155,162,168," + a + ")";
         ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
       }
-      ctx.shadowBlur = 0;
     }
     /* a lens switch redraws the view; it keeps the step the reader was on instead of restarting the story */
     var keep = S.keep; S.keep = false;
@@ -148,22 +185,22 @@
   function heatColor(v, max) {
     if (v == null) return "rgba(126,132,136,.14)";
     var t = Math.max(-1, Math.min(1, v / max)), a = (0.14 + 0.5 * Math.abs(t)).toFixed(2);
-    return t >= 0 ? "rgba(52,224,214," + (a * 0.6).toFixed(2) + ")" : "rgba(255,122,69," + (a * 0.6).toFixed(2) + ")";
+    return t >= 0 ? "rgba(201,211,218," + (a * 0.6).toFixed(2) + ")" : "rgba(255,122,69," + (a * 0.6).toFixed(2) + ")";
   }
   function relTxt(v) { return v == null ? "n/a" : (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%"; }
   function sectorHtml(secs) {
     if (!secs || !secs.length) return "";
     var mx = 0.01;
     secs.forEach(function (s) { mx = Math.max(mx, Math.abs(s.rel_1w || 0), Math.abs(s.rel_1m || 0)); });
-    var tiles = secs.map(function (s, i) {
+    var tiles = chunk(secs.map(function (s, i) {
       var det = "Calls by view (Bullish / Bearish): " + HZ.map(function (h) { var c = s.calls[h[0]]; return h[1] + " " + c.Bullish + " / " + c.Bearish; }).join(", ") + ". " + s.n + " stocks in the scan.";
       return '<button type="button" class="sec" data-i="' + i + '" aria-pressed="false" title="' + esc(s.name + ". " + det) + '">' +
         '<span class="sname">' + esc(s.name) + '</span>' +
         '<span class="cell" style="background:' + heatColor(s.rel_1w, mx) + '"><span class="label">1 week</span><b>' + relTxt(s.rel_1w) + '</b></span>' +
         '<span class="cell" style="background:' + heatColor(s.rel_1m, mx) + '"><span class="label">1 month</span><b>' + relTxt(s.rel_1m) + '</b></span>' +
         '<span class="bb"><span class="pos">' + s.bullish + ' Bullish</span><span class="neg">' + s.bearish + ' Bearish</span></span></button>';
-    }).join("");
-    return '<section class="heat"><h2>Sector heat</h2><p class="lede">Each sector\'s average move in local currency returns minus the S&amp;P 500 (SPY) over 1 week and 1 month, with how many of its stocks the mispricing view calls Bullish or Bearish. Cyan is ahead of the index, orange is behind, gray is level. Tap a tile for the other views.</p>' +
+    }), 'class="secgrp"', "Sectors");
+    return '<section class="heat"><h2>Sector heat</h2><p class="lede">Each sector\'s average move in local currency returns minus the S&amp;P 500 (SPY) over 1 week and 1 month, with how many of its stocks the mispricing view calls Bullish or Bearish. Light gray is ahead of the index, orange is behind, dark gray is level. Tap a tile for the other views.</p>' +
       '<div class="twrap"><span class="swipe" id="hsw" aria-hidden="true">Swipe for more &rarr;</span><div class="tw heatrow" id="hrow">' + tiles + '</div></div>' +
       '<p class="note" id="hdet" aria-live="polite">Tap a sector to see its calls in every view.</p></section>';
   }
@@ -206,6 +243,16 @@
       }).join("");
   }
 
+  /* fills the Picks comparison from the prior scan once v5.json (changes vs the previous scan) arrives; without it the tile keeps "no prior" */
+  function priorCompare(L, hz) {
+    if (!window.V5 || !V5.data) return;
+    V5.data().then(function (d) {
+      var c = d && d.changes, dl = app.querySelector(".metrics");
+      if (!c || c.empty || !dl || !dl.isConnected) return;
+      dl.innerHTML = metricsHtml(ANSWER.metrics(L, hz, { date: c.previous, "new": c["new"].length, flipped: c.flipped.length }));
+    }).catch(function () {});
+  }
+
   function home() {
     var L = S.latest;
     var f = L.funnel[S.hz];
@@ -216,10 +263,10 @@
     var body = '<p class="note">' + HZHELP[S.hz] + '</p><div class="cols fade"><div class="bull"><div class="listhead"><h3>Bullish</h3><span class="label">' + h.counts.Bullish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bull, "bull") +
       '</div><div class="bear"><div class="listhead"><h3>Bearish</h3><span class="label">' + h.counts.Bearish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bear, "bear") + "</div></div>";
     var nIdx = Object.keys(L.funnel.by_index).length;
-    var chips = L.indexes.map(function (i) { return '<span class="ix"><span class="label">' + esc(i.name) + '</span><b class="' + (i.chg_1d == null ? "" : i.chg_1d < 0 ? "neg" : "pos") + '">' + pct(i.chg_1d) + "</b></span>"; }).join("");
+    var chips = chunk(L.indexes.map(function (i) { return '<span class="ix"><span class="label">' + esc(i.name) + '</span><b class="' + (i.chg_1d == null ? "" : i.chg_1d < 0 ? "neg" : "pos") + '">' + pct(i.chg_1d) + "</b></span>"; }), 'class="ixg"', "Indexes");
     app.innerHTML =
-      '<section class="hero"><span class="label">Daily scan across ' + nIdx + ' indexes &middot; as of ' + esc(L.asof) + "</span>" +
-      '<h1>' + f.universe.toLocaleString() + ' stocks in.<br><em>' + f.picks + ' setups out.</em></h1>' +
+      '<section class="hero answer">' +
+      '<h1>' + f.universe.toLocaleString() + ' stocks in.<br><em>' + f.picks + ' setups out.</em></h1>' + answerHeader(L, S.hz, null) +
       '<p class="lede">Every weekday after the close we run each stock from the major indexes through data checks, a valuation model and a handful of plain price rules, then rank the strongest bullish and bearish setups. Every call is logged, then graded against the S&amp;P 500 as its windows close, in public.</p>' +
       '<div class="field"><canvas id="cv" aria-label="Animated field of dots. Each dot is a stock, narrowing from the full universe to the final picks." role="img"></canvas>' +
       '<div class="stages">' + ["Universe", "Passed checks", "Scored", "Picks"].map(function (n) { return '<button type="button" class="stage"><span class="k">' + n + '</span><span class="n">0</span></button>'; }).join("") + "</div></div>" +
@@ -228,6 +275,7 @@
     sectorWire(L.sectors);
     requestAnimationFrame(function () { app.classList.remove("boot"); app.removeAttribute("aria-busy"); });
     if (window.V5) V5.changes(app);
+    priorCompare(L, S.hz);
     var cv = document.getElementById("cv");
     funnel(cv, f, [].slice.call(app.querySelectorAll(".stage .n")), [].slice.call(app.querySelectorAll(".stage")));
     [].forEach.call(app.querySelectorAll(".tab"), function (b) {
@@ -239,34 +287,27 @@
     });
   }
 
-  /* v8 KPI tiles under the replay: the same four facts the landing already states, nothing new */
-  function kpis(f, nIdx, asof) {
-    var t = [["Stocks scanned", f.universe.toLocaleString(), "from the major indexes"], ["Setups out", String(f.picks), "bullish and bearish"],
-      ["Indexes", String(nIdx), "in the scan"], ["Latest scan", esc(asof), "after the US close"]];
-    return '<section class="v8kpis" aria-label="Scan at a glance">' + t.map(function (k) {
-      return '<div class="lg-tile v8kpi"><span class="lg-label">' + k[0] + '</span><b class="lg-num">' + k[1] + '</b><span class="lg-sub">' + k[2] + "</span></div>";
-    }).join("") + "</section>";
-  }
-
   /* ---------- landing: the replay is the hero, then one line, the ticker search and three ways in ----------
      Spec: docs/forecast-cone-animation.md (landing section). The scan itself moved one click deeper, to #/scan. */
   function landing() {
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
     app.innerHTML =
-      '<div class="desk"><div class="desk-title"><span class="label">Scan date &middot; ' + esc(L.asof) + '</span>' +
+      '<div class="desk"><div class="desk-title">' +
       '<h1>Market replay</h1></div><div class="desk-find">' +
       '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
       '<p class="note lnote" id="lmsg" role="status"></p></div><a class="desk-scan" href="#/scan">View scan <span aria-hidden="true">&rarr;</span></a></div>' +
+      '<section class="answer" aria-label="Today at a glance">' + answerHeader(L, "mispricing", null) + "</section>" +
       '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
-      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + dropNote() + kpis(f, nIdx, L.asof) +
+      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + dropNote() +
       '<section class="lcards" aria-label="Where to go next">' +
-      '<a class="lcard" href="#/scan"><span class="label">Today\u2019s scan</span><b>' + f.universe.toLocaleString() + " in, " + f.picks + ' setups out</b><span class="lsub">The full funnel, sectors and the ranked bullish and bearish lists, as of ' + esc(L.asof) + '.</span><span class="lgo">Open the scan &rarr;</span></a>' +
+      '<a class="lcard" href="#/scan"><span class="label">Today\u2019s scan</span><b>' + f.universe.toLocaleString() + " in, " + f.picks + ' setups out</b><span class="lsub">The full funnel, sectors and the ranked bullish and bearish lists.</span><span class="lgo">Open the scan &rarr;</span></a>' +
       '<a class="lcard" id="lcs" href="#/lookup"><span class="label">Stock pages</span><b>Three years of price</b><span class="lsub">Candles, indicator layers, the volatility cone and the full five-round replay.</span><span class="lgo">Open a stock &rarr;</span></a>' +
       '<a class="lcard" href="#/track"><span class="label">Track record</span><b>Every call logged</b><span class="lsub">Each call is scored against the S&amp;P 500 over 5, 20 and 60 trading days once each window closes, misses included. Early results are noise, not proof.</span><span class="lgo">See the record &rarr;</span></a></section>';
     requestAnimationFrame(function () { app.classList.remove("boot"); app.removeAttribute("aria-busy"); });
+    priorCompare(L, "mispricing");
     var host = document.getElementById("lstage"), stocks = {};
     S.rgW = window.innerWidth;
     S.rg = V5.hero({ host: host, after: host, side: host.clientWidth >= 900, onTicker: function (t, d) {
@@ -287,8 +328,8 @@
   function spark(vals) {
     var w = 600, h = 110, mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), sp = mx - mn || 1;
     var pts = vals.map(function (v, i) { return (i / (vals.length - 1) * w).toFixed(1) + "," + (h - 8 - (v - mn) / sp * (h - 16)).toFixed(1); });
-    return '<svg class="spark" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Last ' + vals.length + ' closes"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34e0d6" stop-opacity=".28"/><stop offset="1" stop-color="#34e0d6" stop-opacity="0"/></linearGradient></defs>' +
-      '<polygon points="0,' + h + " " + pts.join(" ") + " " + w + "," + h + '" fill="url(#g)"/><polyline points="' + pts.join(" ") + '" fill="none" stroke="#34e0d6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+    return '<svg class="spark" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Last ' + vals.length + ' closes"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d3da" stop-opacity=".28"/><stop offset="1" stop-color="#c9d3da" stop-opacity="0"/></linearGradient></defs>' +
+      '<polygon points="0,' + h + " " + pts.join(" ") + " " + w + "," + h + '" fill="url(#g)"/><polyline points="' + pts.join(" ") + '" fill="none" stroke="#c9d3da" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
   }
 
   function hzCard(name, r, signed) {
@@ -301,14 +342,14 @@
   function lookup(sym) {
     if (!S.lk) {
       app.classList.add("boot"); /* footer stays below the fold while the ticker file loads */
-      app.innerHTML = '<section class="hero"><span class="label">Ticker lookup</span><h1>Look up <em>any</em> name.</h1><p class="lede" role="status">Loading every scored ticker...</p></section>';
+      app.innerHTML = '<section class="hero"><h1>Look up <em>any</em> name.</h1><span class="skel skel-row" role="status" aria-label="Ticker list is on its way"></span></section>';
       load("data/latest.json").then(function (d) { S.lk = d.lookup; app.classList.remove("boot"); if (/^#\/lookup/.test(location.hash)) lookup(sym); })
-        .catch(function () { app.classList.remove("boot"); if (!/^#\/lookup/.test(location.hash)) return; app.innerHTML = '<section class="hero"><h1>Lookup <em>unavailable.</em></h1><p class="lede">The ticker file could not be loaded. Try again later. Not investment advice.</p></section>'; });
+        .catch(function () { app.classList.remove("boot"); if (!/^#\/lookup/.test(location.hash)) return; app.innerHTML = '<section class="hero"><h1>Lookup <em>unavailable.</em></h1><p class="lede">The ticker file could not be loaded. Try again later.</p></section>'; });
       return;
     }
     var LK = S.lk, keys = Object.keys(LK).sort();
     var picks = S.latest.horizons.mispricing.top_bull.slice(0, 4).concat(S.latest.horizons.mispricing.top_bear.slice(0, 3)).map(function (r) { return r.ticker; });
-    app.innerHTML = '<section class="hero"><span class="label">Ticker lookup</span><h1>Look up <em>any</em> name.</h1>' +
+    app.innerHTML = '<section class="hero"><h1>Look up <em>any</em> name.</h1>' +
       '<p class="lede">Type a ticker to see the mispricing score, both technical horizons, the reasons behind each score, and its last 60 closes.</p>' +
       '<form class="search" id="f" autocomplete="off"><input type="search" id="q" list="tl" placeholder="Try ' + esc(picks[0] || "a ticker") + '" aria-label="Ticker" value="' + esc(sym || "") + '"><datalist id="tl">' + keys.map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist></form>" +
       '<div class="sugg">' + picks.map(function (p) { return '<button type="button" data-t="' + esc(p) + '">' + esc(p) + "</button>"; }).join("") + '</div><div id="res"></div></section>';
@@ -321,7 +362,7 @@
       if (!r) { res.innerHTML = '<p class="note">No scored data for "' + esc(v) + '" in the latest scan. It may be outside the universe or failed a data check.</p>'; return; }
       var price = r.ch && window.V5 ? V5.chartBox(v) : (r.spark && r.spark.length >= 2 ? spark(r.spark) + '<p class="note">Last 60 closes. The full 3-year chart and price tiles are drawn only for tickers the scan has called.</p>' : '<p class="note">No price history for this ticker in the latest scan.</p>');
       res.innerHTML = '<div class="card fade"><span class="label">' + esc((r.ix && r.ix.length > 1 ? r.ix.join(", ") + " | " : r.i ? r.i + " | " : "") + (r.s || "")) + "</span><h2>" + esc(v) + " <span style=\"color:var(--muted);font-size:.5em\">" + esc(r.n) + '</span></h2><div class="meta"><span class="label">Last close ' + (r.c == null ? "n/a" : (Math.abs(r.c) < 1 ? String(+r.c.toPrecision(4)) : r.c.toFixed(2)) + (r.cur ? " " + esc(r.cur) : "")) + '</span><span class="label">As of ' + esc(S.latest.asof) + "</span></div>" +
-        price + '<div class="hzs">' + hzCard("Mispricing", r.mp, true) + hzCard("Short-term", r.st) + hzCard("Swing", r.sw) + '</div><p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></div>';
+        price + '<div class="hzs">' + hzCard("Mispricing", r.mp, true) + hzCard("Short-term", r.st) + hzCard("Swing", r.sw) + '</div><p class="note">Mechanical rules on past data, not a forecast.</p></div>';
       var cb = res.querySelector(".chartbox"); if (cb) V5.chart(cb);
       if (window.V5) V5.link(res, v);
     }
@@ -391,8 +432,8 @@
     var D = S.lt, c = D.coverage;
     function head(k, label, sortable) { return "<th" + (k && LT.sort === k ? ' aria-sort="descending"' : "") + ">" + label + "</th>"; }
     var tbl = '<table id="lttable"><thead><tr><th>Name</th>' + head("ck", "Checks") + head("rev_cagr", "Revenue CAGR") + head(0, "Op margin, 5y change") + head("fcf_margin", "FCF margin") + head("roic", "ROIC proxy") + head(0, "Shares, 2y") + head("debt_ebitda", "Debt / EBITDA") + head(0, "FCF yield") + head(0, "EV / EBITDA") + "</tr></thead><tbody id=\"ltbody\"></tbody></table>";
-    app.innerHTML = '<section class="hero"><span class="label">Long-term</span><h1>Ten years of <em>10-K numbers.</em></h1>' +
-      '<p class="label" id="lt-asof">Long-term data as of ' + esc(D.built || "unknown") + "</p>" +
+    app.innerHTML = '<section class="hero"><h1>Ten years of <em>10-K numbers.</em></h1>' +
+      '<p class="label" id="lt-asof">Long-term data as of ' + esc(D.built || "unknown") + ageOf(D.built) + "</p>" +
       '<p class="lede">Quality and valuation for ' + D.count + " of " + D.universe + " S&amp;P 500 names, built only from annual SEC filings. Every figure links to the filing it came from. Mechanical rules on reported numbers: not forecasts, and nothing here is a recommendation. <strong>Not investment advice.</strong></p></section>" +
       '<section class="lt"><div class="ltbar"><label class="label" for="ltq">Find a name</label><input id="ltq" type="search" placeholder="Ticker or company" autocomplete="off" value="' + esc(LT.q) + '">' +
       '<label class="label" for="lts">Sort by</label><select id="lts"><option value="ck">Checks passed</option><option value="rev_cagr">Revenue CAGR</option><option value="fcf_margin">FCF margin</option><option value="roic">ROIC proxy</option><option value="debt_ebitda">Lowest debt / EBITDA</option><option value="t">Ticker A to Z</option></select></div>' +
@@ -423,11 +464,30 @@
     draw(); watchScroll("lt");
   }
 
+  /* sorted, direct-labelled bars replace the old donut: progress to the minimum sample, then average excess vs the S&P 500 per lens */
+  function trackBars(T, p, noise) {
+    var rows = Object.keys(T.by_lens).map(function (k) {
+      var L = T.by_lens[k], best = null;
+      Object.keys(L.windows).forEach(function (w) { if (L.windows[w].graded > 0) best = w; });
+      var v = best && L.windows[best].avg_excess_pct != null ? L.windows[best].avg_excess_pct : null;
+      return { name: HZNAME[k] || k, v: v, best: best };
+    }).sort(function (a, b) { return (b.v == null ? -Infinity : b.v) - (a.v == null ? -Infinity : a.v); });
+    var mx = Math.max.apply(null, rows.map(function (r) { return r.v == null ? 0 : Math.abs(r.v); }).concat([0.01]));
+    var bars = rows.map(function (r) {
+      if (r.v == null) return '<div class="tbrow"><span>' + esc(r.name) + '</span><span class="tbtrack"></span><span class="tbv">none graded yet</span></div>';
+      var w = (Math.abs(r.v) / mx * 50).toFixed(1);
+      return '<div class="tbrow"><span>' + esc(r.name) + '</span><span class="tbtrack"><i class="' + (r.v < 0 ? "neg" : "") + '" style="width:' + w + "%;" + (r.v < 0 ? "right:50%" : "left:50%") + '"></i></span><span class="tbv">' + (r.v >= 0 ? "+" : "") + r.v.toFixed(2) + "% " + (r.v >= 0 ? "ahead" : "behind") + "</span></div>";
+    }).join("");
+    var prog = '<div class="tbrow"><span>Trading days</span><span class="tbtrack prog"><i style="left:0;width:' + (p * 100).toFixed(1) + '%"></i></span><span class="tbv">' + T.trading_days + " of " + T.min_days + "</span></div>";
+    return '<div class="trackbars" role="group" aria-label="Track record at a glance"><h2>' + (noise ? "Still noise: " + T.trading_days + " of " + T.min_days + " trading days" : "Past " + T.min_days + " trading days") + "</h2>" + prog +
+      '<p class="tbnote">Average excess vs the S&amp;P 500 at the longest window graded so far, sorted high to low.</p>' + bars + "</div>";
+  }
+
   function track() {
     if (!S.track) {
       var hash = location.hash, request = load("data/track.json");
       S.trackRequest = request;
-      app.textContent = "Loading track record...";
+      app.innerHTML = skeleton(4);
       request.then(function (record) {
         if (location.hash !== hash || request !== S.trackRequest) return;
         if (!record || record.asof !== S.latest.asof) throw new Error("Track date mismatch");
@@ -440,7 +500,7 @@
       });
       return;
     }
-    var T = S.track, C = 2 * Math.PI * 96, p = Math.min(1, T.trading_days / T.min_days), noise = T.trading_days < T.min_days;
+    var T = S.track, p = Math.min(1, T.trading_days / T.min_days), noise = T.trading_days < T.min_days;
     var FG = T.first_grades || {}, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     function day(d) { var x = String(d || "").split("-"); return x.length === 3 ? MON[+x[1] - 1] + " " + (+x[2]) : ""; }
     var due5 = day(FG["5"]);
@@ -454,27 +514,23 @@
     var tbl = rows.length ? scrollRegion('<table><thead><tr><th>Called</th><th>Name</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
       rows.map(function (g) {
         return "<tr><td>" + esc(g.date) + '</td><td><a class="tk" href="#/lookup/' + encodeURIComponent(g.ticker) + '">' + esc(g.ticker) + "</a></td><td>" + esc(HZNAME[g.lens] || g.lens) + "</td><td>" + esc(g.label) + '</td><td class="num">' + g.window + 'd</td><td class="num">' + pct(g.stock_return) + '</td><td class="num ' + (g.excess >= 0 ? "pos" : "neg") + '">' + pct(g.excess) + "</td></tr>";
-      }).join("") + "</tbody></table>", "Graded calls table", "graded") : '<p class="note">No graded calls yet. A call is graded from the next trading day\'s close, over 5, 20 and 60 trading days, so the first results appear after a week.</p>';
-    app.innerHTML = '<section class="hero"><span class="label">Track record</span><h1>' + (noise ? "Still <em>noise.</em>" : "Still a <em>small sample.</em>") + "</h1>" +
+      }).join("") + "</tbody></table>", "Graded calls table", "graded") : emptyState("No graded calls yet", "Graded calls will appear here once the first 5 trading day window closes. The daily scan logs every call; grading runs by itself after each window.");
+    app.innerHTML = '<section class="hero"><h1>' + (noise ? "Still <em>noise.</em>" : "Still a <em>small sample.</em>") + "</h1>" +
       '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the next trading day\'s close, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it. ' + esc(T.note) + "</p>" +
       '<p class="lede sample" id="sample-size"><strong>Sample size:</strong> ' + T.calls_logged.toLocaleString() + " calls logged, " + T.graded.length.toLocaleString() + " graded, across " + T.trading_days + " trading day" + (T.trading_days === 1 ? "" : "s") + ". " + (due5 && !T.graded.length ? "Nothing can be graded yet: the shortest window is 5 trading days, so the first grades land after the " + due5 + " close, then 20-day grades after " + day(FG["20"]) + " and 60-day grades after " + day(FG["60"]) + ". " : "") + (noise ? "Day " + T.trading_days + " of " + T.min_days + ": under " + T.min_days + " trading days this is still noise, do not read skill into it." : "Past " + T.min_days + " trading days, but a few months of calls is still a small sample.") +
       " Each hit rate shows n, the number of graded calls, and a 95% range (Wilson interval) that is wide when n is small. Calls made on the same day share market conditions, so the true range is wider still.</p>" +
-      '<div class="ringwrap"><div class="ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="96" fill="none" stroke="#0a1522" stroke-width="8"/><circle class="p" id="pr" cx="110" cy="110" r="96" fill="none" stroke="#34e0d6" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/></svg>' +
-      '<div class="c" role="img" aria-label="' + esc(noise ? "still noise" : "past " + T.min_days + " trading days") + ", " + T.trading_days + " of " + T.min_days + ' trading days"><b>' + T.trading_days + '</b><span class="label">of ' + T.min_days + ' trading days</span><span class="label" style="color:var(--hi);margin-top:6px">' + (noise ? "still noise" : "past " + T.min_days + " days") + "</span></div></div>" +
+      trackBars(T, p, noise, stat) +
       '<div class="stats">' + stat("mispricing") + stat("short_term") + stat("swing") + '<div class="stat"><span class="label">Calls logged</span><div class="v">' + T.calls_logged.toLocaleString() + '</div><span class="label">' + T.pending + " pending</span></div>" +
-      '<div class="stat"><span class="label">Rule</span><div class="v" style="font-size:18px">Append-only: a check fails if a past row is edited, removed or reordered.</div></div></div></div></section>' +
-      '<section><h2>Graded calls</h2><p class="lede" style="margin-top:6px">Most recent 40 of the latest 300 graded calls shown here. <a href="https://github.com/abvarisano-droid/market-scanner/blob/main/data/picks.csv" target="_blank" rel="noopener">Full ledger</a> (every call, logged once and never replaced by a later run). Every row carries a hash chain value, so a check fails if any past row is edited, removed or reordered, and the record is snapshotted weekly. Neutral names are never called. Results this early are not evidence of skill.</p>' + tbl + "</section>";
+      '<div class="stat"><span class="label">Rule</span><div class="v" style="font-size:18px">Append-only: a check fails if a past row is edited, removed or reordered.</div></div></div></section>' +
+      '<section><h2>Graded calls</h2><p class="lede" style="margin-top:8px">Most recent 40 of the latest 300 graded calls shown here. <a href="https://github.com/abvarisano-droid/market-scanner/blob/main/data/picks.csv" target="_blank" rel="noopener">Full ledger</a> (every call, logged once and never replaced by a later run). Every row carries a hash chain value, so a check fails if any past row is edited, removed or reordered, and the record is snapshotted weekly. Neutral names are never called. Results this early are not evidence of skill.</p>' + tbl + "</section>";
     watchScroll("graded");
     if (window.V5) V5.report(app);
-    var pr = document.getElementById("pr");
-    if (reduce) pr.style.strokeDashoffset = C * (1 - p);
-    else requestAnimationFrame(function () { requestAnimationFrame(function () { pr.style.strokeDashoffset = C * (1 - p); }); });
   }
 
   function loadLT() {
-    app.innerHTML = '<section class="hero"><span class="label">Long-term</span><p class="lede">Loading SEC filings data...</p></section>';
+    app.innerHTML = skeleton(5);
     load("data/longterm.json").then(function (d) { S.lt = d; if (location.hash.indexOf("#/longterm") === 0) longterm(); })
-      .catch(function () { app.innerHTML = '<section class="hero"><h1>Long-term data <em>unavailable.</em></h1><p class="lede">The SEC data file could not be loaded. Not investment advice.</p></section>'; });
+      .catch(function () { app.innerHTML = '<section class="hero"><h1>Long-term data <em>unavailable.</em></h1><p class="lede">The SEC data file could not be loaded.</p></section>'; });
   }
 
   /* ---------- how it works (every number comes from data/method.json, built from the code constants) ---------- */
@@ -486,7 +542,7 @@
     var M = S.method, U = M.universe, F = M.funnel, P = M.mispricing, T = M.technical, G = M.grading, w = G.windows;
     var live = U.live.join(", "), bk = Object.keys(U.baskets), bn = bk.reduce(function (s, k) { return s + U.baskets[k]; }, 0);
     var wv = P.weights_pct;
-    app.innerHTML = '<section class="hero"><span class="label">How it works</span><h1>Rules you can <em>read.</em></h1>' +
+    app.innerHTML = '<section class="hero"><h1>Rules you can <em>read.</em></h1>' +
       '<p class="lede">Everything below is taken from the scanner\'s own code, and the numbers on this page are read from the same constants the scan uses. Mechanical rules on public price and valuation data: not forecasts, and nothing here is a recommendation. <strong>Not investment advice.</strong></p></section>' +
       '<section class="mx"><h2>1. The universe</h2><p class="lede">Stocks come from the index lists. ' + esc(live) + ' are pulled live from Wikipedia when it is reachable. The other ' + bk.length + ' indexes use a fixed basket of large names (' + bn + ' tickers in total), so global coverage is thin. ' + U.index_levels + ' index levels and ' + esc(U.benchmark) + ' (the S&amp;P 500 fund used as the yardstick) are tracked for context and are not scored as stocks. The Russell 2000 uses its real constituents from the ' + esc(U.russell.source) + ' file (a pull under ' + U.russell.min_equities.toLocaleString() + ' equities is rejected as a bad file). Prices and fundamentals come from Yahoo Finance, which is free and can be delayed or wrong.</p>' + dropNote() + '</section>' +
       '<section class="mx"><h2>2. The funnel</h2><p class="lede">Each stock must clear these data checks before any lens scores it. A stock that fails is dropped, and the site counts why.</p><ul class="mlist">' +
@@ -516,13 +572,13 @@
       "<li>Technical rules look only at price and volume, so they say nothing about why a stock moved.</li>" +
       "<li>The track record is short and each lens has few calls, so hit rates swing widely. Calls ignore trading costs and taxes.</li>" +
       "<li>The global baskets are fixed lists, not full index membership.</li></ul>" +
-      '<p class="disc" style="margin-top:20px"><strong>Not investment advice.</strong> Read the <a href="#/track">track record</a> before trusting any lens.</p></section>';
+      '<p class="disc" style="margin-top:24px"><strong>Not investment advice.</strong> Read the <a href="#/track">track record</a> before trusting any lens.</p></section>';
     window.scrollTo(0, 0);
   }
   function loadMethod() {
-    app.innerHTML = '<section class="hero"><span class="label">How it works</span><p class="lede">Loading...</p></section>';
+    app.innerHTML = skeleton(5);
     load("data/method.json").then(function (d) { S.method = d; if (location.hash.indexOf("#/how") === 0) methodology(); })
-      .catch(function () { app.innerHTML = '<section class="hero"><h1>Method <em>unavailable.</em></h1><p class="lede">The method file could not be loaded. Not investment advice.</p></section>'; });
+      .catch(function () { app.innerHTML = '<section class="hero"><h1>Method <em>unavailable.</em></h1><p class="lede">The method file could not be loaded.</p></section>'; });
   }
 
   /* ---------- router ---------- */
@@ -547,7 +603,7 @@
     } catch (e) {
       app.classList.remove("boot"); app.removeAttribute("aria-busy");
       if (window.console) console.warn("view failed", pg, e);
-      app.innerHTML = '<section class="hero"><h1>This view <em>hit a snag.</em></h1><p class="lede">Something in this page could not be drawn. Use the menu to open another view. Not investment advice.</p></section>';
+      app.innerHTML = '<section class="hero"><h1>This view <em>hit a snag.</em></h1><p class="lede">Something in this page could not be drawn. Use the menu to open another view.</p></section>';
     }
     window.scrollTo(0, 0);
   }
@@ -556,11 +612,12 @@
     if (!summary || !STALE.validScanDate(summary.asof, new Date().toISOString().slice(0, 10))) throw new Error("Invalid scan date");
     S.latest = summary;
     if (window.V5) V5.scanDate = summary.asof;
-    document.getElementById("asof").textContent = "(latest scan " + S.latest.asof + ")";
+    showBadge(S.latest.asof);
     if (S.latest.banner) { var b = document.getElementById("banner"); b.textContent = S.latest.banner; b.hidden = false; }
     var watchdog = null;
     function showScanStatus() {
       var message = STALE.staleNote(S.latest.asof, watchdog && watchdog.missed, new Date().toISOString().slice(0, 10));
+      showBadge(S.latest.asof);
       var el = document.getElementById("wd");
       el.textContent = message;
       el.hidden = !message;
@@ -582,6 +639,6 @@
     route();
   }).catch(function () {
     app.classList.remove("boot"); app.removeAttribute("aria-busy");
-    app.innerHTML = '<section class="hero"><h1>Scan data <em>unavailable.</em></h1><p class="lede">The data files could not be loaded. Try again later. Not investment advice.</p></section>';
+    app.innerHTML = '<section class="hero"><h1>Scan data <em>unavailable.</em></h1><p class="lede">The data files could not be loaded. Try again later.</p></section>';
   });
 })();
