@@ -31,7 +31,7 @@ def test_no_dashes_or_advice_words():
 
 
 def test_bearish_score_uses_bear_color():
-    assert ".hz .big.neg{color:var(--bear)}" in (SITE / "style.css").read_text()
+    assert ".hz .big.neg{color:var(--neg)}" in (SITE / "style.css").read_text()
 
 
 def test_app_js_handles_null_close_and_index_change():

@@ -5,8 +5,22 @@
    view. Redraws after focus has moved are spoken through #route-status: errors as an alert, a finished load politely. */
 (function () {
   "use strict";
+  /* The More disclosure in the main nav: Escape closes it and returns focus to its summary; a click outside or a route change closes it too. */
+  function closeMore(focus) {
+    var d = document.querySelector("details.more[open]");
+    if (!d) return;
+    d.removeAttribute("open");
+    var s = d.querySelector("summary");
+    if (focus && s) s.focus();
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") closeMore(true); });
+  document.addEventListener("click", function (e) {
+    var d = document.querySelector("details.more[open]");
+    if (d && !d.contains(e.target)) closeMore(false);
+  });
+  window.addEventListener("hashchange", function () { closeMore(false); });
   var app = document.getElementById("app");
-  if (!app) return;
+  if (!app || app.classList.contains("arb")) return; /* the arb page is not the routed shell: only the nav handlers above apply */
   var base = document.title, focused = false, lastSaid = "";
   var live = document.getElementById("route-status");
   var ERROR = /unavailable|could not|hit a snag/i;

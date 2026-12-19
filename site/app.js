@@ -40,7 +40,11 @@
     var el = document.getElementById("asofbadge"); if (!el || !window.ANSWER) return;
     var b = ANSWER.badge(asof, today());
     el.classList.toggle("stale", b.stale);
-    el.innerHTML = (b.stale ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + esc(b.text) + "</span>";
+    var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(asof), dd = d && new Date(Date.UTC(+d[1], +d[2] - 1, +d[3]));
+    var when = dd ? dd.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "") : "";
+    var text = when ? "Data as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + (b.stale ? "Stale, " + b.days + " days old" : "Fresh") : esc(b.text);
+    el.setAttribute("data-asof", asof);
+    el.innerHTML = (b.stale ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + text + "</span>";
   }
 
   /* answer-first header: one sentence, then 5 to 7 metrics, each with a comparison (no prior where the data has none) */
@@ -115,7 +119,7 @@
     }
     /* a lens switch redraws the view; it keeps the step the reader was on instead of restarting the story */
     var keep = S.keep; S.keep = false;
-    var cur = reduce ? 3 : keep ? S.fstep : 0, ts = keep ? -1e9 : performance.now(), timer = 0, desktop = window.innerWidth >= 760;
+    var cur = reduce ? 3 : keep ? S.fstep : 0, ts = keep || reduce ? -1e9 : performance.now(), timer = 0, desktop = window.innerWidth >= 760;
     S.fstep = cur;
     function go(s, instant) { from = shown.slice(); cur = Math.max(0, Math.min(3, s)); S.fstep = cur; ts = instant ? -1e9 : performance.now(); lastP = 0; caption(); wake(); }
     function stop() { clearTimeout(timer); timer = 0; }
@@ -239,7 +243,7 @@
     return d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " list unavailable on " + esc(x.date) + ", this scan ran without it.</p>"; }).join("") +
       fb.map(function (x) {
         var what = x.source === "cache" ? "its saved list from " + esc(x.asof || "an earlier date") + (x.stale ? ", which may be out of date" : "") : "a short backup list of its largest names, not the full index";
-        return '<p class="note fbnote" role="status">' + esc(x.name) + " live list unavailable on " + esc(x.date) + ", this scan used " + what + " (" + Number(x.count || 0).toLocaleString() + " stocks).</p>";
+        return '<p class="note fbnote' + (x.stale ? " stale-note" : "") + '" role="status">' + (x.stale ? "<b>Stale:</b> " : "") + esc(x.name) + " live list unavailable on " + esc(x.date) + ", this scan used " + what + " (" + Number(x.count || 0).toLocaleString() + " stocks).</p>";
       }).join("");
   }
 
@@ -253,6 +257,13 @@
     }).catch(function () {});
   }
 
+  /* one caption above a score table: what the score means, as-of and universe, a method link, then the dropped-stock line */
+  function provHtml(hz) {
+    var L = S.latest, dl = ANSWER.dropped(L, hz);
+    return '<p class="note prov">' + HZHELP[hz] + " " + esc(ANSWER.provenance(L, hz)) + '. <a href="#/how">How scores are made</a></p>' +
+      (dl ? '<p class="note dropped-line">' + esc(dl) + '. <a href="#/how">Method</a></p>' : "");
+  }
+
   function home() {
     var L = S.latest;
     var f = L.funnel[S.hz];
@@ -260,16 +271,16 @@
       return '<button class="tab" role="tab" data-hz="' + h[0] + '" aria-selected="' + (S.hz === h[0]) + '">' + h[1] + "</button>";
     }).join("");
     var h = L.horizons[S.hz];
-    var body = '<p class="note">' + HZHELP[S.hz] + '</p><div class="cols fade"><div class="bull"><div class="listhead"><h3>Bullish</h3><span class="label">' + h.counts.Bullish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bull, "bull") +
+    var body = provHtml(S.hz) + '<div class="cols fade"><div class="bull"><div class="listhead"><h3>Bullish</h3><span class="label">' + h.counts.Bullish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bull, "bull") +
       '</div><div class="bear"><div class="listhead"><h3>Bearish</h3><span class="label">' + h.counts.Bearish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bear, "bear") + "</div></div>";
     var nIdx = Object.keys(L.funnel.by_index).length;
-    var chips = chunk(L.indexes.map(function (i) { return '<span class="ix"><span class="label">' + esc(i.name) + '</span><b class="' + (i.chg_1d == null ? "" : i.chg_1d < 0 ? "neg" : "pos") + '">' + pct(i.chg_1d) + "</b></span>"; }), 'class="ixg"', "Indexes");
+    var chips = chunk(L.indexes.map(function (i) { return '<span class="ix"><span class="label">' + esc(i.name) + '</span><b class="' + (i.chg_1d == null ? "" : i.chg_1d < 0 ? "neg" : "pos") + '">' + (i.chg_1d == null ? "" : '<span aria-hidden="true">' + (i.chg_1d < 0 ? "\u25bc " : "\u25b2 ") + "</span>") + pct(i.chg_1d) + "</b></span>"; }), 'class="ixg"', "Indexes");
     app.innerHTML =
       '<section class="hero answer">' +
       '<h1>' + f.universe.toLocaleString() + ' stocks in.<br><em>' + f.picks + ' setups out.</em></h1>' + answerHeader(L, S.hz, null) +
       '<p class="lede">Every weekday after the close we run each stock from the major indexes through data checks, a valuation model and a handful of plain price rules, then rank the strongest bullish and bearish setups. Every call is logged, then graded against the S&amp;P 500 as its windows close, in public.</p>' +
       '<div class="field"><canvas id="cv" aria-label="Animated field of dots. Each dot is a stock, narrowing from the full universe to the final picks." role="img"></canvas>' +
-      '<div class="stages">' + ["Universe", "Passed checks", "Scored", "Picks"].map(function (n) { return '<button type="button" class="stage"><span class="k">' + n + '</span><span class="n">0</span></button>'; }).join("") + "</div></div>" +
+      '<div class="stages">' + ["Universe", "Passed checks", "Scored", "Picks"].map(function (n, q) { return '<button type="button" class="stage"><span class="k">' + n + '</span><span class="n">' + [f.universe, f.passed_checks, f.scored, f.picks][q].toLocaleString() + "</span></button>"; }).join("") + "</div></div>" +
       '<div class="story"><p id="cap" class="cap" aria-live="polite"></p><div class="ctl"><button type="button" id="nx" class="btn">Next step</button><button type="button" id="sk" class="btn ghost">Skip animation</button></div></div>' + byIndexHtml(L.funnel) + '</section>' + sectorHtml(L.sectors) +
       '<div class="ixs" tabindex="0" role="region" aria-label="Index moves today">' + chips + '</div>' + dropNote() + '<div class="tabs" role="tablist">' + tabs + "</div>" + body;
     sectorWire(L.sectors);
@@ -292,13 +303,15 @@
   function landing() {
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
-    app.innerHTML =
-      '<div class="desk"><div class="desk-title">' +
-      '<h1>Market replay</h1></div><div class="desk-find">' +
+    /* first paint: the static prerendered Today block stays (it is the LCP); the live desk is inserted after it */
+    var kept = app.querySelector("[data-prerender]"), old = document.getElementById("landing-live");
+    if (old) old.remove();
+    var html =
+      '<div class="desk"><div class="desk-title">' + (kept ? "" : "<h1>Today</h1>") + '</div><div class="desk-find">' +
       '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
       '<p class="note lnote" id="lmsg" role="status"></p></div><a class="desk-scan" href="#/scan">View scan <span aria-hidden="true">&rarr;</span></a></div>' +
-      '<section class="answer" aria-label="Today at a glance"><p class="answerline">' + esc(ANSWER.sentence(L, "mispricing")) + "</p></section>" +
-      '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
+      (kept ? "" : '<section class="answer" aria-label="Today at a glance"><p class="answerline">' + esc(ANSWER.sentence(L, "mispricing")) + "</p></section>") +
+      provHtml("mispricing") + '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
       '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + dropNote() +
@@ -306,17 +319,28 @@
       '<a class="lcard" href="#/scan"><span class="label">Today\u2019s scan</span><b>' + f.universe.toLocaleString() + " in, " + f.picks + ' setups out</b><span class="lsub">The full funnel, sectors and the ranked bullish and bearish lists.</span><span class="lgo">Open the scan &rarr;</span></a>' +
       '<a class="lcard" id="lcs" href="#/lookup"><span class="label">Stock pages</span><b>Three years of price</b><span class="lsub">Candles, indicator layers, the volatility cone and the full five-round replay.</span><span class="lgo">Open a stock &rarr;</span></a>' +
       '<a class="lcard" href="#/track"><span class="label">Track record</span><b>Every call logged</b><span class="lsub">Each call is scored against the S&amp;P 500 over 5, 20 and 60 trading days once each window closes, misses included. Early results are noise, not proof.</span><span class="lgo">See the record &rarr;</span></a></section>';
+    if (kept) { var live = document.createElement("div"); live.id = "landing-live"; live.innerHTML = html; kept.insertAdjacentElement("afterend", live); }
+    else app.innerHTML = html;
     requestAnimationFrame(function () { app.classList.remove("boot"); app.removeAttribute("aria-busy"); });
     var host = document.getElementById("lstage"), stocks = {};
     S.rgW = window.innerWidth;
-    S.rg = V5.hero({ host: host, after: host, side: host.clientWidth >= 900, onTicker: function (t, d) {
+    /* v5.json (about 850 KB) loads only after the first render and the load event, so it never competes with the LCP */
+    function startHero() {
+      if (!host.isConnected) return;
+      S.rg = V5.hero({ host: host, after: host, side: host.clientWidth >= 900, onTicker: function (t, d) {
       stocks = d.stocks;
       var fe = document.getElementById("lfeat"); if (fe) fe.textContent = "Featured: " + t + ", the largest company by US-dollar market cap with a stock page. Not a pick.";
       var cs = document.getElementById("lcs"); if (cs) { cs.href = "#/stock/" + encodeURIComponent(t); cs.querySelector(".lgo").innerHTML = "Open " + esc(t) + " &rarr;"; }
       var dl = document.getElementById("ltl"); if (dl) dl.innerHTML = Object.keys(d.stocks).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("");
-    } });
-    /* the terminal on top: same featured stock, real scan numbers (terminal.js) */
-    if (window.TERM && V5.data) V5.data().then(function (d) { var t = V5.featured(d); return load("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (c) { var th = document.getElementById("tmhost"); if (th && th.isConnected) TERM.mount(th, L, t, c); }); }).catch(function () {});
+      } });
+      /* the terminal on top: same featured stock, real scan numbers (terminal.js) */
+      if (window.TERM && V5.data) V5.data().then(function (d) { var t = V5.featured(d); return load("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (c) { var th = document.getElementById("tmhost"); if (th && th.isConnected) TERM.mount(th, L, t, c); }); }).catch(function () {});
+    }
+    if (!kept) startHero();
+    else {
+      var go = function () { if (window.requestIdleCallback) requestIdleCallback(startHero, { timeout: 3000 }); else setTimeout(startHero, 300); };
+      if (document.readyState === "complete") go(); else window.addEventListener("load", go, { once: true });
+    }
     document.getElementById("lf").addEventListener("submit", function (e) {
       e.preventDefault();
       var q = document.getElementById("lq").value.trim().toUpperCase(); if (!q) { document.getElementById("lmsg").textContent = "Type a ticker first."; return; }
@@ -590,6 +614,8 @@
     var h = location.hash.replace(/^#\/?/, "").split("?")[0], parts = h.split("/"), pg = parts[0] || "home";
     if (pg !== "home") { app.classList.remove("boot"); app.removeAttribute("aria-busy"); }
     [].forEach.call(document.querySelectorAll("nav a"), function (a) { var on = a.getAttribute("data-nav") === pg; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    var moreCur = document.querySelectorAll("details.more a[aria-current]").length;
+    [].forEach.call(document.querySelectorAll("details.more summary"), function (s) { s.classList.toggle("on", moreCur > 0); });
     try {
       if (pg === "stock" && window.V5) V5.stock(app, decodeURIComponent(parts[1] || ""));
       else if (pg === "lookup") lookup(decodeURIComponent(parts[1] || ""));
@@ -638,6 +664,15 @@
     route();
   }).catch(function () {
     app.classList.remove("boot"); app.removeAttribute("aria-busy");
+    /* the prerendered Today view is the last good scan: keep it on screen and say the refresh failed, with Retry */
+    var kept = app.querySelector("[data-prerender]"), bn = document.getElementById("banner");
+    if (kept && bn) {
+      var lastGood = document.getElementById("asofbadge"), gd = lastGood && lastGood.getAttribute("data-asof");
+      bn.innerHTML = "<span>Couldn\u2019t load the latest scan" + (gd ? ". Showing the last good scan from " + esc(gd) : "") + '.</span> <button type="button" class="btn retry">Retry</button>';
+      bn.setAttribute("role", "alert"); bn.hidden = false;
+      bn.querySelector(".retry").addEventListener("click", function () { location.reload(); });
+      return;
+    }
     app.innerHTML = '<section class="hero"><h1>Scan data <em>unavailable.</em></h1><p class="lede">The data files could not be loaded. Try again later. Not investment advice.</p></section>';
   });
 })();

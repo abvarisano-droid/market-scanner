@@ -6,7 +6,7 @@ SITE = Path(__file__).resolve().parent.parent / "site"
 
 def test_main_is_not_one_big_live_region():
     html = (SITE / "index.html").read_text()
-    assert '<main id="app" class="boot" aria-busy="true">' in html
+    assert '<main id="app" class="boot">' in html  # prerendered content is real, so it is not marked busy
     assert 'aria-live="polite" aria-busy' not in html
     assert html.index('src="a11y.js') < html.index('src="app.js')
 

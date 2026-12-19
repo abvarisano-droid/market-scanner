@@ -207,7 +207,7 @@ def test_accent_is_only_the_primary_action_and_the_current_selection():
         text = re.sub(r"/\*.*?\*/", "", css.read_text(), flags=re.S)
         for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text):
             sel, body = m.group(1).strip(), m.group(2)
-            if not re.search(r"var\(--hi\)|#34e0d6|52,\s*224,\s*214", body):
+            if not re.search(r"var\(--select\)|#34e0d6|52,\s*224,\s*214", body):
                 continue
             if "focus-visible" in sel or sel.startswith("::selection") or sel.startswith(":root") or sel == ".mk":
                 continue
@@ -219,10 +219,25 @@ def test_accent_is_only_the_primary_action_and_the_current_selection():
         "arb.css: .arb tr.on td:first-child",
     }
     for css in SITE.glob("*.css"):  # aliases of the accent count too
-        for m in re.finditer(r"(--(?:rg-teal|mk-s1|tm-cyan)):([^;}]+)", css.read_text()):
-            assert "var(--hi)" not in m.group(2) and "34e0d6" not in m.group(2).lower(), f"{css.name}: {m.group(1)}"
+        for m in re.finditer(r"(--[\w-]+):([^;}]+)", css.read_text()):
+            if m.group(1) != "--select":
+                assert "var(--select)" not in m.group(2) and "34e0d6" not in m.group(2).lower(), f"{css.name}: {m.group(1)}"
     extra = [h for h in css_hits if h not in allowed]
     assert not extra, "accent used outside primary action and current selection:\n" + "\n".join(extra)
     for path in SITE.glob("*.js"):
         text = path.read_text()
         assert not re.search(r"#34e0d6|52,\s*224,\s*214", text, re.I), f"{path.name} paints with the accent"
+
+
+def test_one_token_set_and_no_near_blacks():
+    """tokens.css holds the one token set; the --rg/--tm/--mk/--hi/--bear/--panel names and the old near-blacks are gone."""
+    sheets = sorted(p.name for p in SITE.glob("*.css"))
+    assert not {"lg8.css", "trend.css"} & set(sheets), sheets
+    for p in [*SITE.glob("*.css"), *SITE.glob("*.html"), *SITE.glob("*.js")]:
+        text = p.read_text(encoding="utf-8")
+        assert not re.search(r"--(?:rg|tm|mk)-|--(?:hi|bear|panel)\b", text), f"{p.name}: old token name"
+        assert not re.search(r"#050a10|#04080b|#050505|%23050505", text, re.I), f"{p.name}: old near-black"
+    tokens = (SITE / "tokens.css").read_text()
+    for name in ("bg", "surface", "surface-2", "line", "line-strong", "text", "muted", "faint", "select", "pos", "neg", "warn"):
+        assert re.search(rf"--{name}:", tokens), name
+    assert 'content="#0b0d0e"' in (SITE / "index.html").read_text()

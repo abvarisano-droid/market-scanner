@@ -37,6 +37,22 @@
     return out;
   }
 
-  var api = { badge: badge, sentence: sentence, metrics: metrics };
+  /* "As of <date> · N stocks across K indexes": the provenance of every score table, straight from the summary */
+  function provenance(L, hz) {
+    var f = L.funnel[hz] || {}, k = Object.keys(L.funnel.by_index || {}).length;
+    return "As of " + L.asof + " \u00b7 " + n(f.universe) + " stocks across " + k + " indexes";
+  }
+
+  /* "184 of 2,577 excluded: 96 illiquid, 58 short history, 30 no data"; empty when nothing was dropped */
+  function dropped(L, hz) {
+    var d = L.dropped || {}, order = ["illiquid", "short history", "no data"];
+    Object.keys(d).forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
+    var parts = [], total = 0;
+    order.forEach(function (k) { var v = d[k]; if (typeof v === "number" && v > 0) { total += v; parts.push(n(v) + " " + k); } });
+    if (!total) return "";
+    return n(total) + " of " + n((L.funnel[hz] || {}).universe) + " excluded: " + parts.join(", ");
+  }
+
+  var api = { badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ANSWER = api;
 })(this);
