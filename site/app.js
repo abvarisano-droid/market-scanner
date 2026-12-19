@@ -119,7 +119,7 @@
     }
     /* a lens switch redraws the view; it keeps the step the reader was on instead of restarting the story */
     var keep = S.keep; S.keep = false;
-    var cur = reduce ? 3 : keep ? S.fstep : 0, ts = keep ? -1e9 : performance.now(), timer = 0, desktop = window.innerWidth >= 760;
+    var cur = reduce ? 3 : keep ? S.fstep : 0, ts = keep || reduce ? -1e9 : performance.now(), timer = 0, desktop = window.innerWidth >= 760;
     S.fstep = cur;
     function go(s, instant) { from = shown.slice(); cur = Math.max(0, Math.min(3, s)); S.fstep = cur; ts = instant ? -1e9 : performance.now(); lastP = 0; caption(); wake(); }
     function stop() { clearTimeout(timer); timer = 0; }
@@ -280,7 +280,7 @@
       '<h1>' + f.universe.toLocaleString() + ' stocks in.<br><em>' + f.picks + ' setups out.</em></h1>' + answerHeader(L, S.hz, null) +
       '<p class="lede">Every weekday after the close we run each stock from the major indexes through data checks, a valuation model and a handful of plain price rules, then rank the strongest bullish and bearish setups. Every call is logged, then graded against the S&amp;P 500 as its windows close, in public.</p>' +
       '<div class="field"><canvas id="cv" aria-label="Animated field of dots. Each dot is a stock, narrowing from the full universe to the final picks." role="img"></canvas>' +
-      '<div class="stages">' + ["Universe", "Passed checks", "Scored", "Picks"].map(function (n) { return '<button type="button" class="stage"><span class="k">' + n + '</span><span class="n">0</span></button>'; }).join("") + "</div></div>" +
+      '<div class="stages">' + ["Universe", "Passed checks", "Scored", "Picks"].map(function (n, q) { return '<button type="button" class="stage"><span class="k">' + n + '</span><span class="n">' + [f.universe, f.passed_checks, f.scored, f.picks][q].toLocaleString() + "</span></button>"; }).join("") + "</div></div>" +
       '<div class="story"><p id="cap" class="cap" aria-live="polite"></p><div class="ctl"><button type="button" id="nx" class="btn">Next step</button><button type="button" id="sk" class="btn ghost">Skip animation</button></div></div>' + byIndexHtml(L.funnel) + '</section>' + sectorHtml(L.sectors) +
       '<div class="ixs" tabindex="0" role="region" aria-label="Index moves today">' + chips + '</div>' + dropNote() + '<div class="tabs" role="tablist">' + tabs + "</div>" + body;
     sectorWire(L.sectors);
@@ -303,12 +303,14 @@
   function landing() {
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
-    app.innerHTML =
-      '<div class="desk"><div class="desk-title">' +
-      '<h1>Today</h1></div><div class="desk-find">' +
+    /* first paint: the static prerendered Today block stays (it is the LCP); the live desk is inserted after it */
+    var kept = app.querySelector("[data-prerender]"), old = document.getElementById("landing-live");
+    if (old) old.remove();
+    var html =
+      '<div class="desk"><div class="desk-title">' + (kept ? "" : "<h1>Today</h1>") + '</div><div class="desk-find">' +
       '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
       '<p class="note lnote" id="lmsg" role="status"></p></div><a class="desk-scan" href="#/scan">View scan <span aria-hidden="true">&rarr;</span></a></div>' +
-      '<section class="answer" aria-label="Today at a glance"><p class="answerline">' + esc(ANSWER.sentence(L, "mispricing")) + "</p></section>" +
+      (kept ? "" : '<section class="answer" aria-label="Today at a glance"><p class="answerline">' + esc(ANSWER.sentence(L, "mispricing")) + "</p></section>") +
       provHtml("mispricing") + '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
@@ -317,17 +319,28 @@
       '<a class="lcard" href="#/scan"><span class="label">Today\u2019s scan</span><b>' + f.universe.toLocaleString() + " in, " + f.picks + ' setups out</b><span class="lsub">The full funnel, sectors and the ranked bullish and bearish lists.</span><span class="lgo">Open the scan &rarr;</span></a>' +
       '<a class="lcard" id="lcs" href="#/lookup"><span class="label">Stock pages</span><b>Three years of price</b><span class="lsub">Candles, indicator layers, the volatility cone and the full five-round replay.</span><span class="lgo">Open a stock &rarr;</span></a>' +
       '<a class="lcard" href="#/track"><span class="label">Track record</span><b>Every call logged</b><span class="lsub">Each call is scored against the S&amp;P 500 over 5, 20 and 60 trading days once each window closes, misses included. Early results are noise, not proof.</span><span class="lgo">See the record &rarr;</span></a></section>';
+    if (kept) { var live = document.createElement("div"); live.id = "landing-live"; live.innerHTML = html; kept.insertAdjacentElement("afterend", live); }
+    else app.innerHTML = html;
     requestAnimationFrame(function () { app.classList.remove("boot"); app.removeAttribute("aria-busy"); });
     var host = document.getElementById("lstage"), stocks = {};
     S.rgW = window.innerWidth;
-    S.rg = V5.hero({ host: host, after: host, side: host.clientWidth >= 900, onTicker: function (t, d) {
+    /* v5.json (about 850 KB) loads only after the first render and the load event, so it never competes with the LCP */
+    function startHero() {
+      if (!host.isConnected) return;
+      S.rg = V5.hero({ host: host, after: host, side: host.clientWidth >= 900, onTicker: function (t, d) {
       stocks = d.stocks;
       var fe = document.getElementById("lfeat"); if (fe) fe.textContent = "Featured: " + t + ", the largest company by US-dollar market cap with a stock page. Not a pick.";
       var cs = document.getElementById("lcs"); if (cs) { cs.href = "#/stock/" + encodeURIComponent(t); cs.querySelector(".lgo").innerHTML = "Open " + esc(t) + " &rarr;"; }
       var dl = document.getElementById("ltl"); if (dl) dl.innerHTML = Object.keys(d.stocks).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("");
-    } });
-    /* the terminal on top: same featured stock, real scan numbers (terminal.js) */
-    if (window.TERM && V5.data) V5.data().then(function (d) { var t = V5.featured(d); return load("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (c) { var th = document.getElementById("tmhost"); if (th && th.isConnected) TERM.mount(th, L, t, c); }); }).catch(function () {});
+      } });
+      /* the terminal on top: same featured stock, real scan numbers (terminal.js) */
+      if (window.TERM && V5.data) V5.data().then(function (d) { var t = V5.featured(d); return load("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (c) { var th = document.getElementById("tmhost"); if (th && th.isConnected) TERM.mount(th, L, t, c); }); }).catch(function () {});
+    }
+    if (!kept) startHero();
+    else {
+      var go = function () { if (window.requestIdleCallback) requestIdleCallback(startHero, { timeout: 3000 }); else setTimeout(startHero, 300); };
+      if (document.readyState === "complete") go(); else window.addEventListener("load", go, { once: true });
+    }
     document.getElementById("lf").addEventListener("submit", function (e) {
       e.preventDefault();
       var q = document.getElementById("lq").value.trim().toUpperCase(); if (!q) { document.getElementById("lmsg").textContent = "Type a ticker first."; return; }

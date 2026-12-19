@@ -16,7 +16,7 @@ SITE = Path(__file__).resolve().parent.parent / "site"
 HZ = (("mispricing", "Mispricing"), ("swing", "Swing"), ("short_term", "Short-term"))
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-ICON_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
+ICON_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
 
 
 def esc(x):
@@ -52,7 +52,7 @@ def badge(summary, today=None):
     label = long_date(asof)
     if not label:
         return ""
-    return (f'<p id="asofbadge" class="asofbadge" role="status" data-asof="{esc(asof)}">{ICON_OK}'
+    return (f'<p id="asofbadge" class="asofbadge" role="status" data-asof="{esc(asof)}">{ICON_CLOCK}'
             f'<span>Data as of <time datetime="{esc(asof)}">{esc(label)}</time></span></p>')
 
 
@@ -106,7 +106,7 @@ def table(summary, key, name, asof_label):
     return (f'<section class="pr-setups"><h2>{name}: top bullish setups</h2>'
             + (f'<p class="label">As of {esc(asof_label)}</p>' if asof_label else "")
             + f'<div class="tw" tabindex="0" role="region" aria-label="{name} top bullish setups"><table><thead>{head}</thead>'
-            f"<tbody>{''.join(body)}</tbody></table></div></section>")
+            f"<tbody>\n{chr(10).join(body)}\n</tbody></table></div></section>")
 
 
 def track_snapshot(track):
@@ -152,18 +152,19 @@ def build(summary, track, today=None):
     parts.append(track_snapshot(track or {}))
     parts.append('<noscript><p class="note">The interactive scan, lookup and charts need JavaScript. '
                  "The figures above are the latest saved scan.</p></noscript></section>")
-    return "".join(parts)
+    return "\n".join(p for p in parts if p)
 
 
 def _swap(text, name, new):
-    pat = re.compile(rf"(<!--{name}:start-->).*?(<!--{name}:end-->)", re.S)
+    """Marker lines and the content each sit on their own lines, so a daily change is a small merge."""
+    pat = re.compile(rf"^<!--{name}:start-->\n.*?\n<!--{name}:end-->$", re.S | re.M)
     if not pat.search(text):
-        raise ValueError(f"markers {name} not found in index.html")
-    return pat.sub(lambda m: m.group(1) + new + m.group(2), text, count=1)
+        raise ValueError(f"markers {name} not found on their own lines in index.html")
+    return pat.sub(lambda m: f"<!--{name}:start-->\n{new}\n<!--{name}:end-->", text, count=1)
 
 
 def fill(page, summary, track, today=None):
-    if not build(summary, track):
+    if summary.get("sample") or not build(summary, track):
         return page
     page = _swap(page, "prerender-badge", badge(summary, today))
     return _swap(page, "prerender", build(summary, track))

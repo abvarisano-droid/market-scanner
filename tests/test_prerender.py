@@ -73,6 +73,40 @@ def test_missing_fields_are_omitted_not_invented():
     assert prerender.build({}, {}) == ""
 
 
+def test_sample_export_never_reaches_the_static_page():
+    """A sample (synthetic) summary must leave index.html unchanged, so no made-up number is ever prerendered."""
+    page = (SITE / "index.html").read_text()
+    sample = dict(SUMMARY, sample=True)
+    assert prerender.fill(page, sample, TRACK) == page
+
+
+def test_static_badge_is_neutral_no_check_mark():
+    out = prerender.badge(SUMMARY)
+    assert "M5 12.5l4.5 4.5L19 7" not in out and "Data as of" in out
+
+
+def test_markers_and_content_sit_on_their_own_lines():
+    """Each marker and the filled content get their own lines, so a daily data change touches few lines in a merge."""
+    page = (SITE / "index.html").read_text()
+    lines = page.split("\n")
+    for name in ("prerender-badge", "prerender"):
+        assert f"<!--{name}:start-->" in lines and f"<!--{name}:end-->" in lines, name
+    i = lines.index("<!--prerender:start-->")
+    j = lines.index("<!--prerender:end-->")
+    assert j - i > 3, "the Today block should span several lines"
+    assert all(len(x) < 1500 for x in lines[i + 1:j])
+
+
+def test_app_js_keeps_static_paint_and_writes_real_counters():
+    js = (SITE / "app.js").read_text()
+    land = js[js.index("function landing()"):js.index("function spark(")]
+    assert 'querySelector("[data-prerender]")' in land and "insertAdjacentElement" in land
+    assert "requestIdleCallback" in land and land.index("startHero") < land.index("V5.hero")
+    assert '<span class="n">0</span>' not in js, "stage counters must carry the real scan values"
+    css = (SITE / "style.css").read_text()
+    assert "opacity:.5" not in css[css.index(".stage{"):css.index(".stage{") + 200]
+
+
 def test_index_html_block_matches_the_current_data():
     html = (SITE / "index.html").read_text()
     summary = json.loads((SITE / "data" / "summary.json").read_text())
