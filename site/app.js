@@ -257,6 +257,13 @@
     }).catch(function () {});
   }
 
+  /* one caption above a score table: what the score means, as-of and universe, a method link, then the dropped-stock line */
+  function provHtml(hz) {
+    var L = S.latest, dl = ANSWER.dropped(L, hz);
+    return '<p class="note prov">' + HZHELP[hz] + " " + esc(ANSWER.provenance(L, hz)) + '. <a href="#/how">How scores are made</a></p>' +
+      (dl ? '<p class="note dropped-line">' + esc(dl) + '. <a href="#/how">Method</a></p>' : "");
+  }
+
   function home() {
     var L = S.latest;
     var f = L.funnel[S.hz];
@@ -264,10 +271,10 @@
       return '<button class="tab" role="tab" data-hz="' + h[0] + '" aria-selected="' + (S.hz === h[0]) + '">' + h[1] + "</button>";
     }).join("");
     var h = L.horizons[S.hz];
-    var body = '<p class="note">' + HZHELP[S.hz] + '</p><div class="cols fade"><div class="bull"><div class="listhead"><h3>Bullish</h3><span class="label">' + h.counts.Bullish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bull, "bull") +
+    var body = provHtml(S.hz) + '<div class="cols fade"><div class="bull"><div class="listhead"><h3>Bullish</h3><span class="label">' + h.counts.Bullish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bull, "bull") +
       '</div><div class="bear"><div class="listhead"><h3>Bearish</h3><span class="label">' + h.counts.Bearish + ' of ' + f.scored + ' scored</span></div>' + listHtml(h.top_bear, "bear") + "</div></div>";
     var nIdx = Object.keys(L.funnel.by_index).length;
-    var chips = chunk(L.indexes.map(function (i) { return '<span class="ix"><span class="label">' + esc(i.name) + '</span><b class="' + (i.chg_1d == null ? "" : i.chg_1d < 0 ? "neg" : "pos") + '">' + pct(i.chg_1d) + "</b></span>"; }), 'class="ixg"', "Indexes");
+    var chips = chunk(L.indexes.map(function (i) { return '<span class="ix"><span class="label">' + esc(i.name) + '</span><b class="' + (i.chg_1d == null ? "" : i.chg_1d < 0 ? "neg" : "pos") + '">' + (i.chg_1d == null ? "" : '<span aria-hidden="true">' + (i.chg_1d < 0 ? "\u25bc " : "\u25b2 ") + "</span>") + pct(i.chg_1d) + "</b></span>"; }), 'class="ixg"', "Indexes");
     app.innerHTML =
       '<section class="hero answer">' +
       '<h1>' + f.universe.toLocaleString() + ' stocks in.<br><em>' + f.picks + ' setups out.</em></h1>' + answerHeader(L, S.hz, null) +
@@ -298,11 +305,11 @@
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
     app.innerHTML =
       '<div class="desk"><div class="desk-title">' +
-      '<h1>Market replay</h1></div><div class="desk-find">' +
+      '<h1>Today</h1></div><div class="desk-find">' +
       '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
       '<p class="note lnote" id="lmsg" role="status"></p></div><a class="desk-scan" href="#/scan">View scan <span aria-hidden="true">&rarr;</span></a></div>' +
       '<section class="answer" aria-label="Today at a glance"><p class="answerline">' + esc(ANSWER.sentence(L, "mispricing")) + "</p></section>" +
-      '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
+      provHtml("mispricing") + '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
       '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + dropNote() +
