@@ -10,13 +10,21 @@ def read(name):
     return (SITE / name).read_text()
 
 
-def test_one_not_advice_line_in_the_shell():
-    html = read("index.html")
-    body = html.split("<body>")[1]
-    assert len(re.findall(r"not investment advice", body, re.I)) == 1
-    assert "v8foot" not in html
-    arb = read("arb.html").split("<body>")[1]
-    assert len(re.findall(r"not investment advice", arb, re.I)) == 1
+def test_not_advice_disclaimers_are_kept():
+    # compliance: the pass must not remove any disclaimer (restored 2026-12-18; removing one needs Ashton)
+    assert 'class="v8foot label">Not investment advice<' in read("index.html")
+    arb = read("arb.html")
+    assert 'class="v8foot label">Not investment advice<' in arb
+    assert 'class="arb-nia"><strong>Not investment advice.</strong>' in arb
+    for name, floor in (("app.js", 9), ("v5.js", 7), ("arb.js", 2), ("trend.js", 2), ("terminal.js", 1)):
+        assert read(name).lower().count("not investment advice") >= floor, name
+
+
+def test_rotating_regime_badge_uses_title_case():
+    term = read("terminal.js")
+    assert "rb.textContent = q[0].charAt(0) + q[0].slice(1).toLowerCase()" in term
+    assert "rb.textContent = q[0];" not in term
+    assert 'q[0] === "TRENDING"' in term  # the key comparison stays upper case
 
 
 def test_no_eyebrow_that_repeats_the_heading():

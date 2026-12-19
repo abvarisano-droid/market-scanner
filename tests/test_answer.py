@@ -48,11 +48,19 @@ def test_metrics_are_five_to_seven_and_each_has_a_comparison():
     assert all(x["label"] and x["value"] and x["compare"] for x in m)
     assert any("no prior" in x["compare"] for x in m)  # no invented prior-scan numbers
     sp = next(x for x in m if x["label"].startswith("S&P 500"))
-    assert sp["value"] == "+1.5%" and "-0.3%" in sp["compare"] and "1 month" in sp["compare"]
+    assert sp["value"] == "+1.5%" and sp["compare"] == "today, -0.3% over 1 month"  # a day is never compared with a month
 
 
 def test_prior_scan_counts_used_only_when_given():
     prior = {"date": "2026-12-17", "new": 3, "flipped": 1}
     m = run(f"A.metrics({json.dumps(LATEST)}, 'mispricing', {json.dumps(prior)})")
     picks = next(x for x in m if x["label"] == "Picks")
-    assert "3 new" in picks["compare"] and "2026-12-17" in picks["compare"] and "no prior" not in picks["compare"]
+    assert picks["compare"] == "3 new vs 2026-12-17"  # picks only, no flipped count that mixes in other lenses
+
+
+def test_none_scored_reads_none_scored_not_no_prior():
+    empty = {**LATEST, "funnel": {"mispricing": {"universe": 10, "scored": 0, "picks": 0, "passed_checks": 0}},
+             "horizons": {"mispricing": {"counts": {"Bullish": 0, "Bearish": 0}}}}
+    m = run(f"A.metrics({json.dumps(empty)}, 'mispricing', null)")
+    for label in ("Bullish", "Bearish"):
+        assert next(x for x in m if x["label"] == label)["compare"] == "none scored"

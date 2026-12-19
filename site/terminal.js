@@ -65,7 +65,7 @@
       /* 2026-11-02: the badge steps through the five replay rounds' real regimes, then holds on today's (title says which) */
       var seq = sm.rounds.map(function (r, j) { return [r.regime.label, "Regime, replay " + (j + 1)]; }).concat([[reg.label, "Regime, today"]]);
       var rl = document.getElementById("tmregl");
-      if (!reduce && seq.length > 1) { var si = seq.length - 1; me.rt = setInterval(function () { if (me.paused || document.hidden || !me.seen) return; si = (si + 1) % (seq.length + 2); var q = seq[Math.min(si, seq.length - 1)]; rb.textContent = q[0]; rl.textContent = q[1]; rb.classList.toggle("trend", q[0] === "TRENDING"); }, 2600); }
+      if (!reduce && seq.length > 1) { var si = seq.length - 1; me.rt = setInterval(function () { if (me.paused || document.hidden || !me.seen) return; si = (si + 1) % (seq.length + 2); var q = seq[Math.min(si, seq.length - 1)]; rb.textContent = q[0].charAt(0) + q[0].slice(1).toLowerCase(); rl.textContent = q[1]; rb.classList.toggle("trend", q[0] === "TRENDING"); }, 2600); }
       /* log: real scan facts as JSON lines */
       var lines = [kv({ scan: L.asof, universe: f.universe, passed: f.passed_checks, scored: f.scored, picks: f.picks })];
       lines.push(kv({ range: t, days: 20, paths: sim.n, p10: +sim.p10.toFixed(2), p50: +sim.p50.toFixed(2), p90: +sim.p90.toFixed(2), up: sim.upPct + "%", regime: reg.label }));

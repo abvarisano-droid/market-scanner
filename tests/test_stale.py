@@ -94,7 +94,7 @@ def test_arb_u_click_scrolls_to_legend_without_hash():
     assert "preventDefault" in js
     assert "scrollIntoView" in js
     assert "focus(" in js
-    assert 'arb.js?v=4' in (SITE / "arb.html").read_text()
+    assert 'arb.js?v=5' in (SITE / "arb.html").read_text()
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")

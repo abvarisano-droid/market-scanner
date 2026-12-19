@@ -12,7 +12,7 @@
   function shell() {
     var seg = ""; for (var i = 0; i < 20; i++) seg += "<i></i>";
     return '<h2>Kronos model range</h2><div class="kx"><div class="kxstage" style="height:' + H + 'px"><span class="skel kxskel" aria-hidden="true"></span></div>' +
-      '<div class="rgp kxp"><div class="rgc rgpx"><span class="label">Last close</span><b class="rgn kxlast">&nbsp;</b><span class="label kxasof">&nbsp;</span></div>' +
+      '<div class="rgp kxp"><div class="rgc rgpx"><span class="label">Kronos close</span><b class="rgn kxlast">&nbsp;</b><span class="label kxasof">&nbsp;</span></div>' +
       '<div class="rgc"><span class="label">Paths ending up vs down</span><div class="rgseg" aria-hidden="true">' + seg + '</div><div class="rgsn"><span><b class="kxu">0</b> up</span><span><b class="kxd">0</b> down</span></div></div>' +
       '<div class="rgc rghr"><span class="label">Held its p10 to p90 range</span><div><b class="rgh kxh">n/a</b><span class="rgfr kxfr">no days scored yet</span></div><small class="rgbase">A well calibrated 10th to 90th band holds about 8 in 10 days.</small></div>' +
       '<p class="rgnote kxnote">A model range, not a prediction. Not investment advice.</p></div></div>';

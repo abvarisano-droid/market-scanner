@@ -131,7 +131,7 @@ test("the landing dashboard and stock page reject broken summaries and recover o
       assert.match(p.app.innerHTML,/Scan data .*unavailable/);
     }
     const p = await boot({hash,asof:next});
-    assert.match(p.app.innerHTML,hash ? /Synthetic/ : /Scan at a glance/);
+    assert.match(p.app.innerHTML,hash ? /Synthetic/ : /Today at a glance/);
     assert.match(p.asofbadge.innerHTML,/2026-12-14/);
   }
 });

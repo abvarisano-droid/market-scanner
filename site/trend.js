@@ -108,7 +108,7 @@
     fetch("data/trend.json").then(function (r) { if (!r.ok) throw new Error("trend"); return r.json(); }).then(function (d) {
       D = d; if (/^#\/market/.test(location.hash)) render(app);
     }).catch(function () {
-      app.innerHTML = '<section class="hero"><h1>Market data <em>unavailable.</em></h1><p class="lede">The market file could not be loaded.</p></section>';
+      app.innerHTML = '<section class="hero"><h1>Market data <em>unavailable.</em></h1><p class="lede">The market file could not be loaded. Not investment advice.</p></section>';
     });
   }
 

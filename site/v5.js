@@ -59,7 +59,7 @@
         (r.still_noise ? "Under " + r.min_days + " trading days, nothing below says how any lens will do. " : "") +
         'Graded count is calls with a finished window. Hit rate is the share that beat the S&amp;P 500 (SPY) for a Bullish call or lagged it for a Bearish call. Average excess is the return gap versus SPY, signed so a Bearish call scores positive when the stock lagged.</p>' +
         '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Lens report card table"><table><thead><tr><th>Lens</th><th>Window</th><th>Graded</th><th>Hit rate</th><th>Avg excess</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>" +
-        '<p class="note">A small graded count can swing hard on one name.</p>';
+        '<p class="note">A small graded count can swing hard on one name. Not investment advice.</p>';
       root.appendChild(el);
     }).catch(function () {});
   }
@@ -76,7 +76,7 @@
   var CH = {}, IND = null, indP = null, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var LAYERS = [["vol", "Volume"], ["ma50", "50-day SMA"], ["ma200", "200-day SMA"], ["bb", "Bollinger Bands (20, 2)"], ["rsi", "RSI (14)"],
     ["macd", "MACD (12, 26, 9)"], ["hl", "52-week range"], ["fan", "Volatility cone (\u00b11\u03c3)"], ["earn", "Next earnings"]];
-  var DEF = ["ma50", "ma200", "fan"], STATS = ["Last close", "1 year", "52-week range", "Yearly volatility", "Next event"];
+  var DEF = ["ma50", "ma200", "fan"], STATS = ["Last close", "1 year", "52-week range", "Yearly volatility", "Next earnings"];
   var COL = { up: "#c9d3da", dn: "#ff7a45", m50: "#e6e9eb", m200: "#9ba2a8", bb: "#80878d", up1: "#c9d3da", flat: "#e6e9eb", dn1: "#ff7a45", sel: "#e6e9eb" };
   function getChart(t) {
     if (!CH[t]) CH[t] = fetch("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (r) {
@@ -356,7 +356,7 @@
   function chartBox(t) {
     var st = state();
     return '<div class="chartbox" data-t="' + esc(t) + '"><div class="cstats">' + STATS.map(function (l) { return '<div class="cs"><span class="label">' + l + "</span><b>&nbsp;</b></div>"; }).join("") + "</div>" + chipRow(st) +
-      '<div class="cplot" style="height:' + (dims(st).total + 28) + 'px"></div><p class="ccap"><strong>Illustration from past volatility, not a forecast.</strong> The volatility cone is centered on no change from the last close. Its edges are plus and minus one standard deviation of the stock\u2019s own yearly moves (daily volatility over up to three years times the square root of 252), so it widens with time. It is a range of typical moves, not an expected price. Candles are weekly, then daily for the last six months (light gray closed up, orange closed down); indicators are computed on daily closes. Prices from Yahoo Finance daily bars, split and dividend adjusted. Play the range replays five past dates: each draws 1,000 paths from the stock\u2019s own earlier daily moves, centered on no change, and checks the 10th to 90th band against the real close 20 trading days later. Replay on past data. A range of typical moves, not a forecast.</p><div class="cdata"></div></div>';
+      '<div class="cplot" style="height:' + (dims(st).total + 28) + 'px"></div><p class="ccap"><strong>Illustration from past volatility, not a forecast.</strong> The volatility cone is centered on no change from the last close. Its edges are plus and minus one standard deviation of the stock\u2019s own yearly moves (daily volatility over up to three years times the square root of 252), so it widens with time. It is a range of typical moves, not an expected price. Candles are weekly, then daily for the last six months (light gray closed up, orange closed down); indicators are computed on daily closes. Prices from Yahoo Finance daily bars, split and dividend adjusted. Play the range replays five past dates: each draws 1,000 paths from the stock\u2019s own earlier daily moves, centered on no change, and checks the 10th to 90th band against the real close 20 trading days later. Replay on past data. A range of typical moves, not a forecast. Not investment advice.</p><div class="cdata"></div></div>';
   }
   function wire(box) {
     var pb = box.querySelector(".tgplay");
@@ -382,7 +382,8 @@
       var f = p.fan, ev = p.event, eb = box.querySelector('[data-k="earn"]');
       if (eb && !ev) { eb.disabled = true; eb.title = "No upcoming earnings date published"; }
       var vals = [fmt(p.last) + (p.cur ? " <small>" + esc(p.cur) + "</small>" : ""), sp(p.chg_1y), fmt(p.lo52) + " <small>to</small> " + fmt(p.hi52),
-        f ? (f.sigma * 100).toFixed(0) + "%" : "n/a", ev ? esc(ev.label) + " " + esc(longDate(ev.date)) : "None published"];
+        f ? (f.sigma * 100).toFixed(0) + "%" : "n/a", ev ? esc(longDate(ev.date)) : "None published"];
+      box.querySelector(".cs .label").textContent = "Chart close " + p.asof.slice(5);
       [].forEach.call(box.querySelectorAll(".cs b"), function (b, i) { b.innerHTML = vals[i]; });
       box.querySelector(".cdata").innerHTML = table(p);
       drawChart(box, p);
@@ -672,7 +673,7 @@
       if (k === "sector") return esc(v); return v.toFixed(1) + "x"; };
     return '<section class="fund" aria-labelledby="fund-h"><h2 id="fund-h">Fundamentals</h2><div class="fgrid">' + FUND.map(function (f, i) {
       return '<div class="fc"><span class="label">' + f[1] + ' <button type="button" class="info" aria-label="What ' + f[1] + ' means" aria-describedby="ft' + i + '">i</button><span role="tooltip" id="ft' + i + '" class="tip">' + f[2] + '</span></span><b>' + val(f[0]) + "</b></div>";
-    }).join("") + '</div><p class="note">As reported by Yahoo Finance in the latest scan. Figures can be stale or missing.</p></section>';
+    }).join("") + '</div><p class="note">As reported by Yahoo Finance in the latest scan. Figures can be stale or missing. Not investment advice.</p></section>';
   }
 
   /* ---------- link from lookup results ---------- */
@@ -703,7 +704,7 @@
       root.classList.remove("boot");
       var t = (sym || "").toUpperCase(), s = d.stocks[t] || d.stocks[sym];
       if (!s) {
-        root.innerHTML = '<section class="hero"><h1>No call on <em>' + esc(sym) + '.</em></h1><p class="lede">Stock pages exist only for names the scanner has made a Bullish or Bearish call on. You can still <a href="#/lookup/' + encodeURIComponent(sym) + '">look it up</a>.</p></section>';
+        root.innerHTML = '<section class="hero"><h1>No call on <em>' + esc(sym) + '.</em></h1><p class="lede">Stock pages exist only for names the scanner has made a Bullish or Bearish call on. You can still <a href="#/lookup/' + encodeURIComponent(sym) + '">look it up</a>. Not investment advice.</p></section>';
         return;
       }
       var cur = ORDER.map(function (k) { return lensCard(k, s.current[k]); }).join("");
@@ -725,14 +726,14 @@
         (s.chart ? '<section class="csec kxsec" aria-label="Kronos model range"></section>' : "") + fundCard(s.fund) +
         '<section><h2>Current call by view</h2><div class="hzs">' + cur + "</div></section>" +
         "<section><h2>Call and score history</h2><p class=\"note\" style=\"margin-top:8px\">" + n + " logged date" + (n === 1 ? "" : "s") + (n === 1 ? ". Only one scan so far, so there is no trend to show yet." : ".") + '</p><div class="twrap hist"><div class="tw" tabindex="0" role="region" aria-label="Call history"><table><tbody>' + hist + "</tbody></table></div></div></section>" +
-        "<section><h2>Graded calls</h2>" + gr + '<p class="note">Mechanical rules on past data, not a forecast.</p></section>';
+        "<section><h2>Graded calls</h2>" + gr + '<p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></section>';
       var cb = root.querySelector(".chartbox"); if (cb) chart(cb);
       try { if (window.KRONOS) KRONOS.mount(root.querySelector(".kxsec"), t); } catch (e) { if (window.console) console.warn("kronos card failed", e); }
     }).catch(function () {
       if (location.hash !== hash) return;
       pending = null; // A malformed stock row must not poison subsequent visits.
       root.classList.remove("boot");
-      root.innerHTML = '<section class="hero"><h1>Stock data <em>unavailable.</em></h1><p class="lede">The stock file could not be loaded. Try again later.</p></section>';
+      root.innerHTML = '<section class="hero"><h1>Stock data <em>unavailable.</em></h1><p class="lede">The stock file could not be loaded. Try again later. Not investment advice.</p></section>';
     });
   }
 

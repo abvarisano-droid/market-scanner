@@ -26,14 +26,14 @@
 
   function metrics(L, hz, prior) {
     var f = L.funnel[hz], c = (L.horizons[hz] || {}).counts || {}, out = [];
-    var share = function (v) { return f.scored ? Math.round(v / f.scored * 100) + "% of scored" : "no prior"; };
+    var share = function (v) { return f.scored ? Math.round(v / f.scored * 100) + "% of scored" : "none scored"; };
     out.push({ label: "Universe", value: n(f.universe), compare: "no prior scan count" });
     out.push({ label: "Scored", value: n(f.scored), compare: Math.round(f.scored / f.universe * 100) + "% of universe" });
     out.push({ label: "Bullish", value: n(c.Bullish || 0), compare: share(c.Bullish || 0) });
     out.push({ label: "Bearish", value: n(c.Bearish || 0), compare: share(c.Bearish || 0) });
-    out.push({ label: "Picks", value: n(f.picks), compare: prior ? prior["new"] + " new, " + prior.flipped + " flipped vs " + prior.date : "no prior scan count" });
+    out.push({ label: "Picks", value: n(f.picks), compare: prior ? prior["new"] + " new vs " + prior.date : "no prior scan count" });
     var sp = (L.indexes || []).filter(function (i) { return i.name === "S&P 500"; })[0];
-    if (sp && sp.chg_1d != null) out.push({ label: "S&P 500 today", value: pct(sp.chg_1d), compare: sp.chg_1m == null ? "no 1 month figure" : "vs " + pct(sp.chg_1m) + " over 1 month" });
+    if (sp && sp.chg_1d != null) out.push({ label: "S&P 500", value: pct(sp.chg_1d), compare: sp.chg_1m == null ? "today, no 1 month figure" : "today, " + pct(sp.chg_1m) + " over 1 month" });
     return out;
   }
 

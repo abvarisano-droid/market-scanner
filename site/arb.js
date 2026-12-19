@@ -109,7 +109,7 @@
         return '<li><span class="chip' + (s.status === "open" ? " bear" : "") + '">' + esc(s.status === "open" ? "Open" : "Done") + "</span> <b>" + esc(s.name) + "</b> " +
           flag(s) + " " + src(s) + (s.note ? '<span class="arb-note">' + esc(s.note) + "</span>" : "") + "</li>";
       }).join("") + "</ul>" +
-      '<p class="arb-note">Implied chance ' + pct(c.implied_chance, 0) + ": rough, assumes the stock falls back to the unaffected price if the deal breaks.</p>";
+      '<p class="arb-note">Implied chance ' + pct(c.implied_chance, 0) + ": rough, assumes the stock falls back to the unaffected price if the deal breaks. Not investment advice.</p>";
     panel.classList.remove("in");
     void panel.offsetWidth;  // restart the fade (transform and opacity only)
     panel.classList.add("in");
@@ -163,6 +163,6 @@
     drawPanel(false);
   }).catch(function () {
     document.getElementById("arb-asof").textContent = "Deal data could not be loaded";
-    rowsEl.innerHTML = '<tr><td colspan="8">The deal file could not be loaded. Try again later.</td></tr>';
+    rowsEl.innerHTML = '<tr><td colspan="8">The deal file could not be loaded. Try again later. Not investment advice.</td></tr>';
   });
 })();

@@ -46,7 +46,7 @@
   /* answer-first header: one sentence, then 5 to 7 metrics, each with a comparison (no prior where the data has none) */
   function answerHeader(L, hz, prior) {
     var m = ANSWER.metrics(L, hz, prior);
-    return '<p class="answerline">' + esc(ANSWER.sentence(L, hz)) + '</p><dl class="metrics" aria-label="Scan at a glance">' + metricsHtml(m) + "</dl>";
+    return '<dl class="metrics" aria-label="Scan at a glance">' + metricsHtml(m) + "</dl>";
   }
   function metricsHtml(m) {
     return m.map(function (k) {
@@ -249,7 +249,7 @@
     V5.data().then(function (d) {
       var c = d && d.changes, dl = app.querySelector(".metrics");
       if (!c || c.empty || !dl || !dl.isConnected) return;
-      dl.innerHTML = metricsHtml(ANSWER.metrics(L, hz, { date: c.previous, "new": c["new"].length, flipped: c.flipped.length }));
+      dl.innerHTML = metricsHtml(ANSWER.metrics(L, hz, { date: c.previous, "new": c["new"].filter(function (x) { return x.lens === hz; }).length }));
     }).catch(function () {});
   }
 
@@ -297,7 +297,7 @@
       '<h1>Market replay</h1></div><div class="desk-find">' +
       '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
       '<p class="note lnote" id="lmsg" role="status"></p></div><a class="desk-scan" href="#/scan">View scan <span aria-hidden="true">&rarr;</span></a></div>' +
-      '<section class="answer" aria-label="Today at a glance">' + answerHeader(L, "mispricing", null) + "</section>" +
+      '<section class="answer" aria-label="Today at a glance"><p class="answerline">' + esc(ANSWER.sentence(L, "mispricing")) + "</p></section>" +
       '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
@@ -307,7 +307,6 @@
       '<a class="lcard" id="lcs" href="#/lookup"><span class="label">Stock pages</span><b>Three years of price</b><span class="lsub">Candles, indicator layers, the volatility cone and the full five-round replay.</span><span class="lgo">Open a stock &rarr;</span></a>' +
       '<a class="lcard" href="#/track"><span class="label">Track record</span><b>Every call logged</b><span class="lsub">Each call is scored against the S&amp;P 500 over 5, 20 and 60 trading days once each window closes, misses included. Early results are noise, not proof.</span><span class="lgo">See the record &rarr;</span></a></section>';
     requestAnimationFrame(function () { app.classList.remove("boot"); app.removeAttribute("aria-busy"); });
-    priorCompare(L, "mispricing");
     var host = document.getElementById("lstage"), stocks = {};
     S.rgW = window.innerWidth;
     S.rg = V5.hero({ host: host, after: host, side: host.clientWidth >= 900, onTicker: function (t, d) {
@@ -344,7 +343,7 @@
       app.classList.add("boot"); /* footer stays below the fold while the ticker file loads */
       app.innerHTML = '<section class="hero"><h1>Look up <em>any</em> name.</h1><span class="skel skel-row" role="status" aria-label="Ticker list is on its way"></span></section>';
       load("data/latest.json").then(function (d) { S.lk = d.lookup; app.classList.remove("boot"); if (/^#\/lookup/.test(location.hash)) lookup(sym); })
-        .catch(function () { app.classList.remove("boot"); if (!/^#\/lookup/.test(location.hash)) return; app.innerHTML = '<section class="hero"><h1>Lookup <em>unavailable.</em></h1><p class="lede">The ticker file could not be loaded. Try again later.</p></section>'; });
+        .catch(function () { app.classList.remove("boot"); if (!/^#\/lookup/.test(location.hash)) return; app.innerHTML = '<section class="hero"><h1>Lookup <em>unavailable.</em></h1><p class="lede">The ticker file could not be loaded. Try again later. Not investment advice.</p></section>'; });
       return;
     }
     var LK = S.lk, keys = Object.keys(LK).sort();
@@ -361,8 +360,8 @@
       var r = LK[v];
       if (!r) { res.innerHTML = '<p class="note">No scored data for "' + esc(v) + '" in the latest scan. It may be outside the universe or failed a data check.</p>'; return; }
       var price = r.ch && window.V5 ? V5.chartBox(v) : (r.spark && r.spark.length >= 2 ? spark(r.spark) + '<p class="note">Last 60 closes. The full 3-year chart and price tiles are drawn only for tickers the scan has called.</p>' : '<p class="note">No price history for this ticker in the latest scan.</p>');
-      res.innerHTML = '<div class="card fade"><span class="label">' + esc((r.ix && r.ix.length > 1 ? r.ix.join(", ") + " | " : r.i ? r.i + " | " : "") + (r.s || "")) + "</span><h2>" + esc(v) + " <span style=\"color:var(--muted);font-size:.5em\">" + esc(r.n) + '</span></h2><div class="meta"><span class="label">Last close ' + (r.c == null ? "n/a" : (Math.abs(r.c) < 1 ? String(+r.c.toPrecision(4)) : r.c.toFixed(2)) + (r.cur ? " " + esc(r.cur) : "")) + '</span><span class="label">As of ' + esc(S.latest.asof) + "</span></div>" +
-        price + '<div class="hzs">' + hzCard("Mispricing", r.mp, true) + hzCard("Short-term", r.st) + hzCard("Swing", r.sw) + '</div><p class="note">Mechanical rules on past data, not a forecast.</p></div>';
+      res.innerHTML = '<div class="card fade"><span class="label">' + esc((r.ix && r.ix.length > 1 ? r.ix.join(", ") + " | " : r.i ? r.i + " | " : "") + (r.s || "")) + "</span><h2>" + esc(v) + " <span style=\"color:var(--muted);font-size:.5em\">" + esc(r.n) + '</span></h2><div class="meta"><span class="label">Scan close ' + esc(S.latest.asof.slice(5)) + ' ' + (r.c == null ? "n/a" : (Math.abs(r.c) < 1 ? String(+r.c.toPrecision(4)) : r.c.toFixed(2)) + (r.cur ? " " + esc(r.cur) : "")) + '</span></div>' +
+        price + '<div class="hzs">' + hzCard("Mispricing", r.mp, true) + hzCard("Short-term", r.st) + hzCard("Swing", r.sw) + '</div><p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></div>';
       var cb = res.querySelector(".chartbox"); if (cb) V5.chart(cb);
       if (window.V5) V5.link(res, v);
     }
@@ -474,7 +473,7 @@
     }).sort(function (a, b) { return (b.v == null ? -Infinity : b.v) - (a.v == null ? -Infinity : a.v); });
     var mx = Math.max.apply(null, rows.map(function (r) { return r.v == null ? 0 : Math.abs(r.v); }).concat([0.01]));
     var bars = rows.map(function (r) {
-      if (r.v == null) return '<div class="tbrow"><span>' + esc(r.name) + '</span><span class="tbtrack"></span><span class="tbv">none graded yet</span></div>';
+      if (r.v == null) return '<div class="tbrow"><span>' + esc(r.name) + '</span><span class="tbtrack"></span><span class="tbv">none yet</span></div>';
       var w = (Math.abs(r.v) / mx * 50).toFixed(1);
       return '<div class="tbrow"><span>' + esc(r.name) + '</span><span class="tbtrack"><i class="' + (r.v < 0 ? "neg" : "") + '" style="width:' + w + "%;" + (r.v < 0 ? "right:50%" : "left:50%") + '"></i></span><span class="tbv">' + (r.v >= 0 ? "+" : "") + r.v.toFixed(2) + "% " + (r.v >= 0 ? "ahead" : "behind") + "</span></div>";
     }).join("");
@@ -519,7 +518,7 @@
       '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the next trading day\'s close, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it. ' + esc(T.note) + "</p>" +
       '<p class="lede sample" id="sample-size"><strong>Sample size:</strong> ' + T.calls_logged.toLocaleString() + " calls logged, " + T.graded.length.toLocaleString() + " graded, across " + T.trading_days + " trading day" + (T.trading_days === 1 ? "" : "s") + ". " + (due5 && !T.graded.length ? "Nothing can be graded yet: the shortest window is 5 trading days, so the first grades land after the " + due5 + " close, then 20-day grades after " + day(FG["20"]) + " and 60-day grades after " + day(FG["60"]) + ". " : "") + (noise ? "Day " + T.trading_days + " of " + T.min_days + ": under " + T.min_days + " trading days this is still noise, do not read skill into it." : "Past " + T.min_days + " trading days, but a few months of calls is still a small sample.") +
       " Each hit rate shows n, the number of graded calls, and a 95% range (Wilson interval) that is wide when n is small. Calls made on the same day share market conditions, so the true range is wider still.</p>" +
-      trackBars(T, p, noise, stat) +
+      trackBars(T, p, noise) +
       '<div class="stats">' + stat("mispricing") + stat("short_term") + stat("swing") + '<div class="stat"><span class="label">Calls logged</span><div class="v">' + T.calls_logged.toLocaleString() + '</div><span class="label">' + T.pending + " pending</span></div>" +
       '<div class="stat"><span class="label">Rule</span><div class="v" style="font-size:18px">Append-only: a check fails if a past row is edited, removed or reordered.</div></div></div></section>' +
       '<section><h2>Graded calls</h2><p class="lede" style="margin-top:8px">Most recent 40 of the latest 300 graded calls shown here. <a href="https://github.com/abvarisano-droid/market-scanner/blob/main/data/picks.csv" target="_blank" rel="noopener">Full ledger</a> (every call, logged once and never replaced by a later run). Every row carries a hash chain value, so a check fails if any past row is edited, removed or reordered, and the record is snapshotted weekly. Neutral names are never called. Results this early are not evidence of skill.</p>' + tbl + "</section>";
@@ -530,7 +529,7 @@
   function loadLT() {
     app.innerHTML = skeleton(5);
     load("data/longterm.json").then(function (d) { S.lt = d; if (location.hash.indexOf("#/longterm") === 0) longterm(); })
-      .catch(function () { app.innerHTML = '<section class="hero"><h1>Long-term data <em>unavailable.</em></h1><p class="lede">The SEC data file could not be loaded.</p></section>'; });
+      .catch(function () { app.innerHTML = '<section class="hero"><h1>Long-term data <em>unavailable.</em></h1><p class="lede">The SEC data file could not be loaded. Not investment advice.</p></section>'; });
   }
 
   /* ---------- how it works (every number comes from data/method.json, built from the code constants) ---------- */
@@ -578,7 +577,7 @@
   function loadMethod() {
     app.innerHTML = skeleton(5);
     load("data/method.json").then(function (d) { S.method = d; if (location.hash.indexOf("#/how") === 0) methodology(); })
-      .catch(function () { app.innerHTML = '<section class="hero"><h1>Method <em>unavailable.</em></h1><p class="lede">The method file could not be loaded.</p></section>'; });
+      .catch(function () { app.innerHTML = '<section class="hero"><h1>Method <em>unavailable.</em></h1><p class="lede">The method file could not be loaded. Not investment advice.</p></section>'; });
   }
 
   /* ---------- router ---------- */
@@ -603,7 +602,7 @@
     } catch (e) {
       app.classList.remove("boot"); app.removeAttribute("aria-busy");
       if (window.console) console.warn("view failed", pg, e);
-      app.innerHTML = '<section class="hero"><h1>This view <em>hit a snag.</em></h1><p class="lede">Something in this page could not be drawn. Use the menu to open another view.</p></section>';
+      app.innerHTML = '<section class="hero"><h1>This view <em>hit a snag.</em></h1><p class="lede">Something in this page could not be drawn. Use the menu to open another view. Not investment advice.</p></section>';
     }
     window.scrollTo(0, 0);
   }
@@ -639,6 +638,6 @@
     route();
   }).catch(function () {
     app.classList.remove("boot"); app.removeAttribute("aria-busy");
-    app.innerHTML = '<section class="hero"><h1>Scan data <em>unavailable.</em></h1><p class="lede">The data files could not be loaded. Try again later.</p></section>';
+    app.innerHTML = '<section class="hero"><h1>Scan data <em>unavailable.</em></h1><p class="lede">The data files could not be loaded. Try again later. Not investment advice.</p></section>';
   });
 })();
