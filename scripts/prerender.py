@@ -13,12 +13,10 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
-STALE_AFTER_DAYS = 4  # same rule as site/answer.js badge(): a long weekend is 4
 HZ = (("mispricing", "Mispricing"), ("swing", "Swing"), ("short_term", "Short-term"))
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 ICON_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
-ICON_WARN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>'
 
 
 def esc(x):
@@ -49,17 +47,13 @@ def g(v):
 
 
 def badge(summary, today=None):
-    """The persistent freshness badge. Words carry the state (Fresh or Stale), never colour alone."""
+    """The static freshness badge: the date only. A built page cannot age, so Fresh or Stale is added by app.js showBadge()."""
     asof = summary.get("asof")
     label = long_date(asof)
     if not label:
         return ""
-    today = today or dt.date.today()
-    age = (today - parse(asof)).days
-    stale = age > STALE_AFTER_DAYS
-    word = f"Stale, {age} days old" if stale else "Fresh"
-    return (f'<p id="asofbadge" class="asofbadge{" stale" if stale else ""}" role="status" data-asof="{esc(asof)}">'
-            f'{ICON_WARN if stale else ICON_OK}<span>Data as of <time datetime="{esc(asof)}">{esc(label)}</time> &middot; {word}</span></p>')
+    return (f'<p id="asofbadge" class="asofbadge" role="status" data-asof="{esc(asof)}">{ICON_OK}'
+            f'<span>Data as of <time datetime="{esc(asof)}">{esc(label)}</time></span></p>')
 
 
 def kpis(summary):

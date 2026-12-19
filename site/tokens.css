@@ -1,0 +1,14 @@
+/* The one token set. Variables only, no rules. Every sheet reads these; nothing else defines a colour.
+   Cyan (--select) is selection, focus and the primary action. Green and orange (--pos, --neg) are direction only,
+   always with a sign or arrow. --warn is for stale only, always with words. */
+:root{
+  --bg:#0b0d0e; --surface:#111416; --surface-2:#171a1d;
+  --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.16);
+  --text:#e6e9eb; --muted:#9ba2a8; --faint:#80878d;
+  --select:#34e0d6; --pos:#5fd08a; --neg:#ff7a45; --warn:#e8b34b;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --r-control:8px; --r-panel:12px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --rail:216px;
+}

@@ -1,4 +1,5 @@
 """Prerendered Today shell (scripts/prerender.py): built only from site/data files, never invents a number or a date."""
+import datetime as dt
 import html
 import json
 import re
@@ -52,6 +53,17 @@ def test_top_ten_per_horizon_and_stale_note():
     assert out.count("<table") == 3
     assert out.count("AAAM</") == 10
     assert "Stale" in out and "29 Oct 2026" in out
+
+
+def test_static_badge_has_the_date_but_no_verdict():
+    """Fresh or Stale cannot age without JS, so the built HTML never says it; the script adds the verdict."""
+    for today in (dt.date(2026, 12, 18), dt.date(2027, 3, 1)):
+        out = prerender.badge(SUMMARY, today)
+        assert "Data as of" in out and "Fri 18 Dec 2026" in out
+        assert "Fresh" not in out and "Stale" not in out and "stale" not in out
+    page = (SITE / "index.html").read_text()
+    badge = re.search(r"<!--prerender-badge:start-->(.*?)<!--prerender-badge:end-->", page, re.S).group(1)
+    assert "Fresh" not in badge and "Stale" not in badge and "Data as of" in badge
 
 
 def test_missing_fields_are_omitted_not_invented():

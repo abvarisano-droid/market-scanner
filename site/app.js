@@ -594,6 +594,8 @@
     var h = location.hash.replace(/^#\/?/, "").split("?")[0], parts = h.split("/"), pg = parts[0] || "home";
     if (pg !== "home") { app.classList.remove("boot"); app.removeAttribute("aria-busy"); }
     [].forEach.call(document.querySelectorAll("nav a"), function (a) { var on = a.getAttribute("data-nav") === pg; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    var moreCur = document.querySelectorAll("details.more a[aria-current]").length;
+    [].forEach.call(document.querySelectorAll("details.more summary"), function (s) { s.classList.toggle("on", moreCur > 0); });
     try {
       if (pg === "stock" && window.V5) V5.stock(app, decodeURIComponent(parts[1] || ""));
       else if (pg === "lookup") lookup(decodeURIComponent(parts[1] || ""));

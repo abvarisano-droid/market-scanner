@@ -281,9 +281,9 @@
     lt.forEach(function (t) {
       var tw = t.tw, xr = t.xr;
       o.push('<rect x="' + (xr - tw).toFixed(1) + '" y="' + (t.y - 8).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="16" rx="3" fill="' + (t.now ? COL.m50 : "#05090e") + '"' + (t.now ? "" : ' stroke="' + t.c + '" stroke-opacity=".7"') + "/>" +
-        '<text x="' + (xr - tw / 2).toFixed(1) + '" y="' + (t.y + 3.5).toFixed(1) + '" font-size="' + fs + '" text-anchor="middle" class="ctag" fill="' + (t.now ? "#050505" : t.c) + '">' + esc(t.t) + "</text>");
+        '<text x="' + (xr - tw / 2).toFixed(1) + '" y="' + (t.y + 3.5).toFixed(1) + '" font-size="' + fs + '" text-anchor="middle" class="ctag" fill="' + (t.now ? "#0b0d0e" : t.c) + '">' + esc(t.t) + "</text>");
     });
-    o.push('<circle cx="' + xNow.toFixed(1) + '" cy="' + yNow.toFixed(1) + '" r="4" fill="' + COL.sel + '" stroke="#050505" stroke-width="1.5"/>');
+    o.push('<circle cx="' + xNow.toFixed(1) + '" cy="' + yNow.toFixed(1) + '" r="4" fill="' + COL.sel + '" stroke="#0b0d0e" stroke-width="1.5"/>');
     /* sub panels */
     subs.forEach(function (sb) {
       var top = sb[1] + gapP, h = D.sub - gapP - 4, xr0 = padL, xr1 = xNow + slot / 2;
@@ -404,7 +404,7 @@
      (beam, orb, ring) animate transform and opacity only, with the Web Animations API.
      Easing cubic-bezier(.2,.8,.2,1); durations 160 / 600 / 900 ms. Reduced motion: final frame per round, Next button. */
   var RANGE = null, rangeP = null, EASE = "cubic-bezier(.2,.8,.2,1)", D_MICRO = 160, D_BEAT = 300, D_FAN = 900, LAND = 60;
-  var RGC = { bg: "#04080b", grid: "#1e2226", axis: "#80878d", teal: "#c9d3da", red: "#ff7a45", median: "#e6e9eb", up: "#c9d3da", dn: "#ff7a45", ink: "#e6e9eb", sel: "#e6e9eb" };
+  var RGC = { bg: "#0b0d0e", grid: "#1e2226", axis: "#80878d", teal: "#c9d3da", red: "#ff7a45", median: "#e6e9eb", up: "#c9d3da", dn: "#ff7a45", ink: "#e6e9eb", sel: "#e6e9eb" };
   var NOTE = "Replay on past data. A range of typical moves, not a forecast. Not investment advice.";
   /* timeline of one round, in ms from its start */
   var T_ORB = 450, T_FAN = 900, T_MED = T_FAN + D_FAN, T_LAND = T_MED + 300, T_RING = T_LAND + 20 * LAND, T_END = T_RING + 1100, T_TODAY_END = T_MED + 800;
@@ -741,7 +741,12 @@
      the tip comes back on the next focus change or once the pointer leaves the label */
   var root = document.documentElement;
   function tipsOff() { root.classList.add("tipx"); }
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") tipsOff(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" && e.key !== "Esc") return;
+    tipsOff();
+    /* Esc also closes the opened range replay and returns focus to its "Play the range" button */
+    OPEN.slice().forEach(function (R) { if (R.box && R.st.querySelector(".rgclose")) rgClose(R.box, true); });
+  });
   document.addEventListener("pointerdown", function (e) {
     var lb = e.target.closest && e.target.closest(".fc .label");
     if (lb) { root.classList.remove("tipx"); return; }

@@ -1,7 +1,6 @@
 /* Landing terminal (market tape): neutral panel, mono type with tabular numbers, hairlines, no glow.
    Cyan marks only the live "now" tag and the selected state; up and down use green and orange. Nothing loops:
    the log is a plain scrollable list. Loaded after style.css; delete this file, terminal.js and the tmhost line in app.js to roll back. */
-:root{--tm-cyan:var(--text);--tm-down:var(--bear);--tm-up:var(--pos);--tm-mono:var(--mono)}
 .tmhost{margin-top:24px}
 .tm{border-radius:var(--r-panel);background:var(--surface);border:1px solid var(--line);overflow:hidden;font-family:var(--mono);contain:layout paint}
 .tml{font:400 12px/1.3 var(--sans);color:var(--muted)}
@@ -11,12 +10,12 @@
 #tmt{display:inline-block;min-width:8ch}
 .tmdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pos);margin-right:8px;vertical-align:1px}
 .tmpause{flex:0 0 auto;font:500 12px/1 var(--sans);color:var(--text);background:none;border:1px solid var(--line-strong);border-radius:var(--r-control);height:32px;min-width:44px;padding:0 12px;cursor:pointer}
-.tmchart{position:relative;height:clamp(260px,30vw,380px);background:var(--rg-bg)}
+.tmchart{position:relative;height:clamp(260px,30vw,380px);background:var(--bg)}
 .tmchart canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tmtag{position:absolute;font:500 12px/1 var(--mono);padding:4px 8px;border-radius:4px;pointer-events:none;white-space:nowrap}
-.tmnow{top:12px;left:calc(50% - 24px);color:#04080b;background:var(--text)}
-.tmill{bottom:8px;left:12px;color:var(--muted);background:var(--rg-bg);border:1px solid var(--line)}
-.tmsim{top:12px;right:12px;color:var(--text);background:var(--rg-bg);border:1px solid var(--line-strong)}
+.tmnow{top:12px;left:calc(50% - 24px);color:#0b0d0e;background:var(--text)}
+.tmill{bottom:8px;left:12px;color:var(--muted);background:var(--bg);border:1px solid var(--line)}
+.tmsim{top:12px;right:12px;color:var(--text);background:var(--bg);border:1px solid var(--line-strong)}
 .tmgrid{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;border-top:1px solid var(--line)}
 .tmcol{padding:16px;min-width:0;height:240px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
 .tmcol:first-child{border-left:0}
@@ -25,8 +24,8 @@
 .tmrow b{font-size:14px;margin-right:8px}
 .tmeq{display:flex;align-items:flex-end;gap:4px;height:48px}
 .tmeq i{flex:1;height:100%;border-radius:2px 2px 0 0;transform-origin:bottom;transform:scaleY(var(--s));background:var(--pos)}
-.tmeq i.dn{background:var(--bear)}
-.tmbadge{font:500 12px/1 var(--mono);color:var(--bear);border:1px solid var(--line-strong);padding:4px 8px;border-radius:4px;transition:color .3s,border-color .3s}
+.tmeq i.dn{background:var(--neg)}
+.tmbadge{font:500 12px/1 var(--mono);color:var(--neg);border:1px solid var(--line-strong);padding:4px 8px;border-radius:4px;transition:color .3s,border-color .3s}
 .tmbadge.trend{color:var(--pos)}
 .tmgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tmg{position:relative;text-align:center}
@@ -65,7 +64,7 @@
 }
 
 /* the replay card under the terminal */
-.lhero :focus-visible{outline-color:var(--hi)}
+.lhero :focus-visible{outline-color:var(--select)}
 
 /* find a ticker or open the ranked scan above the chart */
 .desk{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 8px;margin-top:16px}
@@ -93,4 +92,55 @@
 @media(max-width:899px){
   .rgbtn::after{content:"";position:absolute;inset:-8px -4px}
   footer .label a{display:inline-block;padding:12px 0;margin:-12px 0}
+}
+
+/* Market view (#/market). Neutral panels, mono figures, hairlines; one accent per chart (S&P 500 line), the rest in gray steps.
+   type    regime word as h1 48px; reading 16px; tile figure 30px mono; body 14px; caption 12px
+   space   panel padding 16 to 24, gaps 16
+   radii   var(--r-panel) 12px, 1px hairline borders, no shadows
+   motion  none on load; the chart box reserves its height (aspect-ratio), so nothing shifts when data lands (CLS 0) */
+.mk-tile,.mk-chart,.mk-tw,.mk-sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel)}
+.mk-regime{margin-top:16px}
+.mk-hero h1{font-size:36px;line-height:1}
+@media(min-width:760px){.mk-hero h1{font-size:48px}}
+.mk-hero h1.on{color:var(--pos)}
+.mk-hero h1.off{color:var(--neg)}
+.mk-read{font-size:16px;line-height:1.5;color:var(--muted);max-width:60ch;margin:0}
+.mk-read b{color:var(--text)}
+.mk-div{margin:12px 0 0;font-size:14px;color:var(--neg)}
+.mk-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:16px}
+.mk-tile{padding:16px;display:flex;flex-direction:column;gap:8px}
+.mk-tile b{font:500 30px/1.1 var(--mono);color:var(--text)}
+.mk-tile b.pos,.mk-sec .pos,.mk-table .pos{color:var(--pos)}
+.mk-tile b.neg,.mk-sec .neg,.mk-table .neg{color:var(--neg)}
+.mk-sub{font-size:12px;color:var(--muted)}
+.mk-s{margin-top:48px}
+.mk-s h2:empty{display:none}
+.mk-chart{margin:16px 0 0;padding:16px 24px 12px}
+.mk-chart svg{display:block;width:100%;height:auto}
+.mk-grid{stroke:#1d2226;stroke-width:1}
+.mk-mid{stroke:#2a3036;stroke-width:1;stroke-dasharray:4 4}
+.mk-ax{fill:var(--muted);font:12px var(--mono)}
+.mk-line{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.mk-line.s1{stroke:var(--text);stroke-width:2}.mk-line.s2{stroke:var(--muted)}.mk-line.s3{stroke:var(--faint)}
+.mk-dot.s1{fill:var(--text)}.mk-dot.s2{fill:var(--muted)}.mk-dot.s3{fill:var(--faint)}
+.mk-end{font:12px var(--mono)}.mk-end.s1{fill:var(--text)}.mk-end.s2{fill:var(--muted)}.mk-end.s3{fill:var(--faint)}
+.mk-cap{font-size:12px;color:var(--muted);margin:8px 0 0;max-width:80ch}
+.mk-tw{margin-top:16px;overflow-x:auto}
+.mk-table{width:100%;border-collapse:collapse;font-size:14px}
+.mk-table th,.mk-table td{padding:8px 12px;height:40px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.mk-table th:first-child{text-align:left}
+.mk-table thead th{color:var(--muted);font-weight:500;font-size:12px}
+.mk-table tbody tr:last-child th,.mk-table tbody tr:last-child td{border-bottom:0}
+.mk-sec{list-style:none;margin:16px 0 0;padding:8px 16px}
+.mk-sec li{display:grid;grid-template-columns:minmax(120px,1.3fr) 2fr 72px 112px;align-items:center;gap:16px;padding:8px 0;min-height:40px;border-bottom:1px solid var(--line);font-size:14px}
+.mk-sec li:last-child{border-bottom:0}
+.mk-bar{position:relative;height:8px;background:linear-gradient(90deg,transparent calc(50% - .5px),#2a3036 calc(50% - .5px),#2a3036 calc(50% + .5px),transparent calc(50% + .5px))}
+.mk-bar i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--pos)}.mk-bar i.neg{background:var(--neg)}
+.mk-sec .num{font-family:var(--mono);text-align:right}.mk-sb{color:var(--muted);font-size:12px}
+@media (max-width:759px){
+  .mk-tiles{grid-template-columns:1fr 1fr;gap:12px}.mk-tile b{font-size:24px}
+  .mk-chart{padding:12px}
+  .mk-sec{padding:4px 16px}.mk-sec li{grid-template-columns:1fr 64px;grid-template-areas:"n v" "b b" "s s";gap:8px 12px}
+  .mk-sname{grid-area:n}.mk-sec li>.num:not(.mk-sb){grid-area:v}.mk-bar{grid-area:b}.mk-sb{grid-area:s;text-align:left!important}
 }

@@ -48,7 +48,7 @@ def test_no_loading_text_only_skeletons():
 def test_no_pie_donut_or_gauge():
     app = read("app.js")
     assert "ringwrap" not in app and 'class="ring"' not in app and "stroke-dasharray" not in app
-    for name in (*JS, "style.css", "lg8.css", "trend.css", "terminal.css"):
+    for name in (*JS, "tokens.css", "style.css", "terminal.css"):
         assert "conic-gradient" not in read(name), name
     assert "trackbars" in app  # sorted labelled bars replace the donut
 
