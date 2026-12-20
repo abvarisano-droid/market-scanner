@@ -86,3 +86,34 @@ def test_fallback_note_only_when_flagged(tmp_path):
             br.close()
     finally:
         srv.shutdown()
+
+
+@pytest.mark.parametrize("matching", [False, True])
+def test_today_snapshot_matches_daily_scan(tmp_path, matching):
+    """A newer summary must never relabel older stock scores as current."""
+    root = tmp_path / "snapshot"
+    shutil.copytree(SITE, root)
+    summary = json.loads((root / "data/summary.json").read_text())
+    summary["universe_fallbacks"] = []
+    (root / "data/summary.json").write_text(json.dumps(summary))
+    if not matching:
+        index = root / "index.html"
+        index.write_text(index.read_text().replace(summary["asof"], "2000-01-01"))
+    srv = _serve(root)
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                br = p.chromium.launch()
+            except Exception as exc:
+                pytest.skip(f"no browser: {exc}")
+            pg = br.new_page(viewport={"width": 390, "height": 844})
+            pg.goto(f"http://127.0.0.1:{srv.server_port}/")
+            pg.wait_for_selector("#lf")
+            assert pg.locator("#asofbadge").get_attribute("data-asof") == summary["asof"]
+            assert pg.locator("[data-prerender]").count() == int(matching)
+            assert pg.locator(".fbnote").count() == 0
+            assert pg.locator("#app h1").inner_text() == "Today"
+            assert pg.locator(".answerline").is_visible()
+            br.close()
+    finally:
+        srv.shutdown()

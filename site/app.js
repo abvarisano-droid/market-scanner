@@ -640,6 +640,9 @@
 
   load("data/summary.json").then(function (summary) {
     if (!summary || !STALE.validScanDate(summary.asof, new Date().toISOString().slice(0, 10))) throw new Error("Invalid scan date");
+    /* A cached HTML shell may predate the fetched scan. Check before showBadge overwrites its date. */
+    var snapshot = app.querySelector("[data-prerender]"), badge = document.getElementById("asofbadge");
+    if (snapshot && (!badge || badge.getAttribute("data-asof") !== summary.asof)) snapshot.remove();
     S.latest = summary;
     if (window.V5) V5.scanDate = summary.asof;
     showBadge(S.latest.asof);
