@@ -53,7 +53,7 @@ def badge(summary, today=None):
     if not label:
         return ""
     return (f'<p id="asofbadge" class="asofbadge" role="status" data-asof="{esc(asof)}">{ICON_CLOCK}'
-            f'<span>Data as of <time datetime="{esc(asof)}">{esc(label)}</time></span></p>')
+            f'<span>Daily scan · Data as of <time datetime="{esc(asof)}">{esc(label)}</time></span></p>')
 
 
 def kpis(summary):
@@ -96,13 +96,13 @@ def table(summary, key, name, asof_label):
         t, sc = r.get("ticker"), g(r.get("score"))
         if not t or sc is None:
             continue
-        cells = [f'<td class="tk"><a href="#/stock/{esc(t)}">{esc(t)}</a></td>', f"<td>{esc(r.get('name') or '')}</td>",
-                 f"<td>{esc(r.get('index') or '')}</td>", f'<td class="num">{sc}</td>',
+        cells = [f'<td class="tk"><a href="#/stock/{esc(t)}">{esc(t)}</a></td>', f'<td class="num">{sc}</td>',
+                 f"<td>{esc(r.get('name') or '')}</td>", f"<td>{esc(r.get('index') or '')}</td>",
                  '<td><span class="pos">&#9650; Bullish</span></td>']
         body.append("<tr>" + "".join(cells) + "</tr>")
     if not body:
         return ""
-    head = "<tr><th>Ticker</th><th>Name</th><th>Index</th><th>Score</th><th>Direction</th></tr>"
+    head = '<tr><th>Ticker</th><th class="num">Score</th><th>Name</th><th>Index</th><th>Direction</th></tr>'
     return (f'<section class="pr-setups"><h2>{name}: top bullish setups</h2>'
             + (f'<p class="label">As of {esc(asof_label)}</p>' if asof_label else "")
             + f'<div class="tw" tabindex="0" role="region" aria-label="{name} top bullish setups"><table><thead>{head}</thead>'
@@ -138,11 +138,15 @@ def build(summary, track, today=None):
         return ""
     f = summary.get("funnel") or {}
     m = f.get("mispricing") or {}
-    parts = [f'<section class="pr" data-prerender><h1>Today</h1><p class="pr-asof">Data as of {esc(label)}</p>']
+    parts = ['<section class="pr" data-prerender><h1>Today</h1>']
     uni, passed = n(m.get("universe")), n(m.get("passed_checks"))
     if uni and passed:
-        parts.append(f'<p class="answerline">On {esc(label)} the scan covered {uni} stocks and {passed} passed the data checks.</p>')
-    parts.append(stale_notes(summary))
+        parts.append(f'<p class="answerline">{passed} of {uni} stocks passed the data checks.</p>')
+    else:
+        parts.append(f'<p class="pr-asof">Data as of {esc(label)}</p>')
+    shown = [x for x in summary.get("universe_fallbacks") or [] if x.get("stale") and x.get("name")]
+    snapshot = json.dumps(shown, ensure_ascii=False, separators=(",", ":"))
+    parts.append(f'<div data-scan-notes="{esc(snapshot)}">' + stale_notes(summary) + "</div>")
     k = kpis(summary)
     if k:
         parts.append('<dl class="metrics" aria-label="Scan at a glance">' + "".join(

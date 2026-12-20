@@ -71,3 +71,17 @@ def test_arb_unverified_flag_hit_area(page):
     b = page.locator("a.arb-u").first.bounding_box()
     assert tap_outside(page, "a.arb-u", b["width"] / 2 + 8, 0)
     assert tap_outside(page, "a.arb-u", 0, b["height"] / 2 + 8)
+
+
+def test_today_mobile_scores_and_focus(page):
+    page.goto(page.base)
+    page.wait_for_selector(".pr-setups .tk a")
+    assert "Daily scan" in page.locator("#asofbadge").inner_text()
+    score = page.locator(".pr-setups td.num").first.bounding_box()
+    assert score["x"] + score["width"] <= page.viewport_size["width"]
+    first = page.locator(".pr-setups .tk a").first
+    first.focus()
+    for _ in range(8):
+        page.keyboard.press("Tab")
+        assert page.evaluate("""() => document.activeElement.getBoundingClientRect().bottom
+            <= document.querySelector('.top nav').getBoundingClientRect().top""")

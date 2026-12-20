@@ -53,6 +53,7 @@ section{margin-top:48px}
 }
 @media(min-width:900px) and (max-width:1365px){:root{--rail:200px}.v8canvas>main,.v8canvas>footer{padding-left:24px;padding-right:24px}}
 @media(max-width:899px){
+  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
   body{padding-bottom:calc(64px + 16px + env(safe-area-inset-bottom))}
   .top nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
   .top nav a,.top nav a:hover,.top nav .more summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:4px;border-radius:var(--r-control);font:400 12px/1.1 var(--sans);text-align:center;white-space:normal}
@@ -514,6 +515,9 @@ main ul{margin-top:16px;margin-bottom:16px}
 .pr-setups .tw{margin-top:8px;overflow-x:auto}
 .pr table{width:100%;border-collapse:collapse}
 .pr th,.pr td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pr .tk a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+.pr td.tk{padding-block:0}
+.pr th.num{text-align:right}
 .pr td.num{font-family:var(--mono);text-align:right}
 .pr-track{margin-top:32px}
 .pr-track ul{margin:8px 0 0;padding-left:16px}
