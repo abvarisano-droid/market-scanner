@@ -212,3 +212,18 @@ test("visible dashboard and terminal scores age together across UTC midnight", a
   assert.equal(status.textContent, '"Stale"');
   assert.match(p.asofbadge.innerHTML, /Stale/);
 });
+
+test("direct Track overlaps the summary request but waits for matching dates", async () => {
+  let resolveSummary, requests = 0;
+  const delayed = new Promise(resolve => {resolveSummary = resolve;});
+  const track = () => { requests++; return {asof:old}; };
+  const page = await boot({hash:"#/track", files:{summary:()=>delayed, track}});
+  assert.equal(requests, 1);
+  assert.doesNotMatch(page.app.innerHTML, /Graded calls/);
+  resolveSummary(summary(next));
+  await flush();
+  assert.match(page.app.textContent, /Track record unavailable/);
+  assert.equal(requests, 1);
+  await boot({hash:"#/scan", files:{track}});
+  assert.equal(requests, 1);
+});

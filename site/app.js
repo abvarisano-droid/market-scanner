@@ -540,7 +540,8 @@
 
   function track() {
     if (!S.track) {
-      var hash = location.hash, request = load("data/track.json");
+      var hash = location.hash, request = initialTrack || load("data/track.json");
+      initialTrack = null;
       S.trackRequest = request;
       app.innerHTML = skeleton(4);
       request.then(function (record) {
@@ -572,8 +573,8 @@
       }).join("") + "</tbody></table>", "Graded calls table", "graded") : emptyState("No graded calls yet", "Graded calls will appear here once the first 5 trading day window closes. The daily scan logs every call; grading runs by itself after each window.");
     app.innerHTML = '<section class="hero"><h1>Track record</h1>' +
       '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views. ' + esc(T.note) + ' Not investment advice.</p>' +
-      '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
       '<p class="note">Weeks start Monday and group calls by publication date. Each view counts separately. A rate appears only when every call has a five-day grade. A return gap rounded to zero leaves the outcome unclear.</p>' +
+      '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
       '<h2>How calls are graded</h2>' +
       '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the next trading day\'s close, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it.</p>'  +
       '<p class="lede sample" id="sample-size"><strong>Sample size:</strong> ' + T.calls_logged.toLocaleString() + " calls logged, " + (T.calls_logged - T.pending).toLocaleString() + " graded, across " + T.trading_days + " trading day" + (T.trading_days === 1 ? "" : "s") + ". " + (due5 && !T.graded.length ? "Nothing can be graded yet: the shortest window is 5 trading days, so the first grades land after the " + due5 + " close, then 20-day grades after " + day(FG["20"]) + " and 60-day grades after " + day(FG["60"]) + ". " : "") + (noise ? "Day " + T.trading_days + " of " + T.min_days + ": under " + T.min_days + " trading days this is still noise, do not read skill into it." : "Past " + T.min_days + " trading days, but a few months of calls is still a small sample.") +
@@ -582,9 +583,16 @@
       '<div class="stats">' + stat("mispricing") + stat("short_term") + stat("swing") + '<div class="stat"><span class="label">Calls logged</span><div class="v">' + T.calls_logged.toLocaleString() + '</div><span class="label">' + T.pending + " pending</span></div>" +
       '<div class="stat"><span class="label">Rule</span><div class="v" style="font-size:18px">Append-only: a check fails if a past row is edited, removed or reordered.</div></div></div></section>' +
       '<section><h2>Graded calls</h2><p class="lede" style="margin-top:8px">Most recent 40 of the latest 300 graded calls shown here. <a href="https://github.com/abvarisano-droid/market-scanner/blob/main/data/picks.csv" target="_blank" rel="noopener">Full ledger</a> (every call, logged once and never replaced by a later run). Every row carries a hash chain value, so a check fails if any past row is edited, removed or reordered, and the record is snapshotted weekly. Neutral names are never called. Results this early are not evidence of skill.</p>' + tbl + "</section>";
-    showWeeks(T);
     watchScroll("graded");
-    if (window.V5) V5.report(app);
+    // Paint the grading rules and summary before fetching the much larger stock history.
+    var owner = document.getElementById("weekly");
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (!owner || !owner.isConnected) return;
+        showWeeks(T);
+        if (window.V5) V5.report(app);
+      });
+    });
   }
 
   function loadLT() {
@@ -670,6 +678,9 @@
     window.scrollTo(0, 0);
   }
 
+  // Direct Track visits need both small files. Validate their dates together before rendering.
+  var initialTrack = /^#\/?track(?:[/?]|$)/.test(location.hash)
+    ? load("data/track.json").catch(function () { return null; }) : null;
   load("data/summary.json").then(function (summary) {
     if (!summary || !STALE.validScanDate(summary.asof, new Date().toISOString().slice(0, 10))) throw new Error("Invalid scan date");
     /* A cached HTML shell may predate the fetched scan. Check before showBadge overwrites its date. */
