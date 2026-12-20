@@ -304,6 +304,8 @@
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
     /* first paint: the static prerendered Today block stays (it is the LCP); the live desk is inserted after it */
+    /* Reuse only the snapshot validated against this scan, including after a route change. */
+    if (S.snapshot && !S.snapshot.isConnected) app.replaceChildren(S.snapshot);
     var kept = app.querySelector("[data-prerender]"), old = document.getElementById("landing-live");
     if (old) old.remove();
     var notes = kept && kept.querySelector("[data-scan-notes]");
@@ -643,6 +645,7 @@
     /* A cached HTML shell may predate the fetched scan. Check before showBadge overwrites its date. */
     var snapshot = app.querySelector("[data-prerender]"), badge = document.getElementById("asofbadge");
     if (snapshot && (!badge || badge.getAttribute("data-asof") !== summary.asof)) snapshot.remove();
+    else S.snapshot = snapshot;
     S.latest = summary;
     if (window.V5) V5.scanDate = summary.asof;
     showBadge(S.latest.asof);

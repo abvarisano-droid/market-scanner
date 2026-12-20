@@ -114,6 +114,16 @@ def test_today_snapshot_matches_daily_scan(tmp_path, matching):
             assert pg.locator(".fbnote").count() == 0
             assert pg.locator("#app h1").inner_text() == "Today"
             assert pg.locator(".answerline").is_visible()
+            for _ in range(2):
+                pg.click("details.more summary")
+                pg.click('[data-nav="market"]')
+                pg.wait_for_selector(".mk-tw")
+                pg.click('[data-nav="home"]')
+                pg.wait_for_selector("#lf")
+                assert pg.locator("[data-prerender]").count() == int(matching)
+                assert pg.locator(".pr-setups").count() == (3 if matching else 0)
+                assert pg.locator("#lf").count() == 1
+                assert pg.locator(".fbnote").count() == 0
             br.close()
     finally:
         srv.shutdown()
