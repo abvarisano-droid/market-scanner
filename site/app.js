@@ -42,7 +42,7 @@
     el.classList.toggle("stale", b.stale);
     var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(asof), dd = d && new Date(Date.UTC(+d[1], +d[2] - 1, +d[3]));
     var when = dd ? dd.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "") : "";
-    var text = when ? "Data as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + (b.stale ? "Stale, " + b.days + " days old" : "Fresh") : esc(b.text);
+    var text = when ? "Daily scan as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + (b.stale ? "Stale, " + b.days + " days old" : "Fresh") : esc(b.text);
     el.setAttribute("data-asof", asof);
     el.innerHTML = (b.stale ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + text + "</span>";
   }
@@ -304,8 +304,15 @@
     var L = S.latest, f = L.funnel.mispricing, nIdx = Object.keys(L.funnel.by_index).length;
     if (S.rg) { V5.unmount(S.rg); S.rg = null; }
     /* first paint: the static prerendered Today block stays (it is the LCP); the live desk is inserted after it */
+    /* Reuse only the snapshot validated against this scan, including after a route change. */
+    if (S.snapshot && !S.snapshot.isConnected) app.replaceChildren(S.snapshot);
     var kept = app.querySelector("[data-prerender]"), old = document.getElementById("landing-live");
     if (old) old.remove();
+    var notes = kept && kept.querySelector("[data-scan-notes]");
+    /* Keep the first paint when the same fallback is already visible. Repainting it delays LCP. */
+    if (notes && ((L.dropped_baskets || []).length || notes.dataset.scanNotes !== JSON.stringify(L.universe_fallbacks || []))) {
+      notes.innerHTML = dropNote();
+    }
     var html =
       '<div class="desk"><div class="desk-title">' + (kept ? "" : "<h1>Today</h1>") + '</div><div class="desk-find">' +
       '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
@@ -314,7 +321,7 @@
       provHtml("mispricing") + '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
-      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + dropNote() +
+      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + (notes ? '' : dropNote()) +
       '<section class="lcards" aria-label="Where to go next">' +
       '<a class="lcard" href="#/scan"><span class="label">Today\u2019s scan</span><b>' + f.universe.toLocaleString() + " in, " + f.picks + ' setups out</b><span class="lsub">The full funnel, sectors and the ranked bullish and bearish lists.</span><span class="lgo">Open the scan &rarr;</span></a>' +
       '<a class="lcard" id="lcs" href="#/lookup"><span class="label">Stock pages</span><b>Three years of price</b><span class="lsub">Candles, indicator layers, the volatility cone and the full five-round replay.</span><span class="lgo">Open a stock &rarr;</span></a>' +
@@ -635,6 +642,10 @@
 
   load("data/summary.json").then(function (summary) {
     if (!summary || !STALE.validScanDate(summary.asof, new Date().toISOString().slice(0, 10))) throw new Error("Invalid scan date");
+    /* A cached HTML shell may predate the fetched scan. Check before showBadge overwrites its date. */
+    var snapshot = app.querySelector("[data-prerender]"), badge = document.getElementById("asofbadge");
+    if (snapshot && (!badge || badge.getAttribute("data-asof") !== summary.asof)) snapshot.remove();
+    else S.snapshot = snapshot;
     S.latest = summary;
     if (window.V5) V5.scanDate = summary.asof;
     showBadge(S.latest.asof);
