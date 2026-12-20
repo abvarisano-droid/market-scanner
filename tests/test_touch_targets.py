@@ -85,3 +85,13 @@ def test_today_mobile_scores_and_focus(page):
         page.keyboard.press("Tab")
         assert page.evaluate("""() => document.activeElement.getBoundingClientRect().bottom
             <= document.querySelector('.top nav').getBoundingClientRect().top""")
+
+
+def test_market_table_keyboard_scroll(page):
+    page.goto(page.base + "index.html#/market")
+    region = page.get_by_role("region", name="Breadth by group")
+    region.wait_for(timeout=5000)
+    region.focus()
+    assert region.evaluate("el => document.activeElement === el && el.scrollWidth > el.clientWidth")
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("document.querySelector('.mk-tw').scrollLeft > 0", timeout=2000)
