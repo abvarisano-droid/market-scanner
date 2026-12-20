@@ -714,17 +714,27 @@
     showScanStatus(); // A stalled watchdog must not hide a known delay.
     fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; }).then(function (w) { watchdog = w; showScanStatus(); });
-    document.addEventListener("visibilitychange", function () {
+    var lastDay = today();
+    function refreshScores() {
       if (document.hidden) return;
+      lastDay = today();
       showScanStatus();
       function refreshDates(container) {
         container.querySelectorAll(".score-date[data-day]").forEach(function (el) {
           el.outerHTML = ANSWER.scoreDate(el.dataset.day);
         });
       }
+      app.querySelectorAll("[data-score-status]").forEach(function (el) {
+        el.textContent = ANSWER.badge(S.latest.asof, lastDay).stale ? '"Stale"' : '"Fresh"';
+      });
       refreshDates(app);
       if (S.snapshot && !S.snapshot.isConnected) refreshDates(S.snapshot);
-    });
+    }
+    document.addEventListener("visibilitychange", refreshScores);
+    // A dashboard can stay visible across midnight UTC.
+    if (window.setInterval) window.setInterval(function () {
+      if (today() !== lastDay) refreshScores();
+    }, 60000);
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */
     fetch("data/health.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
       var l = h && h.latest;

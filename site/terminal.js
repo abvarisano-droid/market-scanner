@@ -32,7 +32,11 @@
       '<p class="tmnote">Paths: a bootstrap of the stock\'s own past daily moves over 20 trading days, demeaned. A range of typical moves, not a forecast. Not investment advice.</p></div>';
   }
   function kv(o) {
-    return "{" + Object.keys(o).map(function (k) { return '<span class="k">"' + esc(k) + '"</span>:<span class="v">' + esc(typeof o[k] === "string" ? '"' + o[k] + '"' : String(o[k])) + "</span>"; }).join(",") + "}";
+    return "{" + Object.keys(o).map(function (k) {
+      var attr = k === "status" ? ' data-score-status' : '';
+      var value = typeof o[k] === "string" ? '"' + o[k] + '"' : String(o[k]);
+      return '<span class="k">"' + esc(k) + '"</span>:<span class="v"' + attr + '>' + esc(value) + "</span>";
+    }).join(",") + "}";
   }
   function stop() { if (CUR) { CUR.dead = true; cancelAnimationFrame(CUR.raf); clearInterval(CUR.rt); if (CUR.io) CUR.io.disconnect(); window.removeEventListener("resize", CUR.rs); if (CUR.vis) document.removeEventListener("visibilitychange", CUR.vis); CUR = null; } }
 
@@ -71,8 +75,9 @@
       lines.push(kv({ range: t, days: 20, paths: sim.n, p10: +sim.p10.toFixed(2), p50: +sim.p50.toFixed(2), p90: +sim.p90.toFixed(2), up: sim.upPct + "%", regime: reg.label }));
       sm.rounds.forEach(function (r, j) { lines.push(kv({ replay: j + 1, start: +r.start.toFixed(2), p10: +r.p10.toFixed(2), p90: +r.p90.toFixed(2), real: +r.real.toFixed(2), inside: r.hit })); });
       L.indexes.forEach(function (i) { lines.push(kv({ index: i.name, chg_1d: pc(i.chg_1d) })); });
-      hz.top_bull.slice(0, 5).forEach(function (r) { lines.push(kv({ lens: "mispricing", call: "Bullish", ticker: r.ticker, score: Math.round(r.score), scan: L.asof, status: ANSWER.badge(L.asof, new Date().toISOString().slice(0, 10)).stale ? "Stale" : "Fresh" })); });
-      hz.top_bear.slice(0, 5).forEach(function (r) { lines.push(kv({ lens: "mispricing", call: "Bearish", ticker: r.ticker, score: Math.round(r.score), scan: L.asof, status: ANSWER.badge(L.asof, new Date().toISOString().slice(0, 10)).stale ? "Stale" : "Fresh" })); });
+      var status = ANSWER.badge(L.asof, new Date().toISOString().slice(0, 10)).stale ? "Stale" : "Fresh";
+      hz.top_bull.slice(0, 5).forEach(function (r) { lines.push(kv({ lens: "mispricing", call: "Bullish", ticker: r.ticker, score: Math.round(r.score), scan: L.asof, status: status })); });
+      hz.top_bear.slice(0, 5).forEach(function (r) { lines.push(kv({ lens: "mispricing", call: "Bearish", ticker: r.ticker, score: Math.round(r.score), scan: L.asof, status: status })); });
       (L.sectors || []).forEach(function (s) { lines.push(kv({ sector: s.name, n: s.n, rel_1w: pc(s.rel_1w) })); });
       var body = lines.map(function (l) { return "<p>" + l + "</p>"; }).join("");
       var lg = document.getElementById("tmlog"); lg.innerHTML = body + '<div aria-hidden="true">' + body + "</div>";
