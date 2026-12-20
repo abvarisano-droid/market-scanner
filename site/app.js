@@ -181,7 +181,7 @@
       return '<div class="row ' + kind + '"><div class="r1"><span class="rank">' + (i + 1) + '</span>' +
         '<a class="tk" href="#/lookup/' + encodeURIComponent(r.ticker) + '">' + esc(r.ticker) + '</a>' +
         '<span class="nm">' + esc(r.name) + '</span><span class="chip">' + esc(r.label) + '</span></div>' +
-        '<div class="bar"><div class="track"><div class="fill" style="width:' + (r.bar != null ? r.bar : r.score) + '%"></div></div><span class="sc">' + sgn(r.score) + '</span></div>' +
+        '<div class="bar"><div class="track"><div class="fill" style="width:' + (r.bar != null ? r.bar : r.score) + '%"></div></div><span class="sc">' + sgn(r.score) + '</span></div>' + ANSWER.scoreDate(S.latest.asof) +
         '<ul class="why">' + r.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" + (r.thesis ? '<p class="note thesis">' + esc(r.thesis) + "</p>" : "") + "</div>";
     }).join("");
   }
@@ -364,7 +364,7 @@
 
   function hzCard(name, r, signed) {
     if (!r) return '<div class="hz"><span class="label">' + name + '</span><p class="note">Not enough data to score this view.</p></div>';
-    return '<div class="hz"><span class="label">' + name + '</span><div class="r1" style="margin-top:8px"><span class="big ' + (r.label === "Bearish" ? "neg" : "") + '">' + (signed && r.score > 0 ? "+" : "") + Math.round(r.score) + '</span><span class="chip ' + cls(r.label) + '">' + esc(r.label) + "</span></div>" +
+    return '<div class="hz"><span class="label">' + name + '</span>' + ANSWER.scoreDate(S.latest.asof) + '<div class="r1" style="margin-top:8px"><span class="big ' + (r.label === "Bearish" ? "neg" : "") + '">' + (signed && r.score > 0 ? "+" : "") + Math.round(r.score) + '</span><span class="chip ' + cls(r.label) + '">' + esc(r.label) + "</span></div>" +
       '<div class="bar" style="margin-left:0"><div class="track"><div class="fill ' + cls(r.label) + '" style="width:' + (signed ? (r.score + 100) / 2 : r.score) + '%"></div></div></div>' +
       '<ul class="why" style="margin-left:0">' + r.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
   }
@@ -373,7 +373,9 @@
     if (!S.lk) {
       app.classList.add("boot"); /* footer stays below the fold while the ticker file loads */
       app.innerHTML = '<section class="hero"><h1>Look up <em>any</em> name.</h1><span class="skel skel-row" role="status" aria-label="Ticker list is on its way"></span></section>';
-      load("data/latest.json").then(function (d) { S.lk = d.lookup; app.classList.remove("boot"); if (/^#\/lookup/.test(location.hash)) lookup(sym); })
+      load("data/latest.json").then(function (d) {
+        if (d.asof !== S.latest.asof || !d.lookup) throw new Error("Lookup date mismatch");
+        S.lk = d.lookup; app.classList.remove("boot"); if (/^#\/lookup/.test(location.hash)) lookup(sym); })
         .catch(function () { app.classList.remove("boot"); if (!/^#\/lookup/.test(location.hash)) return; app.innerHTML = '<section class="hero"><h1>Lookup <em>unavailable.</em></h1><p class="lede">The ticker file could not be loaded. Try again later. Not investment advice.</p></section>'; });
       return;
     }
@@ -513,6 +515,29 @@
       '<p class="tbnote">Average excess vs the S&amp;P 500 at the longest window graded so far, sorted high to low.</p>' + bars + "</div>";
   }
 
+  function showWeeks(record) {
+    var slot = document.getElementById("weekly");
+    if (!slot) return;
+    function unavailable() {
+      slot.removeAttribute("aria-busy");
+      slot.textContent = "Weekly rates unavailable. The full call history could not be verified for this scan.";
+    }
+    if (!window.V5 || !record.log || record.log.verified !== true || record.log.rows !== record.calls_logged) return unavailable();
+    V5.data().then(function (data) {
+      if (!slot.isConnected) return;
+      slot.removeAttribute("aria-busy");
+      var weeks = ANSWER.weekly(data.stocks, record.asof, record.calls_logged);
+      if (!weeks.length) { slot.textContent = "No calls logged yet."; return; }
+      var rows = weeks.map(function (w) {
+        var pending = w.calls - w.graded;
+        var rate = pending ? "Pending" : w.ties ? "Unclear" : (100 * w.hits / w.calls).toFixed(1) + "%";
+        var count = pending ? pending + " ungraded" : w.ties ? w.ties + " rounded to zero" : w.hits + " of " + w.calls;
+        return '<tr><th scope="row">' + w.monday + '</th><td>' + count + '</td><td>' + rate + '</td></tr>';
+      }).join("");
+      slot.innerHTML = '<table aria-label="Five-day results by call week"><thead><tr><th>Week of</th><th>Hits or status</th><th>Hit rate</th></tr></thead><tbody>' + rows + "</tbody></table>";
+    }).catch(unavailable);
+  }
+
   function track() {
     if (!S.track) {
       var hash = location.hash, request = load("data/track.json");
@@ -545,14 +570,19 @@
       rows.map(function (g) {
         return "<tr><td>" + esc(g.date) + '</td><td><a class="tk" href="#/lookup/' + encodeURIComponent(g.ticker) + '">' + esc(g.ticker) + "</a></td><td>" + esc(HZNAME[g.lens] || g.lens) + "</td><td>" + esc(g.label) + '</td><td class="num">' + g.window + 'd</td><td class="num">' + pct(g.stock_return) + '</td><td class="num ' + (g.excess >= 0 ? "pos" : "neg") + '">' + pct(g.excess) + "</td></tr>";
       }).join("") + "</tbody></table>", "Graded calls table", "graded") : emptyState("No graded calls yet", "Graded calls will appear here once the first 5 trading day window closes. The daily scan logs every call; grading runs by itself after each window.");
-    app.innerHTML = '<section class="hero"><h1>' + (noise ? "Still <em>noise.</em>" : "Still a <em>small sample.</em>") + "</h1>" +
-      '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the next trading day\'s close, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it. ' + esc(T.note) + "</p>" +
-      '<p class="lede sample" id="sample-size"><strong>Sample size:</strong> ' + T.calls_logged.toLocaleString() + " calls logged, " + T.graded.length.toLocaleString() + " graded, across " + T.trading_days + " trading day" + (T.trading_days === 1 ? "" : "s") + ". " + (due5 && !T.graded.length ? "Nothing can be graded yet: the shortest window is 5 trading days, so the first grades land after the " + due5 + " close, then 20-day grades after " + day(FG["20"]) + " and 60-day grades after " + day(FG["60"]) + ". " : "") + (noise ? "Day " + T.trading_days + " of " + T.min_days + ": under " + T.min_days + " trading days this is still noise, do not read skill into it." : "Past " + T.min_days + " trading days, but a few months of calls is still a small sample.") +
-      " Each hit rate shows n, the number of graded calls, and a 95% range (Wilson interval) that is wide when n is small. Calls made on the same day share market conditions, so the true range is wider still.</p>" +
+    app.innerHTML = '<section class="hero"><h1>Track record</h1>' +
+      '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views. ' + esc(T.note) + ' Not investment advice.</p>' +
+      '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
+      '<p class="note">Weeks start Monday and group calls by publication date. Each view counts separately. A rate appears only when every call has a five-day grade. A return gap rounded to zero leaves the outcome unclear.</p>' +
+      '<h2>How calls are graded</h2>' +
+      '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the next trading day\'s close, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it.</p>'  +
+      '<p class="lede sample" id="sample-size"><strong>Sample size:</strong> ' + T.calls_logged.toLocaleString() + " calls logged, " + (T.calls_logged - T.pending).toLocaleString() + " graded, across " + T.trading_days + " trading day" + (T.trading_days === 1 ? "" : "s") + ". " + (due5 && !T.graded.length ? "Nothing can be graded yet: the shortest window is 5 trading days, so the first grades land after the " + due5 + " close, then 20-day grades after " + day(FG["20"]) + " and 60-day grades after " + day(FG["60"]) + ". " : "") + (noise ? "Day " + T.trading_days + " of " + T.min_days + ": under " + T.min_days + " trading days this is still noise, do not read skill into it." : "Past " + T.min_days + " trading days, but a few months of calls is still a small sample.") +
+      " Calls made on the same day share market conditions.</p>" +
       trackBars(T, p, noise) +
       '<div class="stats">' + stat("mispricing") + stat("short_term") + stat("swing") + '<div class="stat"><span class="label">Calls logged</span><div class="v">' + T.calls_logged.toLocaleString() + '</div><span class="label">' + T.pending + " pending</span></div>" +
       '<div class="stat"><span class="label">Rule</span><div class="v" style="font-size:18px">Append-only: a check fails if a past row is edited, removed or reordered.</div></div></div></section>' +
       '<section><h2>Graded calls</h2><p class="lede" style="margin-top:8px">Most recent 40 of the latest 300 graded calls shown here. <a href="https://github.com/abvarisano-droid/market-scanner/blob/main/data/picks.csv" target="_blank" rel="noopener">Full ledger</a> (every call, logged once and never replaced by a later run). Every row carries a hash chain value, so a check fails if any past row is edited, removed or reordered, and the record is snapshotted weekly. Neutral names are never called. Results this early are not evidence of skill.</p>' + tbl + "</section>";
+    showWeeks(T);
     watchScroll("graded");
     if (window.V5) V5.report(app);
   }
@@ -645,7 +675,30 @@
     /* A cached HTML shell may predate the fetched scan. Check before showBadge overwrites its date. */
     var snapshot = app.querySelector("[data-prerender]"), badge = document.getElementById("asofbadge");
     if (snapshot && (!badge || badge.getAttribute("data-asof") !== summary.asof)) snapshot.remove();
-    else S.snapshot = snapshot;
+    else if (snapshot) {
+      S.snapshot = snapshot;
+      var stacked = window.matchMedia("(max-width:759px)");
+      function tableFocus() {
+        snapshot.querySelectorAll(".pr-setups .tw").forEach(function (region) {
+          region.tabIndex = stacked.matches ? -1 : 0;
+        });
+      }
+      tableFocus();
+      stacked.addEventListener("change", tableFocus);
+      var staleLists = (summary.universe_fallbacks || []).filter(function (x) { return x.stale; });
+      snapshot.querySelectorAll(".pr-setups td:nth-child(4)").forEach(function (cell) {
+        var list = staleLists.find(function (x) { return x.name === cell.textContent; });
+        if (list) {
+          var warning = document.createElement("span");
+          warning.className = "index-status";
+          warning.textContent = "Stale list" + (list.asof ? " · " + list.asof : "");
+          cell.appendChild(warning);
+        }
+      });
+      snapshot.querySelectorAll(".pr-setups td.num").forEach(function (cell) {
+        cell.insertAdjacentHTML("beforeend", ANSWER.scoreDate(summary.asof));
+      });
+    }
     S.latest = summary;
     if (window.V5) V5.scanDate = summary.asof;
     showBadge(S.latest.asof);
@@ -661,7 +714,17 @@
     showScanStatus(); // A stalled watchdog must not hide a known delay.
     fetch("data/watchdog.json").then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; }).then(function (w) { watchdog = w; showScanStatus(); });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) showScanStatus(); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) return;
+      showScanStatus();
+      function refreshDates(container) {
+        container.querySelectorAll(".score-date[data-day]").forEach(function (el) {
+          el.outerHTML = ANSWER.scoreDate(el.dataset.day);
+        });
+      }
+      refreshDates(app);
+      if (S.snapshot && !S.snapshot.isConnected) refreshDates(S.snapshot);
+    });
     /* data health: say so when tonight's scan saw only part of the market (scripts/build_health_trend.py) */
     fetch("data/health.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (h) {
       var l = h && h.latest;

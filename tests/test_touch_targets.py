@@ -81,7 +81,7 @@ def test_today_mobile_scores_and_focus(page):
     assert score["x"] + score["width"] <= page.viewport_size["width"]
     first = page.locator(".pr-setups .tk a").first
     first.focus()
-    for _ in range(8):
+    for _ in range(12):
         page.keyboard.press("Tab")
         assert page.evaluate("""() => document.activeElement.getBoundingClientRect().bottom
             <= document.querySelector('.top nav').getBoundingClientRect().top""")
@@ -95,3 +95,38 @@ def test_market_table_keyboard_scroll(page):
     assert region.evaluate("el => document.activeElement === el && el.scrollWidth > el.clientWidth")
     page.keyboard.press("ArrowRight")
     page.wait_for_function("document.querySelector('.mk-tw').scrollLeft > 0", timeout=2000)
+
+
+def test_track_and_score_dates(page):
+    page.goto(page.base + "index.html#/track")
+    page.wait_for_selector("#weekly tbody tr")
+    assert "Not investment advice" in page.inner_text("#app")
+    assert "Hit rate" in page.inner_text("#weekly")
+    page.goto(page.base + "index.html#/")
+    page.reload()
+    page.wait_for_selector(".pr-setups .score-date")
+    first = page.locator(".pr-setups tr").nth(1)
+    assert first.locator(".score-date").inner_text().split()[0] in ("Fresh", "Stale")
+    assert first.locator("td").last.bounding_box()["x"] + first.locator("td").last.bounding_box()["width"] <= 390
+
+
+def test_track_rejects_unavailable_weekly_history(page):
+    page.route("**/data/v5.json", lambda route: route.fulfill(status=404, body="missing"))
+    try:
+        page.goto(page.base + "index.html#/track")
+        page.reload()
+        page.wait_for_selector("#weekly:has-text('unavailable')")
+        assert page.locator("#weekly table").count() == 0
+    finally:
+        page.unroute("**/data/v5.json")
+
+
+def test_lookup_with_mismatched_date_shows_no_scores(page):
+    page.route("**/data/latest.json", lambda r: r.fulfill(json={"asof": "1999-01-01", "lookup": {}}))
+    try:
+        page.goto(page.base + "index.html#/lookup")
+        page.reload()
+        page.wait_for_selector("#app h1:has-text('unavailable')")
+        assert page.locator("#app .score-date").count() == 0
+    finally:
+        page.unroute("**/data/latest.json")

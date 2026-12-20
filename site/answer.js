@@ -53,6 +53,47 @@
     return n(total) + " of " + n((L.funnel[hz] || {}).universe) + " excluded: " + parts.join(", ");
   }
 
-  var api = { badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
+  /* The stock export contains all horizons. track.json only includes the latest 300 rows. */
+  function weekly(stocks, asof, expected) {
+    var weeks = new Map(), total = 0;
+    Object.values(stocks).forEach(function (stock) {
+      var calls = new Map();
+      stock.history.forEach(function (h) {
+        var key = h.date + "/" + h.lens;
+        var date = new Date(parse(h.date));
+        if (calls.has(key) || date.toISOString().slice(0, 10) !== h.date || h.date > asof ||
+            !Object.hasOwn(LENS, h.lens) || !["Bullish", "Bearish"].includes(h.call)) throw new Error("Invalid call");
+        date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
+        var monday = date.toISOString().slice(0, 10);
+        if (!weeks.has(monday)) weeks.set(monday, { monday: monday, calls: 0, graded: 0, hits: 0, ties: 0 });
+        var week = weeks.get(monday);
+        calls.set(key, { week: week, call: h.call });
+        week.calls++;
+        total++;
+      });
+      stock.graded.forEach(function (g) {
+        if (g.window !== 5) return;
+        var key = g.date + "/" + g.lens, row = calls.get(key);
+        if (!row || row.call !== g.call || !Number.isFinite(g.excess)) throw new Error("Invalid grade");
+        calls.delete(key);
+        row.week.graded++;
+        // The tracker already signs excess for direction. Rounded zero cannot establish a win.
+        if (g.excess > 0) row.week.hits++;
+        if (g.excess === 0) row.week.ties++;
+      });
+    });
+    if (total !== expected) throw new Error("Incomplete history");
+    return Array.from(weeks.values()).sort(function (a, b) { return b.monday.localeCompare(a.monday); });
+  }
+
+  function scoreDate(date) {
+    var now = new Date().toISOString().slice(0, 10);
+    if (!root.STALE.validScanDate(date, now)) return '<span class="score-date stale">Date unavailable</span>';
+    var stale = badge(date, now).stale;
+    return '<span class="score-date' + (stale ? ' stale' : '') + '" data-day="' + date + '">' +
+      (stale ? "Stale" : "Fresh") + " <time>" + date + "</time></span>";
+  }
+
+  var api = { weekly: weekly, scoreDate: scoreDate, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ANSWER = api;
 })(this);

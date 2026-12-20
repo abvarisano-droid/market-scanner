@@ -41,8 +41,9 @@
 
   /* ---------- lens report card (track) ---------- */
   function report(root) {
+    var owner = root.querySelector("#weekly");
     get().then(function (d) {
-      if (root.querySelector("#v5-report")) return;
+      if (!owner || !owner.isConnected || root.querySelector("#v5-report")) return;
       var r = d.report, rows = "";
       ORDER.forEach(function (k) {
         var L = r.lenses[k];
@@ -691,7 +692,7 @@
     if (!c) return '<div class="hz"><span class="label">' + NAMES[k] + '</span><p class="note">Not scored in the latest scan.</p></div>';
     var called = c.label === "Bullish" || c.label === "Bearish";
     return '<div class="hz"><span class="label">' + NAMES[k] + "</span><div class=\"r1\" style=\"margin-top:8px\">" + chip(c.label) +
-      '<span class="label">' + (called ? "Called" : "No call") + "</span></div>" +
+      '<span class="label">' + (called ? "Called" : "No call") + "</span></div>" + ANSWER.scoreDate(window.V5.scanDate) +
       '<ul class="why" style="margin-left:0">' + c.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
   }
   function stock(root, sym) {
@@ -712,7 +713,7 @@
       s.history.forEach(function (h) { dates[h.date] = 1; (byLens[h.lens] = byLens[h.lens] || []).push(h); });
       var hist = ORDER.filter(function (k) { return byLens[k]; }).map(function (k) {
         return "<tr><td><b>" + NAMES[k] + '</b></td><td>' + byLens[k].map(function (h) {
-          return esc(h.date) + " " + chip(h.call) + (h.score == null ? "" : ' <span class="label" style="white-space:nowrap">score ' + Math.round(h.score) + "</span>");
+          return ANSWER.scoreDate(h.date) + " " + chip(h.call) + (h.score == null ? "" : ' <span class="label" style="white-space:nowrap">score ' + Math.round(h.score) + "</span>");
         }).join("<br>") + "</td></tr>";
       }).join("");
       var gr = s.graded.length ? '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Graded calls"><table><thead><tr><th>Called</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
