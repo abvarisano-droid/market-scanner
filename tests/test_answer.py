@@ -64,3 +64,26 @@ def test_none_scored_reads_none_scored_not_no_prior():
     m = run(f"A.metrics({json.dumps(empty)}, 'mispricing', null)")
     for label in ("Bullish", "Bearish"):
         assert next(x for x in m if x["label"] == label)["compare"] == "none scored"
+
+
+def test_weekly_groups_calls_by_monday_and_only_grades_five_days():
+    one = {"date": "2026-11-06", "lens": "swing", "call": "Bearish"}
+    two = {**one, "date": "2026-11-02", "call": "Bullish"}
+    three = {**one, "date": "2026-11-09"}
+    stock = {"history": [one, two, three], "graded": [
+        {**one, "window": 5, "excess": 0.04}, {**one, "window": 20, "excess": 0.05},
+        {**two, "window": 5, "excess": -0.01}]}
+    result = run(f'A.weekly({json.dumps({"ABC": stock})},"2026-12-01",3)')
+    assert result == [
+        {"monday": "2026-11-09", "calls": 1, "graded": 0, "hits": 0, "ties": 0},
+        {"monday": "2026-11-02", "calls": 2, "graded": 2, "hits": 1, "ties": 0}]
+
+
+def test_weekly_exposes_rounded_zero_and_rejects_missing_or_duplicate_calls():
+    call = {"date": "2026-11-06", "lens": "swing", "call": "Bearish"}
+    stock = {"history": [call], "graded": [{**call, "window": 5, "excess": 0}]}
+    assert run(f'A.weekly({json.dumps({"X": stock})},"2026-11-30",1)')[0]["ties"] == 1
+    for n, grades in [(2, stock["graded"]), (1, stock["graded"] * 2)]:
+        data = json.dumps({"X": {**stock, "graded": grades}})
+        with pytest.raises(subprocess.CalledProcessError):
+            run(f'A.weekly({data},"2026-11-30",{n})')

@@ -35,7 +35,7 @@ async function boot({hash="#/scan", asof=old, today=next, files={}}={}) {
   const defaults = {summary:summary(asof), track:{asof,trading_days:1,min_days:10,graded:[],by_lens:{},calls_logged:0},
     v5:detail(asof), watchdog:{missed:[]}, health:{}};
   const context = vm.createContext({
-    location, addEventListener:listen, scrollTo(){}, clearTimeout, performance,
+    location, setInterval:fn=>listen("tick",fn), addEventListener:listen, scrollTo(){}, clearTimeout, performance,
     Date:class extends Date {constructor(...args){super(...(args.length ? args : [today+"T01:00:00Z"]));}},
     matchMedia:()=>({matches:true}), requestAnimationFrame:fn=>fn(1), cancelAnimationFrame(){},
     document:{createElement:node, head:{appendChild:script=>files.failScript?.() ? script.onerror() : script.onload()}, documentElement:node(), addEventListener:listen, querySelectorAll:()=>[], getElementById:id=>elements[id] || null},
@@ -53,6 +53,7 @@ async function boot({hash="#/scan", asof=old, today=next, files={}}={}) {
   }
   await flush();
   return {...elements, async go(hash){location.hash=hash;dispatch("hashchange");await flush();},
+    tick(day){today=day;dispatch("tick");},
     async resume(day){today=day;dispatch("visibilitychange");await flush();}};
 }
 
@@ -196,4 +197,33 @@ test("a late track failure cannot undo a newer successful retry", async () => {
   finish(undefined);
   await flush();
   assert.doesNotMatch(p.app.textContent,/unavailable/);
+});
+
+test("visible dashboard and terminal scores age together across UTC midnight", async () => {
+  const p = await boot({today:"2026-12-12"});
+  const cell = {dataset:{day:old}}, status = {};
+  p.app.querySelectorAll = selector => selector === "[data-score-status]" ? [status] :
+    selector === ".score-date[data-day]" ? [cell] : [];
+  await p.resume("2026-12-12");
+  assert.match(cell.outerHTML, /Fresh/);
+  assert.equal(status.textContent, '"Fresh"');
+  p.tick("2026-12-13");
+  assert.match(cell.outerHTML, /Stale/);
+  assert.equal(status.textContent, '"Stale"');
+  assert.match(p.asofbadge.innerHTML, /Stale/);
+});
+
+test("direct Track overlaps the summary request but waits for matching dates", async () => {
+  let resolveSummary, requests = 0;
+  const delayed = new Promise(resolve => {resolveSummary = resolve;});
+  const track = () => { requests++; return {asof:old}; };
+  const page = await boot({hash:"#/track", files:{summary:()=>delayed, track}});
+  assert.equal(requests, 1);
+  assert.doesNotMatch(page.app.innerHTML, /Graded calls/);
+  resolveSummary(summary(next));
+  await flush();
+  assert.match(page.app.textContent, /Track record unavailable/);
+  assert.equal(requests, 1);
+  await boot({hash:"#/scan", files:{track}});
+  assert.equal(requests, 1);
 });
