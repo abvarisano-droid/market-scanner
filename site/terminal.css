@@ -144,3 +144,8 @@
   .mk-sec{padding:4px 16px}.mk-sec li{grid-template-columns:1fr 64px;grid-template-areas:"n v" "b b" "s s";gap:8px 12px}
   .mk-sname{grid-area:n}.mk-sec li>.num:not(.mk-sb){grid-area:v}.mk-bar{grid-area:b}.mk-sb{grid-area:s;text-align:left!important}
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #breadth-reveal rect { animation: breadth-draw 300ms ease-out; }
+  @keyframes breadth-draw { from { transform: scaleX(0); } }
+}
