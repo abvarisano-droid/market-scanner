@@ -457,6 +457,7 @@ a.fig:hover,a.fig:focus-visible{color:var(--text);border-color:var(--text)}
 .asofbadge svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
 .asofbadge.stale{color:var(--neg)}
 @media(min-width:760px){.asofbadge{padding:16px 32px 0}}
+.answerline::after{content:"Not investment advice.";display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font:16px/1.5 var(--sans);color:var(--text)}
 .answer .answerline{font-size:18px;line-height:1.5;color:var(--text);margin:12px 0 0;max-width:64ch}
 .answer .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:24px 0 0;padding:0}
 .answer .metrics>div{padding:12px 16px;margin:0}
