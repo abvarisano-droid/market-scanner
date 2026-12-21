@@ -6,7 +6,7 @@
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var SERIES = [["sp500_above_200", "S&P 500", "s1", "S&P"], ["r2k_above_200", "Russell 2000", "s2", "R2K"], ["intl_above_200", "International", "s3", "Intl"]];
   var NARROW = 760;  /* under this width the chart gets a taller shape and short labels */
-  var D = null;
+  var D = null, firstChart = true;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function day(d) { var x = String(d || "").split("-"); return x.length === 3 ? MON[+x[1] - 1] + " " + (+x[2]) : ""; }
@@ -52,6 +52,12 @@
       if (last) ends.push({ y: last.y, x: last.x, html: function (y) { return '<circle cx="' + last.x + '" cy="' + last.y + '" r="3" class="mk-dot ' + s[2] + '"/><text x="' + (W - R + 10) + '" y="' + (y + 4) + '" class="mk-end ' + s[2] + '">' + esc(narrow ? s[3] : s[1]) + " " + Math.round(last.v) + "%</text>"; } });
       return '<path d="' + p.join("") + '" class="mk-line ' + s[2] + '"/>';
     }).join("");
+    // Reveal all series together without moving any plotted value or covering labels.
+    if (firstChart && H.length > 1) {
+      firstChart = false;
+      lines = '<defs><clipPath id="breadth-reveal"><rect width="' + W + '" height="' + Ht + '"/></clipPath></defs>' +
+        '<g clip-path="url(#breadth-reveal)">' + lines + '</g>';
+    }
     ends.sort(function (a, b) { return a.y - b.y; });  /* keep end labels from overlapping */
     var prev = -1e9, labels = ends.map(function (e) { var y = Math.max(e.y, prev + 15); prev = y; return e.html(y); }).join("");
     return '<figure class="mk-chart"><figcaption><span class="label">Share of stocks above their 200-day average</span></figcaption>' +
