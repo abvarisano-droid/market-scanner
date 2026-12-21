@@ -49,9 +49,9 @@
         var L = r.lenses[k];
         ["5", "20", "60"].forEach(function (w, i) {
           var x = L.windows[w];
-          rows += "<tr>" + (i === 0 ? '<td rowspan="3"><b>' + NAMES[k] + '</b><br><span class="label">' + L.calls + " calls</span></td>" : "") +
-            '<td class="num">' + w + 'd</td><td class="num">' + x.graded + '</td><td class="num">' + (x.hit_rate_pct == null ? "n/a" : x.hit_rate_pct.toFixed(1) + "%") +
-            '</td><td class="num">' + (x.avg_excess_pct == null ? "n/a" : (x.avg_excess_pct >= 0 ? "+" : "") + x.avg_excess_pct.toFixed(2) + "%") + "</td></tr>";
+          rows += "<tr>" + (i === 0 ? '<td rowspan="3" data-label="Lens"><b>' + NAMES[k] + '</b><br><span class="label">' + L.calls + " calls</span></td>" : '<td class="card-only" data-label="Lens"><b>' + NAMES[k] + '</b><br><span class="label">' + L.calls + " calls</span></td>") +
+            '<td class="num" data-label="Window">' + w + 'd</td><td class="num" data-label="Graded">' + x.graded + '</td><td class="num" data-label="Hit rate">' + (x.hit_rate_pct == null ? "n/a" : x.hit_rate_pct.toFixed(1) + "%") +
+            '</td><td class="num" data-label="Avg excess">' + (x.avg_excess_pct == null ? "n/a" : (x.avg_excess_pct >= 0 ? "+" : "") + x.avg_excess_pct.toFixed(2) + "%") + "</td></tr>";
         });
       });
       var el = document.createElement("section"); el.id = "v5-report";
@@ -59,7 +59,7 @@
         '<p class="lede" style="margin-top:8px">' + (r.still_noise ? "<strong>Still noise.</strong> " : "") + r.trading_days + " of " + r.min_days + " trading days logged. " +
         (r.still_noise ? "Under " + r.min_days + " trading days, nothing below says how any lens will do. " : "") +
         'Graded count is calls with a finished window. Hit rate is the share that beat the S&amp;P 500 (SPY) for a Bullish call or lagged it for a Bearish call. Average excess is the return gap versus SPY, signed so a Bearish call scores positive when the stock lagged.</p>' +
-        '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Lens report card table"><table><thead><tr><th>Lens</th><th>Window</th><th>Graded</th><th>Hit rate</th><th>Avg excess</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>" +
+        '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Lens report card table"><table class="cardtbl"><thead><tr><th>Lens</th><th>Window</th><th>Graded</th><th>Hit rate</th><th>Avg excess</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>" +
         '<p class="note">A small graded count can swing hard on one name. Not investment advice.</p>';
       root.appendChild(el);
     }).catch(function () {});
@@ -716,8 +716,8 @@
           return ANSWER.scoreDate(h.date) + " " + chip(h.call) + (h.score == null ? "" : ' <span class="label" style="white-space:nowrap">score ' + Math.round(h.score) + "</span>");
         }).join("<br>") + "</td></tr>";
       }).join("");
-      var gr = s.graded.length ? '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Graded calls"><table><thead><tr><th>Called</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
-        s.graded.map(function (g) { return "<tr><td>" + esc(g.date) + "</td><td>" + esc(NAMES[g.lens]) + "</td><td>" + esc(g.call) + '</td><td class="num">' + g.window + 'd</td><td class="num">' + pctTxt(g.stock_return) + '</td><td class="num">' + pctTxt(g.excess) + "</td></tr>"; }).join("") +
+      var gr = s.graded.length ? '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Graded calls"><table class="cardtbl"><thead><tr><th>Called</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
+        s.graded.map(function (g) { return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="View">' + esc(NAMES[g.lens]) + '</td><td data-label="Call">' + esc(g.call) + '</td><td class="num" data-label="Window">' + g.window + 'd</td><td class="num" data-label="Stock">' + pctTxt(g.stock_return) + '</td><td class="num" data-label="Vs S&amp;P">' + pctTxt(g.excess) + "</td></tr>"; }).join("") +
         "</tbody></table></div></div>" : '<p class="note">Not graded yet. A call is graded from the next trading day\'s close, over 5, 20 and 60 trading days.</p>';
       var n = Object.keys(dates).length;
       root.innerHTML = '<section class="hero"><span class="label">' + esc((s.index ? s.index + " | " : "") + (s.sector || "")) + "</span><h1>" + esc(t) + ' <em style="font-size:.5em">' + esc(s.name) + "</em></h1>" +
