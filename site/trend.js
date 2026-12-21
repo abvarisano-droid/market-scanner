@@ -67,10 +67,10 @@
 
   function groups() {
     var rows = [["US, all", D.us]].concat(SERIES.map(function (s) { return [s[1], D.groups[s[1]]]; }));
-    return '<div class="mk-tw" tabindex="0" role="region" aria-label="Breadth by group"><table class="mk-table"><caption class="sr">Breadth by group</caption><thead><tr><th>Group</th><th>Stocks</th><th>Above 200-day</th><th>Near highs</th><th>Near lows</th><th>Net highs</th><th>Up 1M</th><th>Median 1M</th><th>Median 3M</th></tr></thead><tbody>' +
+    return '<div class="mk-tw" tabindex="0" role="region" aria-label="Breadth by group"><table class="mk-table cardtbl"><caption class="sr">Breadth by group</caption><thead><tr><th>Group</th><th>Stocks</th><th>Above 200-day</th><th>Near highs</th><th>Near lows</th><th>Net highs</th><th>Up 1M</th><th>Median 1M</th><th>Median 3M</th></tr></thead><tbody>' +
       rows.map(function (r) {
         var g = r[1] || {};
-        return "<tr><th scope=\"row\">" + esc(r[0]) + '</th><td class="num">' + (g.n || 0).toLocaleString() + '</td><td class="num">' + p0(g.above_200) + '</td><td class="num">' + p0(g.near_high) + '</td><td class="num">' + p0(g.near_low) + '</td><td class="num ' + tone(g.net_highs) + '">' + pts(g.net_highs) + '</td><td class="num">' + p0(g.up_1m) + '</td><td class="num ' + tone(g.median_1m) + '">' + chg(g.median_1m) + '</td><td class="num ' + tone(g.median_3m) + '">' + chg(g.median_3m) + "</td></tr>";
+        return '<tr><th scope="row" data-label="Group">' + esc(r[0]) + '</th><td class="num" data-label="Stocks">' + (g.n || 0).toLocaleString() + '</td><td class="num" data-label="Above 200-day">' + p0(g.above_200) + '</td><td class="num" data-label="Near highs">' + p0(g.near_high) + '</td><td class="num" data-label="Near lows">' + p0(g.near_low) + '</td><td class="num ' + tone(g.net_highs) + '" data-label="Net highs">' + pts(g.net_highs) + '</td><td class="num" data-label="Up 1M">' + p0(g.up_1m) + '</td><td class="num ' + tone(g.median_1m) + '" data-label="Median 1M">' + chg(g.median_1m) + '</td><td class="num ' + tone(g.median_3m) + '" data-label="Median 3M">' + chg(g.median_3m) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
 

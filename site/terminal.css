@@ -139,10 +139,12 @@
 .mk-bar i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--pos)}.mk-bar i.neg{background:var(--neg)}
 .mk-sec .num{font-family:var(--mono);text-align:right}.mk-sb{color:var(--muted);font-size:12px}
 @media (max-width:759px){
-  .mk-tiles{grid-template-columns:1fr 1fr;gap:12px}.mk-tile b{font-size:24px}
+  .mk-tiles{grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}.mk-tile{min-width:0;height:100%}.mk-tile b{font-size:24px}
   .mk-chart{padding:12px}
   .mk-sec{padding:4px 16px}.mk-sec li{grid-template-columns:1fr 64px;grid-template-areas:"n v" "b b" "s s";gap:8px 12px}
   .mk-sname{grid-area:n}.mk-sec li>.num:not(.mk-sb){grid-area:v}.mk-bar{grid-area:b}.mk-sb{grid-area:s;text-align:left!important}
+  .mk-tw{overflow-x:visible;background:none;border:0;padding:0}
+  .mk-table.cardtbl th,.mk-table.cardtbl td{white-space:normal;height:auto;text-align:left}
 }
 
 @media (prefers-reduced-motion: no-preference) {

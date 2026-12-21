@@ -92,9 +92,10 @@ def test_market_table_keyboard_scroll(page):
     region = page.get_by_role("region", name="Breadth by group")
     region.wait_for(timeout=5000)
     region.focus()
-    assert region.evaluate("el => document.activeElement === el && el.scrollWidth > el.clientWidth")
-    page.keyboard.press("ArrowRight")
-    page.wait_for_function("document.querySelector('.mk-tw').scrollLeft > 0", timeout=2000)
+    assert region.evaluate("el => document.activeElement === el")
+    assert region.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    assert page.locator(".mk-table.cardtbl tbody tr").count() >= 1
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
 
 
 def test_track_and_score_dates(page):

@@ -232,9 +232,9 @@
     if (!st) return "";
     var names = Object.keys(st.universe).sort(function (a, b) { return st.universe[b] - st.universe[a]; });
     var rows = names.map(function (n) {
-      return "<tr><td>" + esc(n) + "</td><td>" + st.universe[n].toLocaleString() + "</td><td>" + (st.with_data[n] || 0).toLocaleString() + "</td><td>" + (st.passed_checks[n] || 0).toLocaleString() + "</td></tr>";
+      return '<tr><td data-label="Index">' + esc(n) + '</td><td data-label="In">' + st.universe[n].toLocaleString() + '</td><td data-label="With data">' + (st.with_data[n] || 0).toLocaleString() + '</td><td data-label="Passed checks">' + (st.passed_checks[n] || 0).toLocaleString() + "</td></tr>";
     }).join("");
-    return '<details class="byix"><summary class="label">Funnel by index (a stock in two indexes counts in both)</summary><div class="tw" tabindex="0" role="region" aria-label="Funnel by index"><table><thead><tr><th>Index</th><th>In</th><th>With data</th><th>Passed checks</th></tr></thead><tbody>' + rows + "</tbody></table></div></details>";
+    return '<details class="byix"><summary class="label">Funnel by index (a stock in two indexes counts in both)</summary><div class="tw" tabindex="0" role="region" aria-label="Funnel by index"><table class="cardtbl"><thead><tr><th>Index</th><th>In</th><th>With data</th><th>Passed checks</th></tr></thead><tbody>' + rows + "</tbody></table></div></details>";
   }
 
   function dropNote() {
@@ -424,10 +424,10 @@
   /* ---------- long-term tab: SEC 10-K quality and valuation ---------- */
   function secUrl(cik, accn) { return "https://www.sec.gov/Archives/edgar/data/" + parseInt(cik, 10) + "/" + String(accn).replace(/-/g, "") + "/"; }
   var LT = { sort: "ck", q: "", n: 60 };
-  function ltCell(r, k, fmt) {
+  function ltCell(r, k, fmt, label) {
     var m = r[k];
-    if (!m) return '<td class="num na" title="' + esc((r.nr && r.nr[k]) || "Not reported in a form we can read") + '">n/a</td>';
-    return '<td class="num"><a class="fig" target="_blank" rel="noopener" href="' + secUrl(r.cik, m.a || r.a) + '" title="Open the SEC filing for fiscal year ending ' + esc(r.fy) + '">' + fmt(m) + "</a></td>";
+    if (!m) return '<td class="num na" data-label="' + esc(label) + '" title="' + esc((r.nr && r.nr[k]) || "Not reported in a form we can read") + '">n/a</td>';
+    return '<td class="num" data-label="' + esc(label) + '"><a class="fig" target="_blank" rel="noopener" href="' + secUrl(r.cik, m.a || r.a) + '" title="Open the SEC filing for fiscal year ending ' + esc(r.fy) + '">' + fmt(m) + "</a></td>";
   }
   function fp(x, d) { return (x * 100).toFixed(d == null ? 1 : d) + "%"; }
   var LTSORT = {
@@ -447,23 +447,23 @@
   function ltBody() {
     var rows = ltRows(), shown = rows.slice(0, LT.n);
     var html = shown.map(function (r) {
-      return '<tr><td class="stk"><a class="tk" href="#/lookup/' + encodeURIComponent(r.t) + '">' + esc(r.t) + '</a><span class="nm2">' + esc(r.n) + "</span></td>" +
-        '<td class="num" title="' + esc(S.lt.rules.join("; ")) + '">' + r.ck + " of " + r.cm + "</td>" +
-        ltCell(r, "rev_cagr", function (m) { return fp(m.v) + " <small>" + m.yrs + "y</small>"; }) +
-        ltCell(r, "op_margin", function (m) { return fp(m.v) + " <small>" + (m.d >= 0 ? "+" : "") + (m.d * 100).toFixed(1) + " pts</small>"; }) +
-        ltCell(r, "fcf_margin", function (m) { return fp(m.v); }) +
-        ltCell(r, "roic", function (m) { return fp(m.v); }) +
-        ltCell(r, "shares", function (m) { return (m.v >= 0 ? "+" : "") + fp(m.v); }) +
-        ltCell(r, "debt_ebitda", function (m) { return m.v.toFixed(1) + "x"; }) +
-        ltCell(r, "fcf_yield", function (m) { return fp(m.v); }) +
-        ltCell(r, "ev_ebitda", function (m) { return m.v.toFixed(1) + "x"; }) + "</tr>";
+      return '<tr><td class="stk" data-label="Name"><a class="tk" href="#/lookup/' + encodeURIComponent(r.t) + '">' + esc(r.t) + '</a><span class="nm2">' + esc(r.n) + "</span></td>" +
+        '<td class="num" data-label="Checks" title="' + esc(S.lt.rules.join("; ")) + '">' + r.ck + " of " + r.cm + "</td>" +
+        ltCell(r, "rev_cagr", function (m) { return fp(m.v) + " <small>" + m.yrs + "y</small>"; }, "Revenue CAGR") +
+        ltCell(r, "op_margin", function (m) { return fp(m.v) + " <small>" + (m.d >= 0 ? "+" : "") + (m.d * 100).toFixed(1) + " pts</small>"; }, "Op margin, 5y change") +
+        ltCell(r, "fcf_margin", function (m) { return fp(m.v); }, "FCF margin") +
+        ltCell(r, "roic", function (m) { return fp(m.v); }, "ROIC proxy") +
+        ltCell(r, "shares", function (m) { return (m.v >= 0 ? "+" : "") + fp(m.v); }, "Shares, 2y") +
+        ltCell(r, "debt_ebitda", function (m) { return m.v.toFixed(1) + "x"; }, "Debt / EBITDA") +
+        ltCell(r, "fcf_yield", function (m) { return fp(m.v); }, "FCF yield") +
+        ltCell(r, "ev_ebitda", function (m) { return m.v.toFixed(1) + "x"; }, "EV / EBITDA") + "</tr>";
     }).join("");
     return { html: html, total: rows.length, shown: shown.length };
   }
   function longterm() {
     var D = S.lt, c = D.coverage;
     function head(k, label, sortable) { return "<th" + (k && LT.sort === k ? ' aria-sort="descending"' : "") + ">" + label + "</th>"; }
-    var tbl = '<table id="lttable"><thead><tr><th>Name</th>' + head("ck", "Checks") + head("rev_cagr", "Revenue CAGR") + head(0, "Op margin, 5y change") + head("fcf_margin", "FCF margin") + head("roic", "ROIC proxy") + head(0, "Shares, 2y") + head("debt_ebitda", "Debt / EBITDA") + head(0, "FCF yield") + head(0, "EV / EBITDA") + "</tr></thead><tbody id=\"ltbody\"></tbody></table>";
+    var tbl = '<table id="lttable" class="cardtbl"><thead><tr><th>Name</th>' + head("ck", "Checks") + head("rev_cagr", "Revenue CAGR") + head(0, "Op margin, 5y change") + head("fcf_margin", "FCF margin") + head("roic", "ROIC proxy") + head(0, "Shares, 2y") + head("debt_ebitda", "Debt / EBITDA") + head(0, "FCF yield") + head(0, "EV / EBITDA") + "</tr></thead><tbody id=\"ltbody\"></tbody></table>";
     app.innerHTML = '<section class="hero"><h1>Ten years of <em>10-K numbers.</em></h1>' +
       '<p class="label" id="lt-asof">Long-term data as of ' + esc(D.built || "unknown") + ageOf(D.built) + "</p>" +
       '<p class="lede">Quality and valuation for ' + D.count + " of " + D.universe + " S&amp;P 500 names, built only from annual SEC filings. Every figure links to the filing it came from. Mechanical rules on reported numbers: not forecasts, and nothing here is a recommendation. <strong>Not investment advice.</strong></p></section>" +
@@ -567,9 +567,9 @@
       return '<div class="stat"><span class="label">' + HZNAME[k] + '</span><div class="v">' + (!v || v.avg_excess_pct == null ? (due5 && !T.graded.length ? '<span style="font-size:.6em">First grades ' + due5 + "</span>" : "None yet") : (v.avg_excess_pct >= 0 ? "+" : "") + v.avg_excess_pct.toFixed(2) + "%") + '</div><span class="label">' + (v ? "avg vs S&amp;P 500 over " + best + " days (longest window graded so far) &middot; " + v.hit_rate_pct + "% hit rate" + (v.ci_low_pct == null ? "" : " (95% range " + v.ci_low_pct + "% to " + v.ci_high_pct + "%)") + " &middot; n = " + v.graded + " graded" : (due5 && !T.graded.length ? "5-day grades land after the " + due5 + " close" : "nothing graded yet")) + " &middot; " + L.calls + " logged</span></div>";
     }
     var rows = T.graded.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).slice(0, 40);
-    var tbl = rows.length ? scrollRegion('<table><thead><tr><th>Called</th><th>Name</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
+    var tbl = rows.length ? scrollRegion('<table class="cardtbl"><thead><tr><th>Called</th><th>Name</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
       rows.map(function (g) {
-        return "<tr><td>" + esc(g.date) + '</td><td><a class="tk" href="#/lookup/' + encodeURIComponent(g.ticker) + '">' + esc(g.ticker) + "</a></td><td>" + esc(HZNAME[g.lens] || g.lens) + "</td><td>" + esc(g.label) + '</td><td class="num">' + g.window + 'd</td><td class="num">' + pct(g.stock_return) + '</td><td class="num ' + (g.excess >= 0 ? "pos" : "neg") + '">' + pct(g.excess) + "</td></tr>";
+        return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="Name"><a class="tk" href="#/lookup/' + encodeURIComponent(g.ticker) + '">' + esc(g.ticker) + "</a></td><td data-label=\"View\">" + esc(HZNAME[g.lens] || g.lens) + '</td><td data-label="Call">' + esc(g.label) + '</td><td class="num" data-label="Window">' + g.window + 'd</td><td class="num" data-label="Stock">' + pct(g.stock_return) + '</td><td class="num ' + (g.excess >= 0 ? "pos" : "neg") + '" data-label="Vs S&amp;P">' + pct(g.excess) + "</td></tr>";
       }).join("") + "</tbody></table>", "Graded calls table", "graded") : emptyState("No graded calls yet", "Graded calls will appear here once the first 5 trading day window closes. The daily scan logs every call; grading runs by itself after each window.");
     app.innerHTML = '<section class="hero"><h1>Track record</h1>' +
       '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views. ' + esc(T.note) + ' Not investment advice.</p>' +

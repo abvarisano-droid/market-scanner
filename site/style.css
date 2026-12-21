@@ -58,8 +58,8 @@ section{margin-top:48px}
   body{padding-bottom:calc(64px + 48px + env(safe-area-inset-bottom))}
   .v8foot{display:flex;align-items:center;justify-content:center;gap:12px;position:fixed;z-index:39;
     bottom:calc(64px + env(safe-area-inset-bottom));left:0;right:0;background:var(--surface);
-    border-top:1px solid var(--line);font:400 14px/20px var(--sans);min-height:32px}
-  .v8foot a{display:inline-flex;align-items:center;min-height:32px}
+    border-top:1px solid var(--line);font:400 14px/20px var(--sans);min-height:44px}
+  .v8foot a{display:inline-flex;align-items:center;min-height:44px}
   .top nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
   .top nav a,.top nav a:hover,.top nav .more summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:4px;border-radius:var(--r-control);font:400 12px/1.1 var(--sans);text-align:center;white-space:normal}
   .top nav a.on,.top nav a[aria-current]{box-shadow:inset 0 2px 0 var(--select)}
@@ -174,8 +174,8 @@ input::placeholder{color:var(--faint)}
 #lttable .nm2{display:inline-block;vertical-align:baseline;margin-left:8px;max-width:160px}
 #lttable th:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
 @media(max-width:759px){
-  .lt table{min-width:880px}
-  #lttable .nm2{display:none}
+  .lt table{min-width:0}
+  #lttable .nm2{display:block;max-width:none;white-space:normal}
 }
 
 /* lists: two-column picks, one row height and one gap */
@@ -574,4 +574,33 @@ main ul{margin-top:16px;margin-bottom:16px}
 @media(prefers-reduced-motion:no-preference){
   .pr .metrics .mv{animation:scan-total 200ms var(--ease)}
   @keyframes scan-total{from{opacity:.65}}
+}
+
+/* Phase 2: Scan, Market and Track summary chiclets. Today prerender cards stay as they are. */
+.card-only{display:none}
+@media(max-width:759px){
+  .answer .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+  .answer .metrics>div{display:flex;flex-direction:column;min-width:0;padding:12px}
+  .answer .metrics .mc{margin-top:auto}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+  .stats .stat{display:flex;flex-direction:column;min-width:0;padding:12px}
+  .stats .stat .label:last-child{margin-top:auto}
+  .stats .stat:last-child{grid-column:1/-1}
+}
+
+/* Phase 2: non-Today tables become labeled cards at 390px. Desktop tables stay tabular. */
+@media(max-width:759px){
+  .card-only{display:flex}
+  table.cardtbl{min-width:0;width:100%;display:block}
+  table.cardtbl thead,table.cardtbl tbody{display:block}
+  table.cardtbl thead{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  table.cardtbl tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:8px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-control)}
+  table.cardtbl :is(th,td){display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;height:auto;padding:0;border:0;white-space:normal;text-align:left;position:static;background:transparent}
+  table.cardtbl :is(td,th)[data-label]::before{content:attr(data-label);font:400 12px/1.4 var(--sans);color:var(--muted)}
+  table.cardtbl td.stk,table.cardtbl th[scope=row],table.cardtbl td:first-child,table.cardtbl td.card-only{grid-column:1/-1}
+  table.cardtbl td.num{font:400 14px var(--mono)}
+  #lttable.cardtbl :is(th,td){height:auto;padding:0}
+  .tw:has(table.cardtbl),.twrap:has(table.cardtbl){overflow-x:visible;background:none;border:0}
+  .twrap:has(table.cardtbl) .swipe,.twrap.more:has(table.cardtbl) .swipe{display:none!important}
+  .twrap.more:has(table.cardtbl)::after{display:none}
 }
