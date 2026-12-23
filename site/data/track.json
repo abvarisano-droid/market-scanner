@@ -14,11 +14,11 @@
      "hits": 60
     },
     "5": {
-     "avg_excess_pct": 0.06,
-     "ci_high_pct": 61.6,
-     "ci_low_pct": 50.3,
-     "graded": 291,
-     "hit_rate_pct": 56.0,
+     "avg_excess_pct": 0.05,
+     "ci_high_pct": 61.4,
+     "ci_low_pct": 50.1,
+     "graded": 292,
+     "hit_rate_pct": 55.8,
      "hits": 163
     },
     "60": {
@@ -35,11 +35,11 @@
    "calls": 750,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.35,
-     "ci_high_pct": 58.8,
-     "ci_low_pct": 46.8,
-     "graded": 265,
-     "hit_rate_pct": 52.8,
+     "avg_excess_pct": -0.4,
+     "ci_high_pct": 58.6,
+     "ci_low_pct": 46.6,
+     "graded": 266,
+     "hit_rate_pct": 52.6,
      "hits": 140
     },
     "5": {
@@ -73,10 +73,10 @@
     },
     "5": {
      "avg_excess_pct": 1.1,
-     "ci_high_pct": 59.4,
-     "ci_low_pct": 51.2,
-     "graded": 564,
-     "hit_rate_pct": 55.3,
+     "ci_high_pct": 59.3,
+     "ci_low_pct": 51.1,
+     "graded": 565,
+     "hit_rate_pct": 55.2,
      "hits": 312
     },
     "60": {
@@ -100,24 +100,6 @@
  },
  "first_logged": "2026-10-30",
  "graded": [
-  {
-   "date": "2026-12-04",
-   "excess": -0.0044,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0285,
-   "ticker": "AEBI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-04",
-   "excess": 0.1456,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1785,
-   "ticker": "AESI",
-   "window": 5
-  },
   {
    "date": "2026-12-04",
    "excess": 0.0007,
@@ -2118,6 +2100,24 @@
   },
   {
    "date": "2026-12-11",
+   "excess": -0.039,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0132,
+   "ticker": "0883.HK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-11",
+   "excess": 0.1044,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": -0.0522,
+   "ticker": "1211.HK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-11",
    "excess": 0.0293,
    "label": "Bearish",
    "lens": "swing",
@@ -2136,10 +2136,10 @@
   },
   {
    "date": "2026-12-11",
-   "excess": -0.1406,
+   "excess": -0.1418,
    "label": "Bearish",
    "lens": "swing",
-   "stock_return": 0.1928,
+   "stock_return": 0.194,
    "ticker": "ABR",
    "window": 5
   },
@@ -2172,10 +2172,10 @@
   },
   {
    "date": "2026-12-11",
-   "excess": 0.0563,
+   "excess": -0.0083,
    "label": "Bearish",
    "lens": "swing",
-   "stock_return": -0.0041,
+   "stock_return": 0.0606,
    "ticker": "ADAM",
    "window": 5
   },
@@ -2235,19 +2235,19 @@
   },
   {
    "date": "2026-12-11",
-   "excess": -0.2584,
+   "excess": -0.2585,
    "label": "Bearish",
    "lens": "swing",
-   "stock_return": 0.3106,
+   "stock_return": 0.3108,
    "ticker": "AIRS",
    "window": 5
   },
   {
    "date": "2026-12-11",
-   "excess": -0.0053,
+   "excess": -0.0066,
    "label": "Bearish",
    "lens": "swing",
-   "stock_return": 0.0575,
+   "stock_return": 0.0588,
    "ticker": "AKBA",
    "window": 5
   },
@@ -2809,7 +2809,7 @@
  },
  "min_days": 60,
  "note": "Only 35 trading days of calls so far (need 60). Treat results as noise.",
- "pending": 479,
+ "pending": 477,
  "sample": false,
  "status": "still noise",
  "trading_days": 35,
