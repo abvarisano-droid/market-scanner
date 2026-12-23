@@ -502,6 +502,23 @@
    "cap_usd": 0.5,
    "stopped": null,
    "cost_usd": 0.0
+  },
+  {
+   "date": "2026-12-21",
+   "run_id": "51314933971",
+   "model": "claude-haiku-5-5",
+   "key_present": false,
+   "calls": 0,
+   "ok": 0,
+   "skipped": 0,
+   "errors": {},
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 0,
+   "cap_usd": 0.5,
+   "stopped": null,
+   "cost_usd": 0.0
   }
  ]
 }
