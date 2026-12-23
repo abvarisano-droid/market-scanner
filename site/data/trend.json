@@ -3,33 +3,33 @@
  "regime": "Mixed",
  "read": {
   "direction": "fading",
-  "change": -7.6,
+  "change": -7.5,
   "divergence": null,
   "lookback": 10,
   "since": "2026-12-03"
  },
  "us": {
   "n": 2252,
-  "above_200": 38.8,
+  "above_200": 38.9,
   "near_high": 4.3,
   "near_low": 3.1,
   "net_highs": 1.2,
   "up_1d": 54.9,
-  "up_1m": 50.7,
-  "median_1m": 0.34,
-  "median_3m": -7.15
+  "up_1m": 50.8,
+  "median_1m": 0.35,
+  "median_3m": -7.12
  },
  "groups": {
   "S&P 500": {
    "n": 500,
-   "above_200": 54.4,
+   "above_200": 54.8,
    "near_high": 3.4,
    "near_low": 1.2,
    "net_highs": 2.2,
    "up_1d": 60.6,
-   "up_1m": 52.6,
-   "median_1m": 0.63,
-   "median_3m": 2.97
+   "up_1m": 52.8,
+   "median_1m": 0.65,
+   "median_3m": 3.07
   },
   "Russell 2000": {
    "n": 1739,
@@ -78,10 +78,10 @@
   },
   {
    "sector": "Real Estate",
-   "n": 143,
-   "above_200": 35.7,
-   "median_1m": 1.16,
-   "median_3m": -2.61
+   "n": 142,
+   "above_200": 35.9,
+   "median_1m": 1.26,
+   "median_3m": -2.56
   },
   {
    "sector": "Industrials",
@@ -99,10 +99,10 @@
   },
   {
    "sector": "Healthcare",
-   "n": 440,
-   "above_200": 50.2,
-   "median_1m": 5.58,
-   "median_3m": -5.35
+   "n": 441,
+   "above_200": 50.3,
+   "median_1m": 5.59,
+   "median_3m": -5.26
   },
   {
    "sector": "Technology",
@@ -113,10 +113,10 @@
   },
   {
    "sector": "Energy",
-   "n": 99,
-   "above_200": 28.3,
-   "median_1m": -1.07,
-   "median_3m": -10.2
+   "n": 100,
+   "above_200": 29.0,
+   "median_1m": -0.91,
+   "median_3m": -10.17
   },
   {
    "sector": "Financial Services",
@@ -127,10 +127,10 @@
   },
   {
    "sector": "Basic Materials",
-   "n": 95,
-   "above_200": 23.2,
-   "median_1m": -0.74,
-   "median_3m": -15.94
+   "n": 94,
+   "above_200": 23.4,
+   "median_1m": -0.8,
+   "median_3m": -16.03
   }
  ],
  "indexes": [
@@ -611,10 +611,10 @@
   {
    "date": "2026-12-21",
    "regime": "Mixed",
-   "us_above_200": 38.8,
+   "us_above_200": 38.9,
    "us_net_highs": 1.2,
-   "us_up_1m": 50.7,
-   "sp500_above_200": 54.4,
+   "us_up_1m": 50.8,
+   "sp500_above_200": 54.8,
    "r2k_above_200": 34.3,
    "intl_above_200": 46.0,
    "sp500_net_highs": 2.2,

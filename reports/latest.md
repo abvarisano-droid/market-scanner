@@ -25,13 +25,13 @@
 
 ## Top calls
 
-### MU (Micron Technology, Inc.): **Bullish** (confidence 80, mispricing +67)
+### MU (Micron Technology, Inc.): **Bullish** (confidence 83, mispricing +67)
 *S&P 500, Technology, price 800.00*
 
 Above-peer quality (ROE, margins, growth); Analyst consensus sits +62% from the last close (45 analysts); Down 27% in 3 months
-- [Talk Went From “AI Infrastructure Shortages Through 2031” to Falling Spot Prices, per Dan Niles. Micron’s Floors Matter Now](https://www.tikr.com/blog/talk-went-from-ai-infrastructure-shortages-through-2031-to-falling-spot-prices-per-dan-niles-microns-floors-matter-now?ref=yahoofinance&tlnk=yf-261222-6gfhr8w5)
-- [Prediction: Sandisk Stock Will Skyrocket in 2027 After This Incredible News From Micron Technology](https://www.fool.com/investing/2026/12/22/prediction-sandisk-stock-will-skyrocket-in-2027-after-this-incredible-news-from-micron-technology/)
-- [Micron Technology (MU) After The House Passed New AI Chip Export Controls](https://finance.yahoo.com/technology/ai/articles/micron-technology-mu-house-passed-011038255.html)
+- [Three Semis Drive “About 40% of Earnings Growth Next Year,” per Bryn Talkington. Micron, Nvidia and Broadcom Can’t Slip](https://www.tikr.com/blog/three-semis-drive-about-40-of-earnings-growth-next-year-per-bryn-talkington-micron-nvidia-and-broadcom-cant-slip?ref=yahoofinance&tlnk=yf-261223-pg692282)
+- [Got $5,000? 1 Artificial Intelligence (AI) Memory ETF to Buy Hand Over Fist in 2027.](https://www.fool.com/investing/2026/12/23/got-usd5-000-1-artificial-intelligence-ai-memory-etf-to-buy-hand-over-fist-in-2027/)
+- [Micron Has Said It Will “Distribute 100% of Free Cash Flow,” per Jim Lebenthal. So Why Call Its Buyback Opportunistic?](https://www.tikr.com/blog/micron-has-said-it-will-distribute-100-of-free-cash-flow-per-jim-lebenthal-so-why-call-its-buyback-opportunistic?ref=yahoofinance&tlnk=yf-261223-j25rc3vr)
 
 ### BLBD (Blue Bird Corporation): **Bullish** (confidence 81, mispricing +67)
 *Russell 2000, Industrials, price 36.70*
@@ -61,17 +61,17 @@ forward P/E 3.9x is cheap vs Energy peers; FCF yield 28.6% is cheap vs Energy pe
 *S&P 500, Technology, price 155.35*
 
 FCF yield 13.9% is cheap vs Technology peers; Analyst consensus sits +58% from the last close (54 analysts); Down 33% in 3 months; News flow is positive
+- [Two Thirds of Companies Build AI Agents, but “Only 10 Percent Have Deployed” Widely, Sterner Says. Microsoft Can Sell](https://www.tikr.com/blog/two-thirds-of-companies-build-ai-agents-but-only-10-percent-have-deployed-widely-sterner-says-microsoft-can-sell?ref=yahoofinance&tlnk=yf-261223-vvwjmcjg)
+- [CRM Stock Heads For Worst Year Since 2022 But Exec Sees ‘Once-In-A-Lifetime’ Opportunity In Defense](https://stocktwits.com/news-articles/markets/equity/crm-stock-salesforce-ai-boom-lifetime-opportunity-defense-sovereign-ai-military-logistics/cNdKX09RaIz)
 - [Is Salesforce (CRM) Reasonable After Its 41% Slide And AI Push?](https://finance.yahoo.com/markets/stocks/articles/salesforce-crm-reasonable-41-slide-220948073.html)
-- [Datadog vs. Docusign: Which Tech Company Is Having a Better Revenue Trend?](https://www.fool.com/coverage/charts/2026/12/22/datadog-vs-docusign-which-tech-company-is-having-a-better-revenue-trend/)
-- [Salesforce Is Down by 36% in 5 Years. This Is Getting Ridiculous.](https://www.fool.com/investing/2026/12/22/salesforce-is-down-by-36-in-5-years-this-is-getting-ridiculous/)
 
-### NVDA (NVIDIA Corporation): **Bullish** (confidence 82, mispricing +60)
+### NVDA (NVIDIA Corporation): **Bullish** (confidence 84, mispricing +60)
 *S&P 500, Technology, price 141.44*
 
 P/B 12.2x is rich vs Technology peers; Above-peer quality (ROE, margins, growth); Analyst consensus sits +63% from the last close (58 analysts); Down 38% in 3 months; News flow is positive
+- [6 big money topics to hash over the holidays: A Yahoo Finance guide to Nvidia, markets, and more](https://finance.yahoo.com/economy/article/6-big-money-topics-to-hash-over-the-holidays-a-yahoo-finance-guide-to-nvidia-markets-and-more-110000099.html)
+- [Google, Amazon, Nvidia — the companies other companies talked about the most this year](https://finance.yahoo.com/technology/article/google-amazon-nvidia--the-companies-other-companies-talked-about-the-most-this-year-110000493.html)
 - [Wall Street weighs the fallout from new AI chip restrictions](https://finance.yahoo.com/video/wall-street-weighs-the-fallout-from-new-ai-chip-restrictions-211934313.html)
-- [2026 laid bare the race between the US and China for AI dominance](https://finance.yahoo.com/markets/article/2026-laid-bare-the-race-between-the-us-and-china-for-ai-dominance-193731617.html)
-- [Market sell-off, US Chip export controls spark backlash, AI build-out peaks and valleys](https://finance.yahoo.com/video/market-sell-off-us-chip-export-controls-spark-backlash-ai-build-out-peaks-and-valleys-184017539.html)
 
 ### CENX (Century Aluminum Company): **Bullish** (confidence 88, mispricing +60)
 *Russell 2000, Basic Materials, price 27.97*
@@ -93,9 +93,9 @@ FCF yield 20.8% is cheap vs Consumer Cyclical peers; Analyst consensus sits +48%
 *Hang Seng (HK), Energy, price 21.46*
 
 Analyst consensus sits +45% from the last close (17 analysts)
+- [Update: Chevron, Shell, Chinese Firms Sign Gas Exploration Deal With Kazakhstan](https://finance.yahoo.com/energy/articles/chevron-shell-chinese-firms-sign-102423471.html)
 - [Why China’s $4bn Push Into the World’s Largest Gas Field Isn’t Paying Off](https://finance.yahoo.com/energy/articles/why-china-4bn-push-world-000000898.html)
 - [3 Oil And Gas Stocks Investors Are Watching As Brent Nears $100](https://finance.yahoo.com/energy/articles/3-oil-gas-stocks-investors-091035092.html)
-- [Guyana Oil Boom Rekindles Frontier Drilling Appetite](https://finance.yahoo.com/energy/articles/guyana-oil-boom-rekindles-frontier-000000725.html)
 
 ### HUBG (Hub Group, Inc.): **Bullish** (confidence 78, mispricing +59)
 *Russell 2000, Industrials, price 20.18*
@@ -105,21 +105,21 @@ Analyst consensus sits +66% from the last close (11 analysts); Down 37% in 3 mon
 - [Hub Group (HUBG) Stock Fair Value Moves Lower After Analysts Cut Margin Assumptions](https://finance.yahoo.com/markets/stocks/articles/hub-group-hubg-stock-fair-020944887.html)
 - [Hub Group proposes January roadmap to file annual results amid Nasdaq woes](https://www.truckingdive.com/news/hub-group-proposes-january-2027-roadmap-to-file-annual-results-amid-nasdaq/877066/)
 
-### PETR4.SA (PETROBRAS   PN      N2): **Bullish** (confidence 80, mispricing +58)
-*Bovespa (Brazil), Energy, price 40.38*
-
-forward P/E 2.6x is cheap vs Energy peers; Analyst consensus sits +41% from the last close (12 analysts); News flow is positive
-- [Retirees Are Collecting Big Checks From These High-Yield Energy Stocks Heading Into 2027](https://247wallst.com/investing/2026/12/20/retirees-are-collecting-big-checks-from-these-high-yield-energy-stocks-heading-into-2027/)
-- [Petrobras Stock And 2 Latin American Oil Producers Back In Focus](https://finance.yahoo.com/energy/articles/petrobras-stock-2-latin-american-221324405.html)
-- [What Is SLB (SLB) Signaling With Its New Ultra Deepwater Subsea System?](https://finance.yahoo.com/energy/articles/slb-slb-signaling-ultra-deepwater-131220922.html)
-
-### GNL (Global Net Lease, Inc.): **Bullish** (confidence 67, mispricing +58)
+### GNL (Global Net Lease, Inc.): **Bullish** (confidence 67, mispricing +59)
 *Russell 2000, Real Estate, price 6.18*
 
 FCF yield 23.3% is cheap vs Real Estate peers; Analyst consensus sits +48% from the last close (8 analysts); Down 27% in 3 months
 - [Global Net Lease (GNL) Shares Just Moved, So What Is Driving Attention Now?](https://finance.yahoo.com/markets/stocks/articles/global-net-lease-gnl-shares-021441167.html)
 - [Is Global Net Lease (GNL) Stock Below Fair Value On Sales?](https://finance.yahoo.com/real-estate/articles/global-net-lease-gnl-stock-161807752.html)
 - [Why Global Net Lease Bears Were Right Before The Drop](https://finance.yahoo.com/markets/stocks/articles/why-global-net-lease-bears-201243315.html)
+
+### PETR4.SA (PETROBRAS   PN      N2): **Bullish** (confidence 80, mispricing +58)
+*Bovespa (Brazil), Energy, price 40.38*
+
+forward P/E 2.6x is cheap vs Energy peers; FCF yield 20.7% is cheap vs Energy peers; Analyst consensus sits +41% from the last close (12 analysts); News flow is positive
+- [Retirees Are Collecting Big Checks From These High-Yield Energy Stocks Heading Into 2027](https://247wallst.com/investing/2026/12/20/retirees-are-collecting-big-checks-from-these-high-yield-energy-stocks-heading-into-2027/)
+- [Petrobras Stock And 2 Latin American Oil Producers Back In Focus](https://finance.yahoo.com/energy/articles/petrobras-stock-2-latin-american-221324405.html)
+- [What Is SLB (SLB) Signaling With Its New Ultra Deepwater Subsea System?](https://finance.yahoo.com/energy/articles/slb-slb-signaling-ultra-deepwater-131220922.html)
 
 ### CBA.AX (CWLTH BANK FPO [CBA]): **Bearish** (confidence 62, mispricing -62)
 *ASX 200 (Australia), Financial Services, price 159.39*
@@ -141,9 +141,9 @@ P/B 4.5x is rich vs Financial Services peers; FCF yield -118.2% is rich vs Finan
 *Russell 2000, Technology, price 11.81*
 
 forward P/E 34.7x is rich vs Technology peers; EV/EBITDA 125.1x is rich vs Technology peers; Analyst consensus sits -27% from the last close (6 analysts); Up 188% in 3 months; News flow is positive
+- [Integrated Quantum Technologies Inc. (CSE:VEIL) Engages Wellington Dupont to Advance Government and National Security Opportunities](https://canadianmarkets.news/integrated-quantum-technologies-inc-cseveil-engages-wellington-dupont-to-advance-government-and-national-security-opportunities/)
 - [Telos Corporation (TLS) Soars to 52-Week High, Time to Cash Out?](https://finance.yahoo.com/markets/stocks/articles/telos-corporation-tls-soars-52-131512522.html)
 - [Government Cybersecurity Stocks Facing New Scrutiny After State System Hacks](https://finance.yahoo.com/markets/stocks/articles/government-cybersecurity-stocks-facing-scrutiny-021142365.html)
-- [Cybersecurity to Outperform in 2027: 6 Stocks Have Dan Ives ‘Doubling Down’](https://finance.yahoo.com/technology/articles/cybersecurity-outperform-2027-6-stocks-114507764.html)
 
 ### PRCH (Porch Group, Inc.): **Bearish** (confidence 68, mispricing -66)
 *Russell 2000, Financial Services, price 23.66*
@@ -153,7 +153,7 @@ forward P/E 62.8x is rich vs Financial Services peers; trailing P/E 290.2x is ri
 - [Declining Reinsurance Costs and Capital Building Support Multi-Year Growth for Porch Group (PRCH)](https://finance.yahoo.com/markets/stocks/articles/declining-reinsurance-costs-capital-building-160416426.html)
 - [Porch: 3 Key Takeaways for Long-Term Investors](https://www.fool.com/earnings/takeaways/2026/11/24/porch-3-key-takeaways-for-long-term-investors/)
 
-### XERS (Xeris Biopharma Holdings, Inc.): **Bearish** (confidence 67, mispricing -72)
+### XERS (Xeris Biopharma Holdings, Inc.): **Bearish** (confidence 68, mispricing -73)
 *Russell 2000, Healthcare, price 20.74*
 
 forward P/E 76.6x is rich vs Healthcare peers; EV/EBITDA 66.5x is rich vs Healthcare peers; P/B 78.4x is rich vs Healthcare peers; Up 138% in 3 months; News flow is positive
@@ -161,13 +161,13 @@ forward P/E 76.6x is rich vs Healthcare peers; EV/EBITDA 66.5x is rich vs Health
 - [Taysha Gene Therapies And 2 More Healthcare Stocks To Own](https://finance.yahoo.com/healthcare/articles/taysha-gene-therapies-2-more-031257100.html)
 - [Xeris Biopharma Holdings (XERS) Stock May Still Look Like A Bargain On Cash Flow](https://finance.yahoo.com/markets/stocks/articles/xeris-biopharma-holdings-xers-stock-210733841.html)
 
-### BETR (Better Home & Finance Holding C): **Bearish** (confidence 72, mispricing -76)
+### BETR (Better Home & Finance Holding C): **Bearish** (confidence 67, mispricing -76)
 *Russell 2000, Financial Services, price 10.74*
 
 P/B 8.6x is rich vs Financial Services peers; Below-peer quality, could be a value trap; News flow is negative, check whether it is already priced in
 - [Better Home & Finance: 3 Key Takeaways for Long-Term Investors](https://www.fool.com/earnings/takeaways/2026/11/15/better-home-finance-3-key-takeaways-for-long-term-investors/)
 - [Higher for Longer Rates Put UWM Holdings Stock And Mortgage Peers In Focus](https://finance.yahoo.com/real-estate/articles/higher-longer-rates-put-uwm-221539135.html)
-- [The Role of AI in Shareholder Activism, 6th Palm Beach CorpGov Forum](https://finance.yahoo.com/technology/ai/articles/role-ai-shareholder-activism-6th-172727594.html)
+- [Fireside: Vishal Garg, 6th Palm Beach CorpGov Forum](https://finance.yahoo.com/technology/ai/articles/fireside-vishal-garg-6th-palm-220457554.html)
 
 ## Short-term technical signals
 
