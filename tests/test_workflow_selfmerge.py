@@ -36,7 +36,7 @@ def test_land_job_merges_the_scan_pr_after_everything():
     assert set(land["needs"]) == {"scan", "arb", "kronos-forecast", "kronos-commit"}
     cond = land["if"]
     assert "always()" in cond and "needs.scan.outputs.branch != ''" in cond
-    assert land["permissions"] == {"contents": "write", "pull-requests": "write"}
+    assert land["permissions"] == {"contents": "write", "pull-requests": "write", "actions": "write"}
     assert land["concurrency"]["group"] == "scan-branch-${{ github.run_id }}"
     assert land["concurrency"]["cancel-in-progress"] is False
     co = checkout(land)
@@ -45,6 +45,21 @@ def test_land_job_merges_the_scan_pr_after_everything():
     assert "MERGE_ONLY=1" in step["run"] and env_of(step)["BRANCH"] == "${{ needs.scan.outputs.branch }}"
     assert "extraheader" in step["run"] and "trap" in step["run"]
     assert "pull_request_target" not in text
+
+
+def test_a_catch_up_scan_dispatches_the_pages_deploy_after_the_merge():
+    # A scan the watchdog dispatched with GITHUB_TOKEN raises no workflow_run event, so pages.yml never heard of
+    # it and the site stayed a day behind (2026-12-21 and 2026-12-23). The land job has to ask for the deploy.
+    _, doc = load("daily-scan.yml")
+    steps = doc["jobs"]["land"]["steps"]
+    (deploy,) = steps_with(doc["jobs"]["land"], "gh workflow run pages.yml")
+    (merge,) = steps_with(doc["jobs"]["land"], "ci_open_pr.sh")
+    assert steps.index(deploy) > steps.index(merge)
+    assert "--ref main" in deploy["run"] and env_of(deploy)["GH_TOKEN"] == "${{ github.token }}"
+    # scheduled and hand-started runs already deploy through workflow_run: do not pay for a second one
+    assert deploy["if"] == "github.triggering_actor == 'github-actions[bot]'"
+    _, pages = load("pages.yml")
+    assert "workflow_dispatch" in pages[True]  # YAML reads the key `on` as True
 
 
 def test_kronos_commit_runs_only_after_a_good_forecast():
