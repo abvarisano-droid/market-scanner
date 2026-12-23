@@ -1,25 +1,25 @@
 {
- "asof": "2026-12-21",
+ "asof": "2026-12-22",
  "banner": "",
  "by_lens": {
   "mispricing": {
-   "calls": 400,
+   "calls": 418,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.66,
-     "ci_high_pct": 54.3,
-     "ci_low_pct": 37.5,
-     "graded": 131,
-     "hit_rate_pct": 45.8,
-     "hits": 60
+     "avg_excess_pct": -0.49,
+     "ci_high_pct": 55.8,
+     "ci_low_pct": 39.2,
+     "graded": 135,
+     "hit_rate_pct": 47.4,
+     "hits": 64
     },
     "5": {
-     "avg_excess_pct": 0.05,
-     "ci_high_pct": 61.4,
-     "ci_low_pct": 50.1,
-     "graded": 292,
-     "hit_rate_pct": 55.8,
-     "hits": 163
+     "avg_excess_pct": 0.07,
+     "ci_high_pct": 61.5,
+     "ci_low_pct": 50.2,
+     "graded": 295,
+     "hit_rate_pct": 55.9,
+     "hits": 165
     },
     "60": {
      "avg_excess_pct": null,
@@ -32,15 +32,15 @@
    }
   },
   "short_term": {
-   "calls": 750,
+   "calls": 780,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.4,
-     "ci_high_pct": 58.6,
+     "avg_excess_pct": -0.55,
+     "ci_high_pct": 58.4,
      "ci_low_pct": 46.6,
-     "graded": 266,
+     "graded": 272,
      "hit_rate_pct": 52.6,
-     "hits": 140
+     "hits": 143
     },
     "5": {
      "avg_excess_pct": 0.61,
@@ -61,23 +61,23 @@
    }
   },
   "swing": {
-   "calls": 750,
+   "calls": 780,
    "windows": {
     "20": {
-     "avg_excess_pct": 4.74,
-     "ci_high_pct": 68.6,
-     "ci_low_pct": 57.1,
-     "graded": 265,
-     "hit_rate_pct": 63.0,
-     "hits": 167
+     "avg_excess_pct": 4.62,
+     "ci_high_pct": 68.9,
+     "ci_low_pct": 57.4,
+     "graded": 270,
+     "hit_rate_pct": 63.3,
+     "hits": 171
     },
     "5": {
-     "avg_excess_pct": 1.1,
+     "avg_excess_pct": 1.12,
      "ci_high_pct": 59.3,
-     "ci_low_pct": 51.1,
-     "graded": 565,
-     "hit_rate_pct": 55.2,
-     "hits": 312
+     "ci_low_pct": 51.2,
+     "graded": 566,
+     "hit_rate_pct": 55.3,
+     "hits": 313
     },
     "60": {
      "avg_excess_pct": null,
@@ -90,7 +90,7 @@
    }
   }
  },
- "calls_logged": 1900,
+ "calls_logged": 1978,
  "disclaimer": "Not investment advice.",
  "entry_rule": "next trading day close",
  "first_grades": {
@@ -100,42 +100,6 @@
  },
  "first_logged": "2026-10-30",
  "graded": [
-  {
-   "date": "2026-12-04",
-   "excess": 0.0007,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0336,
-   "ticker": "AGNT",
-   "window": 5
-  },
-  {
-   "date": "2026-12-04",
-   "excess": 0.2163,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.2492,
-   "ticker": "AI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-04",
-   "excess": 0.01,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0429,
-   "ticker": "AIRJ",
-   "window": 5
-  },
-  {
-   "date": "2026-12-04",
-   "excess": 0.0198,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0526,
-   "ticker": "AIRO",
-   "window": 5
-  },
   {
    "date": "2026-12-04",
    "excess": 0.2068,
@@ -2799,17 +2763,53 @@
    "stock_return": 0.1332,
    "ticker": "ZIP",
    "window": 5
+  },
+  {
+   "date": "2026-12-14",
+   "excess": -0.0545,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0112,
+   "ticker": "0883.HK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-14",
+   "excess": 0.1002,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": -0.0344,
+   "ticker": "1211.HK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-14",
+   "excess": 0.1024,
+   "label": "Bearish",
+   "lens": "mispricing",
+   "stock_return": -0.0366,
+   "ticker": "CBA.AX",
+   "window": 5
+  },
+  {
+   "date": "2026-12-14",
+   "excess": 0.01,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0758,
+   "ticker": "PETR4.SA",
+   "window": 5
   }
  ],
  "interval": "95% Wilson interval",
  "log": {
-  "head": "0aea053d124a064ff8de6c83ba9c4a81eb37672877f4fbc98b5575844d395374",
-  "rows": 1900,
+  "head": "ca7143710a16b9b355f9811d3603772a9dfc6bb1d9d20fcb27c39d6945e0f6ea",
+  "rows": 1978,
   "verified": true
  },
  "min_days": 60,
  "note": "Only 35 trading days of calls so far (need 60). Treat results as noise.",
- "pending": 477,
+ "pending": 551,
  "sample": false,
  "status": "still noise",
  "trading_days": 35,

@@ -24,3 +24,4 @@ date,universe,with_data,passed_checks,scored,picks,price_share,fundamentals_shar
 2026-12-17,2577,2548,2390,2361,18,0.989,1.0,0.988,1,0,29,60,0,0,98,0,2026-12-18T01:06:09Z,4.1,warn,"Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale"
 2026-12-18,2577,2547,2393,2365,18,0.988,1.0,0.988,0,825,30,58,0,0,96,0,2026-12-19T01:15:16Z,4.3,warn,"Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale"
 2026-12-21,2577,2545,2389,2359,18,0.988,1.0,0.987,0,40,32,57,0,0,99,0,2026-12-23T11:07:11Z,38.1,warn,"Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale; ran 38 hours after the close"
+2026-12-22,2577,2545,2389,2359,18,0.988,1.0,0.987,0,0,32,57,0,0,99,0,2026-12-23T19:37:41Z,22.6,warn,"Russell 2000 list from a cached list from 2026-10-29 (1922 names), live source failed; cache is stale; ran 23 hours after the close"

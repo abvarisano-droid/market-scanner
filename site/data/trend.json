@@ -1,12 +1,12 @@
 {
- "asof": "2026-12-21",
+ "asof": "2026-12-22",
  "regime": "Mixed",
  "read": {
   "direction": "fading",
   "change": -7.5,
   "divergence": null,
   "lookback": 10,
-  "since": "2026-12-03"
+  "since": "2026-12-04"
  },
  "us": {
   "n": 2252,
@@ -14,7 +14,7 @@
   "near_high": 4.3,
   "near_low": 3.1,
   "net_highs": 1.2,
-  "up_1d": 54.9,
+  "up_1d": 54.8,
   "up_1m": 50.8,
   "median_1m": 0.35,
   "median_3m": -7.12
@@ -26,7 +26,7 @@
    "near_high": 3.4,
    "near_low": 1.2,
    "net_highs": 2.2,
-   "up_1d": 60.6,
+   "up_1d": 60.4,
    "up_1m": 52.8,
    "median_1m": 0.65,
    "median_3m": 3.07
@@ -37,21 +37,21 @@
    "near_high": 4.6,
    "near_low": 3.6,
    "net_highs": 1.0,
-   "up_1d": 53.4,
+   "up_1d": 53.3,
    "up_1m": 50.0,
-   "median_1m": 0.0,
+   "median_1m": 0.01,
    "median_3m": -10.5
   },
   "International": {
    "n": 137,
    "above_200": 46.0,
-   "near_high": 2.9,
-   "near_low": 0.0,
-   "net_highs": 2.9,
-   "up_1d": 72.3,
-   "up_1m": 60.6,
-   "median_1m": 1.42,
-   "median_3m": -0.66
+   "near_high": 8.0,
+   "near_low": 2.2,
+   "net_highs": 5.8,
+   "up_1d": 63.5,
+   "up_1m": 61.3,
+   "median_1m": 1.36,
+   "median_3m": 0.36
   }
  },
  "sectors": [
@@ -74,7 +74,7 @@
    "n": 85,
    "above_200": 49.4,
    "median_1m": 7.38,
-   "median_3m": -1.73
+   "median_3m": -1.84
   },
   {
    "sector": "Real Estate",
@@ -88,7 +88,7 @@
    "n": 301,
    "above_200": 42.9,
    "median_1m": 2.75,
-   "median_3m": -4.28
+   "median_3m": -4.7
   },
   {
    "sector": "Consumer Cyclical",
@@ -610,6 +610,19 @@
   },
   {
    "date": "2026-12-21",
+   "regime": "Mixed",
+   "us_above_200": 38.9,
+   "us_net_highs": 1.2,
+   "us_up_1m": 50.8,
+   "sp500_above_200": 54.8,
+   "r2k_above_200": 34.3,
+   "intl_above_200": 46.0,
+   "sp500_net_highs": 2.2,
+   "r2k_net_highs": 1.0,
+   "spx_level": 7349.16
+  },
+  {
+   "date": "2026-12-22",
    "regime": "Mixed",
    "us_above_200": 38.9,
    "us_net_highs": 1.2,
