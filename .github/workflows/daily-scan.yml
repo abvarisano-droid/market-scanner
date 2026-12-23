@@ -321,6 +321,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write  # to dispatch pages.yml after a catch-up scan
     concurrency:
       group: scan-branch-${{ github.run_id }}
       cancel-in-progress: false
@@ -336,3 +337,10 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           trap 'git config --local --unset-all http.https://github.com/.extraheader || true' EXIT
           MERGE_ONLY=1 bash scripts/ci_open_pr.sh
+      # A run the watchdog dispatched with GITHUB_TOKEN does not set off the Pages deploy when it ends, so pages.yml never hears of
+      # it and the site stays a day behind. A dispatch is allowed from that token; other runs deploy by themselves.
+      - name: Deploy the site after a catch-up scan
+        if: github.triggering_actor == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -R "$GITHUB_REPOSITORY"
