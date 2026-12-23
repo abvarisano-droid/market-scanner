@@ -1,4 +1,4 @@
-# Market Scan, 2026-12-21
+# Market Scan, 2026-12-22
 
 > **Universe warning:** Russell 2000 used the cached list from 2026-10-29 (1922 names). live iShares IWM holdings pull failed: iShares returned an HTML page instead of a CSV (no holdings file; HTTP 200, content type text/csv;charset=UTF-8, final URL https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/1467271812596.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund), treating the pull as failed; the cached list is 55 days old (as of 2026-10-29), refresh it with scripts/refresh_russell.py
 
@@ -25,13 +25,13 @@
 
 ## Top calls
 
-### MU (Micron Technology, Inc.): **Bullish** (confidence 83, mispricing +67)
+### MU (Micron Technology, Inc.): **Bullish** (confidence 84, mispricing +67)
 *S&P 500, Technology, price 800.00*
 
-Above-peer quality (ROE, margins, growth); Analyst consensus sits +62% from the last close (45 analysts); Down 27% in 3 months
-- [Three Semis Drive “About 40% of Earnings Growth Next Year,” per Bryn Talkington. Micron, Nvidia and Broadcom Can’t Slip](https://www.tikr.com/blog/three-semis-drive-about-40-of-earnings-growth-next-year-per-bryn-talkington-micron-nvidia-and-broadcom-cant-slip?ref=yahoofinance&tlnk=yf-261223-pg692282)
-- [Got $5,000? 1 Artificial Intelligence (AI) Memory ETF to Buy Hand Over Fist in 2027.](https://www.fool.com/investing/2026/12/23/got-usd5-000-1-artificial-intelligence-ai-memory-etf-to-buy-hand-over-fist-in-2027/)
-- [Micron Has Said It Will “Distribute 100% of Free Cash Flow,” per Jim Lebenthal. So Why Call Its Buyback Opportunistic?](https://www.tikr.com/blog/micron-has-said-it-will-distribute-100-of-free-cash-flow-per-jim-lebenthal-so-why-call-its-buyback-opportunistic?ref=yahoofinance&tlnk=yf-261223-j25rc3vr)
+Above-peer quality (ROE, margins, growth); Analyst consensus sits +62% from the last close (45 analysts); Down 27% in 3 months; News flow is positive
+- [Which cheap chip stocks are winning out](https://finance.yahoo.com/video/which-cheap-chip-stocks-are-winning-out-181522934.html)
+- [Nvidia, Broadcom, and Micron Are Each Down Big From Their Highs. Here's the One I'd Buy for 2027.](https://www.fool.com/investing/2026/12/23/nvidia-broadcom-and-micron-are-each-down-big-from-their-highs-here-s-the-one-i-d-buy-for-2027/)
+- [Micron, SanDisk, and SK hynix Are Rebounding in Pre-Market After Export-Bill Sell-Off — Here’s Why](https://finance.yahoo.com/markets/stocks/articles/micron-sandisk-sk-hynix-rebounding-185410378.html)
 
 ### BLBD (Blue Bird Corporation): **Bullish** (confidence 81, mispricing +67)
 *Russell 2000, Industrials, price 36.70*
@@ -57,21 +57,21 @@ forward P/E 3.9x is cheap vs Energy peers; FCF yield 28.6% is cheap vs Energy pe
 - [SM Energy Company (SM) is Attracting Investor Attention: Here is What You Should Know](https://finance.yahoo.com/markets/stocks/articles/sm-energy-company-sm-attracting-130005584.html)
 - [Why BKV Stock Bounced Back Today](https://www.fool.com/investing/2026/12/08/why-bkv-stock-bounced-back-today/)
 
-### CRM (Salesforce, Inc.): **Bullish** (confidence 84, mispricing +61)
+### CRM (Salesforce, Inc.): **Bullish** (confidence 82, mispricing +61)
 *S&P 500, Technology, price 155.35*
 
 FCF yield 13.9% is cheap vs Technology peers; Analyst consensus sits +58% from the last close (54 analysts); Down 33% in 3 months; News flow is positive
-- [Two Thirds of Companies Build AI Agents, but “Only 10 Percent Have Deployed” Widely, Sterner Says. Microsoft Can Sell](https://www.tikr.com/blog/two-thirds-of-companies-build-ai-agents-but-only-10-percent-have-deployed-widely-sterner-says-microsoft-can-sell?ref=yahoofinance&tlnk=yf-261223-vvwjmcjg)
-- [CRM Stock Heads For Worst Year Since 2022 But Exec Sees ‘Once-In-A-Lifetime’ Opportunity In Defense](https://stocktwits.com/news-articles/markets/equity/crm-stock-salesforce-ai-boom-lifetime-opportunity-defense-sovereign-ai-military-logistics/cNdKX09RaIz)
-- [Is Salesforce (CRM) Reasonable After Its 41% Slide And AI Push?](https://finance.yahoo.com/markets/stocks/articles/salesforce-crm-reasonable-41-slide-220948073.html)
+- [HubSpot Stock Is at Its Lowest Since April 2020, and Its Profit Just Jumped Fivefold. Buy the Dip?](https://247wallst.com/investing/2026/12/23/hubspot-stock-is-at-its-lowest-since-april-2020-and-its-profit-just-jumped-fivefold-buy-the-dip/)
+- [Salesforce, Inc. (CRM) Is Seeing Stronger AI Demand as Revenue Growth Reaccelerates: Is the Stock a Buy?](https://finance.yahoo.com/markets/stocks/articles/salesforce-inc-crm-seeing-stronger-174124772.html)
+- [Anthropic was 2026's biggest market mover — and it didn't have a ticker for 10 months: Chart of the Day](https://finance.yahoo.com/markets/article/anthropic-was-2026s-biggest-market-mover--and-it-didnt-have-a-ticker-for-10-months-chart-of-the-day-173041075.html)
 
-### NVDA (NVIDIA Corporation): **Bullish** (confidence 84, mispricing +60)
+### NVDA (NVIDIA Corporation): **Bullish** (confidence 64, mispricing +60)
 *S&P 500, Technology, price 141.44*
 
-P/B 12.2x is rich vs Technology peers; Above-peer quality (ROE, margins, growth); Analyst consensus sits +63% from the last close (58 analysts); Down 38% in 3 months; News flow is positive
-- [6 big money topics to hash over the holidays: A Yahoo Finance guide to Nvidia, markets, and more](https://finance.yahoo.com/economy/article/6-big-money-topics-to-hash-over-the-holidays-a-yahoo-finance-guide-to-nvidia-markets-and-more-110000099.html)
-- [Google, Amazon, Nvidia — the companies other companies talked about the most this year](https://finance.yahoo.com/technology/article/google-amazon-nvidia--the-companies-other-companies-talked-about-the-most-this-year-110000493.html)
-- [Wall Street weighs the fallout from new AI chip restrictions](https://finance.yahoo.com/video/wall-street-weighs-the-fallout-from-new-ai-chip-restrictions-211934313.html)
+P/B 12.2x is rich vs Technology peers; Above-peer quality (ROE, margins, growth); Analyst consensus sits +63% from the last close (58 analysts); Down 38% in 3 months; News flow is negative, check whether it is already priced in
+- [Which cheap chip stocks are winning out](https://finance.yahoo.com/video/which-cheap-chip-stocks-are-winning-out-181522934.html)
+- [Why Jensen Huang's apology tour doesn't matter](https://finance.yahoo.com/video/why-jensen-huangs-apology-tour-doesnt-matter-175703591.html)
+- [Markets outlook, Bitcoin security threats, S&P's credit rating cut of Nvidia](https://finance.yahoo.com/video/markets-outlook-bitcoin-security-threats-sps-credit-rating-cut-of-nvidia-150733105.html)
 
 ### CENX (Century Aluminum Company): **Bullish** (confidence 88, mispricing +60)
 *Russell 2000, Basic Materials, price 27.97*
@@ -89,21 +89,13 @@ FCF yield 20.8% is cheap vs Consumer Cyclical peers; Analyst consensus sits +48%
 - [BlackBerry's Improving Cash Generation Expands Investment Capacity](https://finance.yahoo.com/markets/stocks/articles/blackberrys-improving-cash-generation-expands-145700002.html)
 - [Can BlackBerry Sustain Revenue Growth After Its 15% Q3 Increase?](https://finance.yahoo.com/markets/stocks/articles/blackberry-sustain-revenue-growth-15-135200902.html)
 
-### 0883.HK (CNOOC): **Bullish** (confidence 75, mispricing +59)
-*Hang Seng (HK), Energy, price 21.46*
-
-Analyst consensus sits +45% from the last close (17 analysts)
-- [Update: Chevron, Shell, Chinese Firms Sign Gas Exploration Deal With Kazakhstan](https://finance.yahoo.com/energy/articles/chevron-shell-chinese-firms-sign-102423471.html)
-- [Why China’s $4bn Push Into the World’s Largest Gas Field Isn’t Paying Off](https://finance.yahoo.com/energy/articles/why-china-4bn-push-world-000000898.html)
-- [3 Oil And Gas Stocks Investors Are Watching As Brent Nears $100](https://finance.yahoo.com/energy/articles/3-oil-gas-stocks-investors-091035092.html)
-
-### HUBG (Hub Group, Inc.): **Bullish** (confidence 78, mispricing +59)
+### HUBG (Hub Group, Inc.): **Bullish** (confidence 69, mispricing +59)
 *Russell 2000, Industrials, price 20.18*
 
-Analyst consensus sits +66% from the last close (11 analysts); Down 37% in 3 months
-- [Can Hub Group (HUBG) Support A Premium After Filing Delays?](https://finance.yahoo.com/markets/stocks/articles/hub-group-hubg-support-premium-110911662.html)
-- [Hub Group (HUBG) Stock Fair Value Moves Lower After Analysts Cut Margin Assumptions](https://finance.yahoo.com/markets/stocks/articles/hub-group-hubg-stock-fair-020944887.html)
-- [Hub Group proposes January roadmap to file annual results amid Nasdaq woes](https://www.truckingdive.com/news/hub-group-proposes-january-2027-roadmap-to-file-annual-results-amid-nasdaq/877066/)
+Analyst consensus sits +66% from the last close (11 analysts); Down 37% in 3 months; News flow is negative, check whether it is already priced in
+- [Stock Market Midday, Dec. 23: Markets Edge Higher, Disney Sets New 52-Week High](https://www.fool.com/coverage/stock-market-today/2026/12/23/stock-market-midday-dec-23-markets-edge-higher-disney-sets-new-52-week-high/)
+- [Hub Group Sinks 18% as Auditor Ernst & Young Walks Away and Raymond James Flags Accounting Uncertainty](https://www.tikr.com/blog/hub-group-sinks-18-as-auditor-ernst-young-walks-away-and-raymond-james-flags-accounting-uncertainty?ref=yahoofinance&tlnk=yf-261223-h8j94pc3)
+- [Hub Group stock sinks 20% as auditor EY exits amid accounting turmoil](https://finance.yahoo.com/markets/stocks/articles/hub-group-stock-sinks-20-160902610.html)
 
 ### GNL (Global Net Lease, Inc.): **Bullish** (confidence 67, mispricing +59)
 *Russell 2000, Real Estate, price 6.18*
@@ -113,16 +105,24 @@ FCF yield 23.3% is cheap vs Real Estate peers; Analyst consensus sits +48% from 
 - [Is Global Net Lease (GNL) Stock Below Fair Value On Sales?](https://finance.yahoo.com/real-estate/articles/global-net-lease-gnl-stock-161807752.html)
 - [Why Global Net Lease Bears Were Right Before The Drop](https://finance.yahoo.com/markets/stocks/articles/why-global-net-lease-bears-201243315.html)
 
-### PETR4.SA (PETROBRAS   PN      N2): **Bullish** (confidence 80, mispricing +58)
-*Bovespa (Brazil), Energy, price 40.38*
+### ALB (Albemarle Corporation): **Bullish** (confidence 74, mispricing +57)
+*S&P 500, Basic Materials, price 84.24*
 
-forward P/E 2.6x is cheap vs Energy peers; FCF yield 20.7% is cheap vs Energy peers; Analyst consensus sits +41% from the last close (12 analysts); News flow is positive
-- [Retirees Are Collecting Big Checks From These High-Yield Energy Stocks Heading Into 2027](https://247wallst.com/investing/2026/12/20/retirees-are-collecting-big-checks-from-these-high-yield-energy-stocks-heading-into-2027/)
-- [Petrobras Stock And 2 Latin American Oil Producers Back In Focus](https://finance.yahoo.com/energy/articles/petrobras-stock-2-latin-american-221324405.html)
-- [What Is SLB (SLB) Signaling With Its New Ultra Deepwater Subsea System?](https://finance.yahoo.com/energy/articles/slb-slb-signaling-ultra-deepwater-131220922.html)
+Analyst consensus sits +47% from the last close (21 analysts); Down 28% in 3 months
+- [Albemarle (ALB) Sees a More Significant Dip Than Broader Market: Some Facts to Know](https://finance.yahoo.com/markets/stocks/articles/albemarle-alb-sees-more-significant-220003530.html)
+- [Is Albemarle Stock Underperforming the Nasdaq?](https://www.barchart.com/story/news/9389942/is-albemarle-stock-underperforming-the-nasdaq)
+- [Can Lithium Americas Capitalize on America's Lithium Opportunity?](https://finance.yahoo.com/energy/articles/lithium-americas-capitalize-americas-lithium-131500646.html)
+
+### 0883.HK (CNOOC): **Bullish** (confidence 74, mispricing +57)
+*Hang Seng (HK), Energy, price 21.60*
+
+Analyst consensus sits +44% from the last close (17 analysts)
+- [Update: Chevron, Shell, Chinese Firms Sign Gas Exploration Deal With Kazakhstan](https://finance.yahoo.com/energy/articles/chevron-shell-chinese-firms-sign-102423471.html)
+- [Why China’s $4bn Push Into the World’s Largest Gas Field Isn’t Paying Off](https://finance.yahoo.com/energy/articles/why-china-4bn-push-world-000000898.html)
+- [3 Oil And Gas Stocks Investors Are Watching As Brent Nears $100](https://finance.yahoo.com/energy/articles/3-oil-gas-stocks-investors-091035092.html)
 
 ### CBA.AX (CWLTH BANK FPO [CBA]): **Bearish** (confidence 62, mispricing -62)
-*ASX 200 (Australia), Financial Services, price 159.39*
+*ASX 200 (Australia), Financial Services, price 158.74*
 
 forward P/E 23.8x is rich vs Financial Services peers; trailing P/E 24.7x is rich vs Financial Services peers; P/B 3.4x is rich vs Financial Services peers; Analyst consensus sits -21% from the last close (14 analysts); News flow is positive
 - [3 Financial Stocks Investors May Prefer As Crypto Trust Weakens](https://finance.yahoo.com/markets/stocks/articles/3-financial-stocks-investors-may-160947825.html)
@@ -161,20 +161,20 @@ forward P/E 76.6x is rich vs Healthcare peers; EV/EBITDA 66.5x is rich vs Health
 - [Taysha Gene Therapies And 2 More Healthcare Stocks To Own](https://finance.yahoo.com/healthcare/articles/taysha-gene-therapies-2-more-031257100.html)
 - [Xeris Biopharma Holdings (XERS) Stock May Still Look Like A Bargain On Cash Flow](https://finance.yahoo.com/markets/stocks/articles/xeris-biopharma-holdings-xers-stock-210733841.html)
 
-### BETR (Better Home & Finance Holding C): **Bearish** (confidence 67, mispricing -76)
+### BETR (Better Home & Finance Holding C): **Bearish** (confidence 72, mispricing -76)
 *Russell 2000, Financial Services, price 10.74*
 
 P/B 8.6x is rich vs Financial Services peers; Below-peer quality, could be a value trap; News flow is negative, check whether it is already priced in
 - [Better Home & Finance: 3 Key Takeaways for Long-Term Investors](https://www.fool.com/earnings/takeaways/2026/11/15/better-home-finance-3-key-takeaways-for-long-term-investors/)
 - [Higher for Longer Rates Put UWM Holdings Stock And Mortgage Peers In Focus](https://finance.yahoo.com/real-estate/articles/higher-longer-rates-put-uwm-221539135.html)
-- [Fireside: Vishal Garg, 6th Palm Beach CorpGov Forum](https://finance.yahoo.com/technology/ai/articles/fireside-vishal-garg-6th-palm-220457554.html)
+- [The Role of AI in Shareholder Activism, 6th Palm Beach CorpGov Forum](https://finance.yahoo.com/technology/ai/articles/role-ai-shareholder-activism-6th-172727594.html)
 
 ## Short-term technical signals
 
 - **CARS** Bullish (100): Price is 29.6% above its 20-day average; Momentum: +29.0% over 5 days, +30.4% over 10 days; RSI(14) is 78 (stretched)
 - **EVC** Bullish (100): Price is 18.1% above its 20-day average; Momentum: +19.6% over 5 days, +22.7% over 10 days; RSI(14) is 75 (stretched)
 - **PAYS** Bullish (100): Price is 29.0% above its 20-day average; Momentum: +26.6% over 5 days, +24.5% over 10 days; RSI(14) is 74 (stretched)
-- **005380.KS** Bullish (99): Price is 14.8% above its 20-day average; Momentum: +15.9% over 5 days, +17.2% over 10 days; Volume is 4.0x its 20-day average on a up day
+- **005380.KS** Bullish (99): Price is 14.6% above its 20-day average; Momentum: +17.5% over 5 days, +16.8% over 10 days; Volume is 2.5x its 20-day average on a up day
 - **RFIL** Bullish (99): Price is 20.8% above its 20-day average; Momentum: +25.5% over 5 days, +27.5% over 10 days; Volume is 5.2x its 20-day average on a up day
 - **ELDN** Bearish (0): Price is 31.8% below its 20-day average; Momentum: -32.0% over 5 days, -28.4% over 10 days; RSI(14) is 28 (washed out)
 - **PWP** Bearish (0): Price is 28.4% below its 20-day average; Momentum: -25.7% over 5 days, -31.8% over 10 days; RSI(14) is 21 (washed out)
@@ -189,11 +189,11 @@ P/B 8.6x is rich vs Financial Services peers; Below-peer quality, could be a val
 - **CBLL** Bullish (100): 3-month return is 36.3 points ahead of the S&P 500; Price is 13.4% above its 50-day average; Price is 43.0% above its 200-day average
 - **CDNA** Bullish (100): 3-month return is 69.5 points ahead of the S&P 500; Price is 19.7% above its 50-day average; Price is 109.2% above its 200-day average
 - **CTKB** Bullish (100): 3-month return is 25.6 points ahead of the S&P 500; Price is 13.5% above its 50-day average; Price is 39.7% above its 200-day average
-- **1211.HK** Bearish (0): 3-month return is 27.3 points behind the S&P 500; Price is 12.7% below its 50-day average; Price is 33.3% below its 200-day average
+- **1211.HK** Bearish (0): 3-month return is 27.3 points behind the S&P 500; Price is 12.5% below its 50-day average; Price is 33.4% below its 200-day average
+- **9988.HK** Bearish (0): 3-month return is 19.1 points behind the S&P 500; Price is 11.6% below its 50-day average; Price is 27.1% below its 200-day average
 - **ABAT** Bearish (0): 3-month return is 61.3 points behind the S&P 500; Price is 29.9% below its 50-day average; Price is 66.5% below its 200-day average
 - **ABEO** Bearish (0): 3-month return is 50.0 points behind the S&P 500; Price is 21.1% below its 50-day average; Price is 48.7% below its 200-day average
 - **ABR** Bearish (0): 3-month return is 76.7 points behind the S&P 500; Price is 50.8% below its 50-day average; Price is 82.6% below its 200-day average
-- **ACHR** Bearish (0): 3-month return is 42.3 points behind the S&P 500; Price is 19.1% below its 50-day average; Price is 41.7% below its 200-day average
 
 ## Unusual movers
 
@@ -208,10 +208,10 @@ P/B 8.6x is rich vs Financial Services peers; Below-peer quality, could be a val
 - **URG** -16.3%: Gap up +4.7%, At 52-week low, Oversold RSI 29, Big move -16.3%
 - **CTEV** +15.9%: Big move +15.9%
 - **TE** -15.4%: Unusual volume 4.2x, At 52-week low, Oversold RSI 16, Big move -15.4%
-- **005380.KS** +15.2%: Unusual volume 4.8x, Big move +15.2%
 - **AGNT** +15.2%: Big move +15.2%
 - **TROX** +14.8%: Gap up +8.3%, Big move +14.8%
 - **SND** +14.8%: Unusual volume 2.7x, Big move +14.8%
+- **REAX** +14.2%: Big move +14.2%
 
 ## Track record
 
@@ -219,51 +219,51 @@ Not investment advice. Calls are graded from the next trading day's close.
 
 ```
 {
-  "total_picks": 1900,
+  "total_picks": 1978,
   "trading_days": 35,
   "status": "still noise",
   "note": "Only 35 trading days of calls so far (need 60). Treat results as noise.",
   "hit_rate_5d": 0.55,
-  "avg_alpha_5d": 0.0069,
-  "n_5d": 1423,
-  "hit_rate_20d": 0.554,
-  "avg_alpha_20d": 0.016,
-  "n_20d": 662,
-  "open_win_rate": 0.531,
-  "open_avg_alpha": 0.0084,
+  "avg_alpha_5d": 0.007,
+  "n_5d": 1427,
+  "hit_rate_20d": 0.558,
+  "avg_alpha_20d": 0.0152,
+  "n_20d": 677,
+  "open_win_rate": 0.538,
+  "open_avg_alpha": 0.0094,
   "by_lens": {
     "mispricing": {
-      "calls": 400,
-      "hit_rate_5d": 0.558,
-      "avg_alpha_5d": 0.0005,
-      "n_5d": 292,
-      "hit_rate_20d": 0.458,
-      "avg_alpha_20d": -0.0066,
-      "n_20d": 131,
-      "open_win_rate": 0.571,
-      "open_avg_alpha": 0.0124
+      "calls": 418,
+      "hit_rate_5d": 0.559,
+      "avg_alpha_5d": 0.0007,
+      "n_5d": 295,
+      "hit_rate_20d": 0.474,
+      "avg_alpha_20d": -0.0049,
+      "n_20d": 135,
+      "open_win_rate": 0.578,
+      "open_avg_alpha": 0.0142
     },
     "short_term": {
-      "calls": 750,
+      "calls": 780,
       "hit_rate_5d": 0.542,
       "avg_alpha_5d": 0.0061,
       "n_5d": 566,
       "hit_rate_20d": 0.526,
-      "avg_alpha_20d": -0.004,
-      "n_20d": 266,
-      "open_win_rate": 0.525,
-      "open_avg_alpha": 0.0003
+      "avg_alpha_20d": -0.0055,
+      "n_20d": 272,
+      "open_win_rate": 0.522,
+      "open_avg_alpha": 0.0007
     },
     "swing": {
-      "calls": 750,
-      "hit_rate_5d": 0.552,
-      "avg_alpha_5d": 0.011,
-      "n_5d": 565,
-      "hit_rate_20d": 0.63,
-      "avg_alpha_20d": 0.0474,
-      "n_20d": 265,
-      "open_win_rate": 0.515,
-      "open_avg_alpha": 0.0145
+      "calls": 780,
+      "hit_rate_5d": 0.553,
+      "avg_alpha_5d": 0.0112,
+      "n_5d": 566,
+      "hit_rate_20d": 0.633,
+      "avg_alpha_20d": 0.0462,
+      "n_20d": 270,
+      "open_win_rate": 0.532,
+      "open_avg_alpha": 0.0155
     }
   }
 }
