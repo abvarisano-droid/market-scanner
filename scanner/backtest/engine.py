@@ -79,9 +79,9 @@ class Market:
             self.first[t] = next((i for i, m in enumerate(marks) if m is not None), len(marks))
 
 
-def execute(market: Market, targets, start: float = config.START_EQUITY) -> Run:
+def execute(market: Market, targets, start: float = config.START_EQUITY, cost_multiple: float = 1) -> Run:
     """Trade a list of decisions, one per session. The decision of the last session never fills."""
-    bps = costs.cost_bps(None, None)
+    bps = costs.cost_bps(None, None) * cost_multiple
     days, slots = market.days, len(market.names)
     cash, held = float(start), {}
     run = Run(days, [cash], [cash], [0.0], [])

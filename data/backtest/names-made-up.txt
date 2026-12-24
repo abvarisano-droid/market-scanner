@@ -1,0 +1,11 @@
+# Invented names for trying the backtester on made-up bars (python -m scanner.backtest.made_up)
+FAKE1
+FAKE2
+FAKE3
+FAKE4
+FAKE5
+FAKE6
+FAKE7
+FAKE8
+FAKE9
+FAKE10

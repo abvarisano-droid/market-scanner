@@ -1,10 +1,9 @@
 """Test one simple rule on past daily prices.
 
-    python -m scanner.backtest.run --rule above-200-day-average --names data/backtest/names-example.txt \
-        --from 2010-01-04 --to 2026-12-22
+    python -m scanner.backtest.run --rule above-200-day-average --names FILE --from 2010-01-04 --to 2026-12-22 --bars FILE
 
 Writes the idea to the trial log, then runs, then saves a JSON file and a plain report. The final period
-(from config.FINAL_START) stays locked unless --open-final is given, and every opening is logged and counted.
+(from config.FINAL_START) stays locked unless --open-final is given. It opens once per rule and every opening counts.
 Research and education only: a verdict describes past data and is not advice.
 """
 from __future__ import annotations
@@ -17,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import partial
 from pathlib import Path
 
-from scanner.backtest import bars as btbars, baselines, checks, config, engine, metrics, rules, sessions, trials
+from scanner.backtest import bars as btbars, baselines, checks, config, engine, metrics, rules, sessions, source, trials
 from scanner.paper import costs, pins
 
 VERDICTS = ("no evidence", "weak evidence", "worth a pretend-money test")
@@ -53,18 +52,25 @@ def _evaluate(bars, names, days, rule) -> tuple[dict, list]:
     market = engine.Market(bars, names, days)
     done = engine.execute(market, decisions)
     mine = metrics.summary(done)
+    twice = {"rule": engine.execute(market, decisions, cost_multiple=2),
+             "spy": baselines.hold_all(bars, [config.BENCHMARK], days, cost_multiple=2),
+             "equal_weight": baselines.hold_all(bars, names, days, cost_multiple=2)}
+    short = {k: metrics.summary(r) for k, r in twice.items()}
     return {"from": days[0], "to": days[-1], "sessions": len(days), "rule": mine,
             "spy": metrics.summary(baselines.hold_all(bars, [config.BENCHMARK], days)),
             "equal_weight": metrics.summary(baselines.hold_all(bars, names, days)),
+            "double_cost": {k: {"sharpe": m["sharpe"], "yearly_return": m["yearly_return"]} for k, m in short.items()},
             "random": baselines.against_random(market, decisions, mine["sharpe"])}, done.trades
 
 
 def _behind(period) -> list[str]:
-    mine, out = period["rule"]["sharpe"], []
-    for key, label in (("spy", "SPY held throughout"), ("equal_weight", "the same names held throughout")):
-        other = period[key]["sharpe"]
-        if mine is None or (other is not None and mine <= other):
-            out.append(f"its Sharpe ratio is not above {label}")
+    out = []
+    for costs_label, side in (("", period), (" at twice the cost", period["double_cost"])):
+        mine = side["rule"]["sharpe"]
+        for key, label in (("spy", "SPY held throughout"), ("equal_weight", "the same names held throughout")):
+            other = side[key]["sharpe"]
+            if mine is None or (other is not None and mine <= other):
+                out.append(f"its Sharpe ratio is not above {label}{costs_label}")
     return out
 
 
@@ -119,23 +125,29 @@ def _count(rows, build_rule) -> dict:
             "deflated_sharpe": metrics.psr(s["daily"], luck, s["n"], s["skew"], s["kurtosis"]) if known else None}
 
 
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def backtest(rule, names, start, end, *, load, log_path, open_final=False, now=None, real_jumps=frozenset()) -> dict:
-    now = now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    """One run, from the written idea to the logged result. ``now`` fixes every timestamp, for tests."""
     names = list(dict.fromkeys(names))
     if not names:
         raise ValueError("the list of names is empty")
     periods = _periods(start, end, open_final)
-    trial = trials.open_idea(log_path, rule.name, now, {
+    if open_final:
+        trials.refuse_second_look(log_path, rule.name)
+    trial = trials.open_idea(log_path, rule.name, now or utc_now(), {
         "rule": rule.name, "idea": rule.idea, "why": rule.why, "kill": rule.kill, "params": rule.params,
         "names": names, "from": start, "to": end, "open_final": open_final, "code_sha256": code_sha256(),
         "real_jumps": sorted(f"{t}:{d}" for t, d in real_jumps)})
     try:
         out = _run(rule, names, start, end, periods, trial, load, log_path, now, real_jumps)
     except BaseException as exc:
-        trials.add(log_path, trial, "FAILED", rule.name, now, {"error": f"{type(exc).__name__}: {exc}"[:500]})
+        trials.add(log_path, trial, "FAILED", rule.name, now or utc_now(), {"error": f"{type(exc).__name__}: {exc}"[:500]})
         raise
     r = out["result"]
-    trials.add(log_path, trial, "RESULT", rule.name, now, {
+    trials.add(log_path, trial, "RESULT", rule.name, now or utc_now(), {
         "data_sha256": out["data"]["sha256"], "result_sha256": out["result_sha256"], "verdict": out["verdict"],
         "build_sharpe_daily": r["build"]["rule"]["sharpe_parts"]["daily"],
         "final_sharpe_daily": r["final"] and r["final"]["rule"]["sharpe_parts"]["daily"]})
@@ -147,7 +159,8 @@ def _run(rule, names, start, end, periods, trial, load, log_path, now, real_jump
     last = list(periods.values())[-1][-1]
     warm = max(date.fromisoformat(start) - timedelta(days=config.WARMUP_DAYS), sessions.FIRST).isoformat()
     # Locked days are cut off here, before a check, a hash or a rule can touch them.
-    used = btbars.cut(load(sorted({config.BENCHMARK, *names}), end), warm, last)
+    loaded, note = load(sorted({config.BENCHMARK, *names}), end)
+    used = btbars.cut(loaded, warm, last)
     gone = [t for t in (config.BENCHMARK, *names) if t not in used]
     if gone:
         raise btbars.DataError(f"no bars up to {last} for {', '.join(gone)}")
@@ -155,7 +168,7 @@ def _run(rule, names, start, end, periods, trial, load, log_path, now, real_jump
     if quality[config.BENCHMARK]["first"] > periods["build"][0]:
         raise btbars.DataError(f"{config.BENCHMARK} has no bars before {quality[config.BENCHMARK]['first']}")
     if "final" in periods:
-        trials.add(log_path, trial, "FINAL_OPEN", rule.name, now, {"from": periods["final"][0], "to": last})
+        trials.add(log_path, trial, "FINAL_OPEN", rule.name, now or utc_now(), {"from": periods["final"][0], "to": last})
     frozen = engine.freeze(used)
     result, trades = {"final": None}, {}
     for key, days in periods.items():
@@ -167,9 +180,9 @@ def _run(rule, names, start, end, periods, trial, load, log_path, now, real_jump
         "trial": trial, "verdict": verdict, "reasons": reasons,
         "rule": {"name": rule.name, "idea": rule.idea, "why": rule.why, "kill": rule.kill, "params": rule.params},
         "names": names, "from": start, "to": end,
-        "data": {"sha256": btbars.sha256(used), "first_bar_used": min(q["first"] for q in quality.values()),
+        "data": {"source": note, "sha256": btbars.sha256(used), "first_bar_used": min(q["first"] for q in quality.values()),
                  "last_bar_used": last, "names": quality, "real_jumps": sorted(f"{t}:{d}" for t, d in real_jumps),
-                 "prices": "already adjusted for splits and dividends by the source"},
+                 "prices": "taken as already adjusted for splits and dividends"},
         "survivorship": SURVIVORSHIP,
         "cost_bps_per_side": costs.cost_bps(None, None),
         "final_period": {"starts": config.FINAL_START, "opened_now": "final" in periods, "times_opened": opened},
@@ -206,6 +219,8 @@ def _table(period) -> list[str]:
         line("Days with any holding", lambda c: _pct(c["days_in_market"])),
         line("Average share invested", lambda c: _pct(c["average_invested"])),
     ]
+    twice = [period["double_cost"][k] for k in ("rule", "spy", "equal_weight")]
+    out.append(f"  {'Sharpe ratio at twice the cost':<30}" + "".join(f"{_num(c['sharpe']):>16}" for c in twice))
     out += [line(f"  {y}", lambda c, y=y: _pct(c["by_year"][y])) for y in period["rule"]["by_year"]]
     out.append(f"  Against {r['count']:,} random rules that trade as often: its Sharpe ratio is above {_pct(r['share_beaten'])} "
                f"of them (5th, middle, 95th: {_num(r['sharpe_5th'])}, {_num(r['sharpe_middle'])}, {_num(r['sharpe_95th'])}).")
@@ -218,6 +233,7 @@ def report(out: dict) -> str:
     late = [f"{n} ({q['first']})" for n, q in d["names"].items() if q["first"] > res["build"]["from"]]
     lines = [
         f"Backtest {out['trial']}: {out['rule']['name']}",
+        f"Data source: {d['source']}",
         "Research and education only. This describes the past and is not advice.", "",
         f"Verdict: {out['verdict']}", *(f"  - {r}" for r in out["reasons"]), "",
         f"Idea, written before the run: {out['rule']['idea']}",
@@ -267,7 +283,10 @@ def main(argv=None) -> int:
     ap.add_argument("--names", required=True, help="text file, one ticker per line, # starts a comment")
     ap.add_argument("--from", dest="start", required=True, type=iso)
     ap.add_argument("--to", dest="end", required=True, type=iso)
-    ap.add_argument("--bars", help="bars JSON file, adjusted for splits and dividends (default: Yahoo, cached)")
+    where = ap.add_mutually_exclusive_group()
+    where.add_argument("--bars", help="bars JSON file, adjusted for splits and dividends (default: the local cache)")
+    where.add_argument("--yahoo", action="store_true", help="allow a Yahoo download when the cache has no bars; read "
+                       "the note on its terms in scanner/backtest/source.py first")
     ap.add_argument("--open-final", action="store_true", help="open the locked final period; logged and counted for good")
     ap.add_argument("--real-jump", action="append", type=_jump, default=[], metavar="TICKER:DATE",
                     help="confirm that a very large overnight move was real and not a split")
@@ -276,7 +295,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     try:
         out = backtest(rules.RULES[a.rule], read_names(a.names), a.start, a.end, log_path=a.log,
-                       load=partial(btbars.load, path=a.bars), open_final=a.open_final, real_jumps=frozenset(a.real_jump))
+                       load=partial(source.load, path=a.bars, yahoo=a.yahoo), open_final=a.open_final, real_jumps=frozenset(a.real_jump))
     except (ValueError, OSError, checks.LookAheadError, checks.PriceLevelError) as exc:
         print(f"no result: {exc}", file=sys.stderr)
         return 1

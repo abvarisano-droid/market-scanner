@@ -17,5 +17,5 @@ RANDOM_SEED = 20261224
 MIN_ROUND_TRIPS = 30
 ALPHA = 0.05
 LOG_PATH = "data/backtest/trials.csv"
-OUT_DIR = "data/backtest/results"
+OUT_DIR = "data/cache/backtest/results"  # git-ignored: results list fill prices, which belong to the data source
 ROOT = paper.ROOT

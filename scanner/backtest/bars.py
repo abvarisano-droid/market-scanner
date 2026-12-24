@@ -1,4 +1,4 @@
-"""Daily bars for the backtester: load, check, hash.
+"""Daily bars for the backtester: check, cut, hash. Where they come from is source.py's business.
 
 Shape: {ticker: [[date, open, high, low, close, volume], ...]}, the same as scanner.paper.bars_fetch.
 
@@ -15,14 +15,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date
-from pathlib import Path
 
 from scanner.backtest import config, sessions
 from scanner.paper import bars_fetch
 from scanner.paper.sim import RATIO_HI, RATIO_LO
 
-CACHE = config.ROOT / "data" / "cache" / "backtest"
 TINY = 1e-6  # adjusted prices carry rounding noise, so highs and lows get this much slack
 
 
@@ -85,28 +82,3 @@ def cut(bars: dict, start: str, end: str) -> dict:
     """The bars dated start to end, both included. A name with none left is dropped."""
     out = {t: [r for r in rows if start <= r[0] <= end] for t, rows in bars.items()}
     return {t: rows for t, rows in out.items() if rows}
-
-
-def load(tickers, end: str, path=None, cache_dir=CACHE, fetch=bars_fetch.fetch_bars, today=None) -> dict:
-    """Bars for every ticker, from a bars file, the cache, or Yahoo (then cached)."""
-    tickers = sorted(set(tickers))
-    if path is None:
-        today = today or date.today().isoformat()
-        if end >= today:
-            raise DataError(f"--to {end} must be before today ({today}): that day's bar may not be final")
-        key = hashlib.sha256(",".join([end, *tickers]).encode("utf-8")).hexdigest()[:16]
-        path = Path(cache_dir) / f"bars-{end}-{key}.json"
-        if not path.exists():
-            got = fetch(tickers, end, period="max")
-            _need(got, tickers)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(got), encoding="utf-8")
-    bars = json.loads(Path(path).read_text(encoding="utf-8"))
-    _need(bars, tickers)
-    return {t: bars[t] for t in tickers}
-
-
-def _need(bars, tickers):
-    gone = [t for t in tickers if t not in bars]
-    if gone:
-        raise DataError(f"no bars for {', '.join(gone)}")

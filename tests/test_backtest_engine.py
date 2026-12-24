@@ -4,7 +4,7 @@ import math
 import pytest
 
 from scanner.backtest import checks, engine, metrics, sessions
-from tests.backtest_made_up import made_up
+from scanner.backtest.made_up import made_up
 
 DAYS = sessions.between("2015-01-02", "2015-01-08")  # Fri, Mon, Tue, Wed, Thu
 
@@ -47,11 +47,11 @@ def test_hand_computed_fills_costs_and_drawdown():
     assert m["days_in_market"] == pytest.approx(2 / 4)  # held at the close of 2 of the 4 days it could be
 
 
-def test_doubling_the_cost_model_doubles_the_gap_to_the_open(monkeypatch):
-    from scanner.paper import config
-    monkeypatch.setattr(config, "COST_BPS_OTHER", 30.0)
-    r = run(two_names(), ["AAA", "BBB"], DAYS, hold_aaa_until_the_third_close)
-    assert r.trades[0]["price"] == pytest.approx(100.30)
+def test_twice_the_cost_doubles_the_gap_to_the_open_on_both_sides():
+    bars, names = engine.freeze(two_names()), ["AAA", "BBB"]
+    targets = engine.decide(bars, names, DAYS, hold_aaa_until_the_third_close)
+    r = engine.execute(engine.Market(bars, names, DAYS), targets, cost_multiple=2)
+    assert [t["price"] for t in r.trades] == pytest.approx([100.30, 90 * 0.997])
 
 
 def test_the_engine_agrees_with_a_separate_pandas_version_of_the_same_rule():
@@ -193,6 +193,9 @@ def test_deflated_sharpe_matches_the_worked_example_in_the_paper():
     assert dsr(100, -3, 10) == pytest.approx(0.9004, abs=5e-5)
     assert dsr(46, -3, 10) == pytest.approx(0.9505, abs=5e-5)
     assert dsr(88, 0, 3) == pytest.approx(0.9505, abs=5e-5)
+    # two more points, worked out separately in the second research round (method.md, 8.1)
+    assert dsr(10, -3, 10) == pytest.approx(0.9939, abs=5e-5)
+    assert dsr(1000, -3, 10) == pytest.approx(0.6399, abs=5e-5)
 
 
 def test_one_idea_has_nothing_to_deflate():

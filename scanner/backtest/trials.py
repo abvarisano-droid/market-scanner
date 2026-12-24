@@ -95,6 +95,13 @@ def times_opened(rows) -> int:
     return sum(r["event"] == "FINAL_OPEN" for r in rows)
 
 
+def refuse_second_look(path, rule: str) -> None:
+    """The final period opens once per rule, whatever the dates, names or parameters. A second look is not a test."""
+    for r in read(path):
+        if r["event"] == "FINAL_OPEN" and r["rule"] == rule:
+            raise TrialLogError(f"the final period was already opened for {rule} in {r['trial']}, it opens once")
+
+
 def build_sharpes(rows) -> list[float]:
     """Daily build-period Sharpe of every finished run that has one."""
     got = [json.loads(r["payload"])["build_sharpe_daily"] for r in rows if r["event"] == "RESULT"]

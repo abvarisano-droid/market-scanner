@@ -13,9 +13,9 @@ from itertools import groupby
 from scanner.backtest import config, engine, metrics
 
 
-def hold_all(bars, names, days):
+def hold_all(bars, names, days, cost_multiple=1):
     """Every name in its slot from the first open after it has a bar, never sold."""
-    return engine.execute(engine.Market(bars, names, days), [tuple(names)] * len(days))
+    return engine.execute(engine.Market(bars, names, days), [tuple(names)] * len(days), cost_multiple=cost_multiple)
 
 
 def shuffled(market: engine.Market, targets, rng: random.Random) -> list:

@@ -7,7 +7,7 @@ import pytest
 
 from scanner.backtest import baselines, checks, config, engine, rules, run, sessions, trials
 from scanner.backtest.bars import DataError
-from tests.backtest_made_up import made_up
+from scanner.backtest.made_up import made_up
 
 NAMES = ["AAA", "BBB", "CCC", "DDD"]
 START, END = "2017-01-03", "2023-12-29"
@@ -40,7 +40,8 @@ FAST = rules.Rule("above-20", "Hold a name above its 20 day average.", "Made-up 
 
 def go(rule, bars, log, **kw):
     kw = {"start": START, "end": END, "now": "2026-12-24T15:00:00Z", **kw}
-    return run.backtest(rule, NAMES, load=lambda tickers, end: {t: bars[t] for t in tickers}, log_path=log, **kw)
+    return run.backtest(rule, NAMES, load=lambda tickers, end: ({t: bars[t] for t in tickers}, "MADE-UP BARS"),
+                        log_path=log, **kw)
 
 
 # ---- reruns -------------------------------------------------------------------
@@ -125,6 +126,26 @@ def test_the_final_period_is_locked_and_every_opening_is_counted(noise, tmp_path
     assert sum(r["event"] == "FINAL_OPEN" for r in trials.read(log)) == 2
 
 
+def test_a_second_opening_for_the_same_rule_is_refused(noise, tmp_path):
+    log = tmp_path / "t.csv"
+    go(FAST, noise, log, open_final=True)
+    before = log.read_bytes()
+    with pytest.raises(trials.TrialLogError, match="above-20.*T0001"):
+        go(FAST, noise, log, open_final=True, start="2018-01-02")  # other dates do not buy a second look
+    assert log.read_bytes() == before
+    assert go(FAST, noise, log)["trials"]["runs"] == 2  # the build period can still be run, and counts
+
+
+def test_an_edge_that_dies_at_twice_the_cost_is_no_evidence(trending, tmp_path):
+    out = go(FAST, trending, tmp_path / "t.csv")
+    build = out["result"]["build"]
+    assert out["verdict"] == "weak evidence"
+    assert build["double_cost"]["rule"]["sharpe"] < build["rule"]["sharpe"]
+    build["double_cost"]["rule"]["sharpe"] = build["double_cost"]["equal_weight"]["sharpe"]
+    word, why = run.judge(out["result"], 1, out["trials"]["deflated_sharpe"], 0)
+    assert word == "no evidence" and "twice the cost" in why[0]
+
+
 def test_locked_days_cannot_change_a_build_result(noise, tmp_path):
     changed = {t: [r if r[0] < config.FINAL_START else [r[0], *[x * 1.5 for x in r[1:5]], r[5]] for r in rows]
                for t, rows in noise.items()}
@@ -145,13 +166,21 @@ def test_the_idea_is_on_disk_before_the_data_is_loaded(noise, tmp_path):
 
     def load(tickers, end):
         seen.extend(r["event"] for r in trials.read(log))
-        return {t: noise[t] for t in tickers}
+        return {t: noise[t] for t in tickers}, "MADE-UP BARS"
 
     run.backtest(FAST, NAMES, START, END, load=load, log_path=log, now="2026-12-24T15:00:00Z")
     assert seen == ["GENESIS", "IDEA"]
     assert [r["event"] for r in trials.read(log)] == ["GENESIS", "IDEA", "RESULT"]
     idea = json.loads(trials.read(log)[1]["payload"])
     assert idea["idea"] == FAST.idea and idea["names"] == NAMES and len(idea["code_sha256"]) == 64
+
+
+def test_each_log_row_carries_the_time_it_was_written(noise, tmp_path, monkeypatch):
+    ticks = iter(f"2026-12-24T15:00:{s:02d}Z" for s in range(60))
+    monkeypatch.setattr(run, "utc_now", lambda: next(ticks))
+    go(FAST, noise, tmp_path / "t.csv", now=None)
+    idea, result = trials.read(tmp_path / "t.csv")[1:]
+    assert idea["written_at"] < result["written_at"]
 
 
 def test_a_failed_run_counts(noise, tmp_path):
@@ -199,7 +228,8 @@ def test_a_leaky_engine_gets_no_result_and_the_run_still_counts(noise, tmp_path,
 # ---- report and command line -------------------------------------------------------------
 def test_the_report_says_what_it_must_and_gives_no_advice(noise, tmp_path):
     text = run.report(go(FAST, noise, tmp_path / "t.csv", open_final=True))
-    for must in ("Survivorship bias", "Ideas tried", "Deflated Sharpe", "random rules", "not advice", "2017", "2023"):
+    assert "MADE-UP BARS" in "".join(text.splitlines(keepends=True)[:4])
+    for must in ("twice the cost", "Survivorship bias", "Ideas tried", "Deflated Sharpe", "random rules", "not advice", "2017", "2023"):
         assert must in text
     assert not re.search(r"\b(buy|sell|works|recommend\w*|should)\b", text, re.I)
     assert "\u2014" not in text

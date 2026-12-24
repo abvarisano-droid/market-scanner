@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from scanner.backtest import bars as btbars, sessions
+from scanner.backtest import bars as btbars, made_up, sessions, source
 from scanner.paper import nyse_calendar
 
 
@@ -114,34 +114,59 @@ def test_hash_changes_with_one_price_and_not_with_ticker_order():
     assert h != btbars.sha256({"A": a, "B": b})
 
 
-def test_load_downloads_once_then_reads_the_cache(tmp_path):
-    calls = []
-
-    def fake_fetch(tickers, as_of, period):
+def fake_fetch(calls):
+    def fetch(tickers, as_of, period):
         calls.append((tuple(tickers), as_of, period))
-        return {t: flat() for t in tickers}
+        return {t: flat() for t in tickers if t != "GONE"}
+    return fetch
 
-    kw = dict(cache_dir=tmp_path, fetch=fake_fetch, today="2016-01-05")
-    first = btbars.load(["SPY", "AAA"], "2015-12-31", **kw)
-    again = btbars.load(["AAA", "SPY"], "2015-12-31", **kw)
+
+def test_nothing_is_downloaded_unless_yahoo_is_asked_for(tmp_path):
+    calls = []
+    with pytest.raises(btbars.DataError, match="--bars"):
+        source.load(["SPY"], "2015-12-31", cache_dir=tmp_path, fetch=fake_fetch(calls), today="2016-01-05")
+    assert calls == []
+
+
+def test_yahoo_is_asked_once_and_the_cache_is_read_after_that(tmp_path):
+    calls = []
+    kw = dict(cache_dir=tmp_path, fetch=fake_fetch(calls), today="2016-01-05")
+    first = source.load(["SPY", "AAA"], "2015-12-31", yahoo=True, **kw)
+    again = source.load(["AAA", "SPY"], "2015-12-31", **kw)
     assert first == again and calls == [(("AAA", "SPY"), "2015-12-31", "max")]
+    assert "Yahoo" in first[1] and "2016-01-05" in first[1]
 
 
 def test_load_refuses_a_day_that_is_not_over_and_names_with_no_bars(tmp_path):
-    kw = dict(cache_dir=tmp_path, fetch=lambda t, a, period: {"SPY": flat()})
+    kw = dict(cache_dir=tmp_path, fetch=fake_fetch([]), yahoo=True)
     with pytest.raises(btbars.DataError, match="before today"):
-        btbars.load(["SPY"], "2015-12-31", today="2015-12-31", **kw)
+        source.load(["SPY"], "2015-12-31", today="2015-12-31", **kw)
     with pytest.raises(btbars.DataError, match="no bars for GONE"):
-        btbars.load(["SPY", "GONE"], "2015-12-31", today="2016-01-05", **kw)
+        source.load(["SPY", "GONE"], "2015-12-31", today="2016-01-05", **kw)
 
 
-def test_load_from_a_file(tmp_path):
-    p = tmp_path / "b.json"
-    p.write_text(json.dumps({"SPY": flat(), "AAA": flat(), "ZZZ": flat()}))
-    assert set(btbars.load(["SPY", "AAA"], "2015-12-31", path=p)) == {"SPY", "AAA"}
+def test_load_from_a_file_with_or_without_a_source_note(tmp_path):
+    p, bars = tmp_path / "b.json", {"SPY": flat(), "AAA": flat(), "ZZZ": flat()}
+    p.write_text(json.dumps(bars))
+    got, note = source.load(["SPY", "AAA"], "2015-12-31", path=p)
+    assert set(got) == {"SPY", "AAA"} and note == "file b.json"
+    p.write_text(json.dumps({"source": "another vendor", "bars": bars}))
+    assert source.load(["SPY"], "2015-12-31", path=p) == ({"SPY": flat()}, "another vendor")
 
 
-def test_the_default_cache_folder_is_git_ignored():
-    root = btbars.CACHE.parents[2]
-    assert btbars.CACHE.relative_to(root).as_posix().startswith("data/cache/")
-    assert "data/cache/" in (root / ".gitignore").read_text().splitlines()
+def test_made_up_bars_are_the_same_every_time_and_say_what_they_are(tmp_path):
+    names = tmp_path / "n.txt"
+    names.write_text("FAKE1\nFAKE2\n")
+    args = ["--names", str(names), "--from", "2015-01-02", "--to", "2015-12-31", "--out"]
+    for f in ("a.json", "b.json"):
+        assert made_up.main([*args, str(tmp_path / f)]) == 0
+    assert (tmp_path / "a.json").read_bytes() == (tmp_path / "b.json").read_bytes()
+    bars, note = source.load(["SPY", "FAKE1", "FAKE2"], "2015-12-31", path=tmp_path / "a.json")
+    assert note.startswith("MADE-UP BARS") and btbars.check(bars, "2015-12-31")
+
+
+def test_cached_bars_and_saved_results_are_git_ignored():
+    from scanner.backtest import config
+    assert source.CACHE.relative_to(config.ROOT).as_posix().startswith("data/cache/")
+    assert config.OUT_DIR.startswith("data/cache/")  # results list fill prices, which belong to the data source
+    assert "data/cache/" in (config.ROOT / ".gitignore").read_text().splitlines()
