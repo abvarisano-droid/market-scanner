@@ -1,6 +1,7 @@
 {
  "cost_bps_per_side": 15.0,
  "data": {
+  "delisted": {},
   "first_bar_used": "2008-01-02",
   "last_bar_used": "2021-12-31",
   "names": {
@@ -83,8 +84,9 @@
  },
  "from": "2010-01-04",
  "log": {
-  "head": "8953fd9d87d009c6ec23b7c8b82ae4156fc701196c60c08a550134eb7ce0763a",
-  "rows": 3
+  "head": "0bf7cf52944fee5797475bf88329d9d14073911261926e375f29b17a00cebed7",
+  "new": false,
+  "rows": 5
  },
  "names": [
   "FAKE1",
@@ -101,7 +103,7 @@
  "reasons": [
   "Build period: its Sharpe ratio is not above the same names held throughout",
   "Build period: its Sharpe ratio is not above the same names held throughout at twice the cost",
-  "Build period: random rules do as well 70.0% of the time, the limit after 1 look(s) is 5.00%"
+  "Build period: random rules do as well 57.0% of the time, the limit after 2 look(s) is 0.833%"
  ],
  "result": {
   "build": {
@@ -159,12 +161,12 @@
    },
    "from": "2010-01-04",
    "random": {
-    "chance": 0.7001499250374813,
+    "chance": 0.5702148925537232,
     "count": 2000,
-    "share_beaten": 0.3,
-    "sharpe_5th": 0.7652435528905979,
-    "sharpe_95th": 1.357885271543749,
-    "sharpe_middle": 1.0647964459130344
+    "share_beaten": 0.43,
+    "sharpe_5th": 0.7014932260798032,
+    "sharpe_95th": 1.3281144099765998,
+    "sharpe_middle": 1.0011459755146055
    },
    "rule": {
     "average_invested": 0.723450962201343,
@@ -247,7 +249,7 @@
   },
   "final": null
  },
- "result_sha256": "e73c500e92e410cb87d747939b9e05f4857ee476140cab0fd07db5788f640a88",
+ "result_sha256": "00de9d67c804b07729cf575839db088f4a50a1ba7c59b7afe88e2d119381ee23",
  "rule": {
   "idea": "Hold a name while its close is above its 200 day average, else hold cash.",
   "kill": "Its Sharpe ratio is not above SPY, the same names held throughout, and nearly all random rules.",
@@ -11573,13 +11575,13 @@
    }
   ]
  },
- "trial": "T0001",
+ "trial": "T0002",
  "trials": {
-  "deflated_sharpe": 0.9995917213581349,
+  "deflated_sharpe": 0.9976513534260583,
   "different_ideas": 1,
   "failed_or_unfinished": 0,
-  "luck_sharpe": 0.0,
-  "runs": 1
+  "luck_sharpe": 0.15016463937229887,
+  "runs": 2
  },
  "verdict": "no evidence"
 }
