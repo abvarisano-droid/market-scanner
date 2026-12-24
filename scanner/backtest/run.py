@@ -25,8 +25,10 @@ SURVIVORSHIP = ("Survivorship bias: the names were picked from a list made today
                 "the baselines', is likely too good. The past list of names is not in this data.")
 LIMITS = ("What the checks miss: they catch a rule that uses later bars it was handed. They cannot see data a rule gets from "
           "anywhere else, so a person has to read the rule before a result counts.")
-SMALL_EDGES = ("This tester can miss a small real edge. Measured on made-up bars (5 names, 16 years, 8 tries each): an edge of "
-               "0.10% a day was found 8 of 8 times, 0.07% 2 of 8 times and 0.05% never, each as the first idea in its log; later ideas face a higher bar. So \"no evidence\" does not show that there is no edge.")
+SMALL_EDGES = ("This tester can miss a small real edge. Measured on made-up bars by scripts/backtest_power.py (5 unrelated names, "
+               "16 years, 100 tries for each size, final period opened): an edge of 0.10% a day passed every test 93 of 100 times, "
+               "0.07% 41 of 100 and 0.05% 3 of 100, each as the first idea in its log; later ideas face a higher bar. So \"no "
+               "evidence\" does not show that there is no edge.")
 CODE = ("scanner/calllog.py", "scanner/paper/config.py", "scanner/paper/costs.py", "scanner/paper/nyse_calendar.py")
 
 

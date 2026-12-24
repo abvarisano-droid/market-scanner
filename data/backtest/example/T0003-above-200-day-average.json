@@ -1,4 +1,5 @@
 {
+ "cannot_pass": null,
  "cost_bps_per_side": 15.0,
  "data": {
   "delisted": {},
@@ -84,9 +85,11 @@
  },
  "from": "2010-01-04",
  "log": {
-  "head": "71c32337fed1304385055468f6c5647ae96d81e9dbeb94427cb83fd74cc027bd",
+  "default": false,
+  "head": "972692882ea9fd65bf5220284e507a23972358034d3a8ac8e7976a8498f2d385",
   "new": false,
-  "rows": 5
+  "path": "data/backtest/example/trials.csv",
+  "rows": 7
  },
  "names": [
   "FAKE1",
@@ -103,7 +106,7 @@
  "reasons": [
   "Build period: its Sharpe ratio is not above the same names held throughout",
   "Build period: its Sharpe ratio is not above the same names held throughout at twice the cost",
-  "Build period: random rules do as well 57.0% of the time, the limit after 2 look(s) is 0.833%"
+  "Build period: random rules do as well 57.0% of the time, the limit after 3 look(s) is 0.417%"
  ],
  "result": {
   "build": {
@@ -11575,13 +11578,13 @@
    }
   ]
  },
- "trial": "T0002",
+ "trial": "T0003",
  "trials": {
-  "deflated_sharpe": 0.9976513534260583,
+  "deflated_sharpe": 0.993682001181041,
   "different_ideas": 1,
   "failed_or_unfinished": 0,
-  "luck_sharpe": 0.15016463937229887,
-  "runs": 2
+  "luck_sharpe": 0.24638723012419736,
+  "runs": 3
  },
  "verdict": "no evidence"
 }
