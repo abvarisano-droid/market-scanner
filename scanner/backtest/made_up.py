@@ -15,9 +15,10 @@ from scanner.backtest import config, sessions
 SOURCE = "MADE-UP BARS, a random walk with no pattern in it. SPY here is made up too. Not market data."
 
 
-def made_up(names, start, end, seed=0, drift=0.0, vol=0.01, regime=0):
+def made_up(names, start, end, seed=0, drift=0.0, vol=0.01, regime=0, edge=0.0):
     """regime=0: independent noise. regime=N: each name also drifts 0.6% a day up or down for spells of about N
-    sessions, which a simple trend rule can follow (used to show the tester can say something other than no)."""
+    sessions, which a simple trend rule can follow (used to show the tester can say something other than no).
+    edge: a name drifts this much more a day after 20 sessions up and this much less after 20 down."""
     out = {}
     for k, name in enumerate(names):
         rng, px, sign, rows = random.Random(seed * 1000 + k), 100.0, 1, []
@@ -25,7 +26,8 @@ def made_up(names, start, end, seed=0, drift=0.0, vol=0.01, regime=0):
             if regime and rng.random() < 1 / regime:
                 sign = -sign
             o = px * (1 + rng.gauss(0, vol / 4))
-            c = o * (1 + drift + (0.006 * sign if regime else 0) + rng.gauss(0, vol))
+            lean = (edge if rows[-1][4] > rows[-21][4] else -edge) if len(rows) > 20 else 0
+            c = o * (1 + drift + lean + (0.006 * sign if regime else 0) + rng.gauss(0, vol))
             rows.append([d, o, max(o, c) * 1.001, min(o, c) * 0.999, c, 1e6])
             px = c
         out[name] = rows

@@ -8,7 +8,7 @@ import pytest
 from scanner.backtest import baselines, checks, config, engine, rules, run, sessions, trials
 from scanner.backtest.bars import DataError
 from scanner.backtest.made_up import made_up
-from scripts import backtest_false_alarms
+from scripts import backtest_false_alarms, backtest_power
 
 NAMES = ["AAA", "BBB", "CCC", "DDD"]
 START, END = "2017-01-03", "2023-12-29"
@@ -48,10 +48,13 @@ def go(rule, bars, log, **kw):
 
 # ---- reruns -------------------------------------------------------------------
 def test_a_rerun_gives_the_same_bytes(noise, tmp_path):
-    a, b = go(FAST, noise, tmp_path / "a.csv"), go(FAST, noise, tmp_path / "b.csv")
+    log = tmp_path / "t.csv"  # the report names its log, so both runs use the same path
+    a, first = go(FAST, noise, log), log.read_bytes()
+    log.unlink()
+    b = go(FAST, noise, log)
     assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
     assert run.report(a) == run.report(b)
-    assert (tmp_path / "a.csv").read_bytes() == (tmp_path / "b.csv").read_bytes()
+    assert log.read_bytes() == first
 
 
 def test_a_rerun_on_the_same_log_counts_again_but_the_result_is_the_same(noise, tmp_path):
@@ -361,3 +364,47 @@ def test_a_name_with_no_bars_in_the_period_is_an_error_not_a_silent_drop(noise, 
     late = {**noise, "DDD": [r for r in noise["DDD"] if r[0] >= config.FINAL_START]}
     with pytest.raises(DataError, match="DDD"):
         go(FAST, late, tmp_path / "t.csv")
+
+
+# ---- what the report must not let a reader miss ------------------------------------
+CANNOT = "This run cannot pass, whatever the rule: raise RANDOM_COUNT. This says nothing about the idea."
+
+
+def test_a_run_with_too_few_random_rules_says_first_that_it_cannot_pass(noise, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RANDOM_COUNT", 19)  # by hand: 1/20 is above the first look's 0.025
+    text = run.report(go(COIN, noise, tmp_path / "t.csv"))
+    assert CANNOT in text and text.index(CANNOT) < text.index("Verdict:")
+    assert "build period after 1 look(s)" in text and "final period after" not in text
+
+
+def test_too_few_random_rules_for_the_final_period_is_said_too(noise, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RANDOM_COUNT", 19)
+    text = run.report(go(COIN, noise, tmp_path / "t.csv", open_final=True))
+    assert text.index(CANNOT) < text.index("Verdict:") and "final period after 1 look(s)" in text
+
+
+def test_a_run_that_can_pass_does_not_say_it_cannot(noise, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RANDOM_COUNT", 39)  # by hand: 1/40 is exactly the first look's 0.025
+    log = tmp_path / "t.csv"
+    assert CANNOT not in run.report(go(COIN, noise, log, open_final=True))
+    assert CANNOT in run.report(go(FAST, noise, log))  # the second look's limit is 1/120
+
+
+def test_the_report_names_the_trial_log_and_warns_unless_it_is_the_default(noise, tmp_path, monkeypatch):
+    other = run.report(go(FAST, noise, tmp_path / "other.csv"))
+    assert f"Trial log: {tmp_path / 'other.csv'}," in other and "not the default trial log" in other
+    monkeypatch.setattr(config, "LOG_PATH", str(tmp_path / "usual.csv"))
+    usual = run.report(go(FAST, noise, tmp_path / "usual.csv"))
+    assert f"Trial log: {tmp_path / 'usual.csv'}," in usual and "not the default trial log" not in usual
+
+
+def test_the_report_says_how_trades_are_counted_and_what_a_new_name_does(noise, tmp_path):
+    text = run.report(go(FAST, noise, tmp_path / "t.csv"))
+    assert "Many names leaving on one day count as that many finished trades, though it was one decision." in text
+    assert "edited and given a new name counts as a new idea" in text
+
+
+def test_the_power_script_plants_an_edge_that_the_tester_can_find(noise):
+    plain = made_up(["AAA"], START, END, seed=3, drift=0.0003, vol=0.012)
+    assert made_up(["AAA"], START, END, seed=3, drift=0.0003, vol=0.012, edge=0.0) == plain
+    assert backtest_power.one((0.002, 0))[2] != "no evidence"  # twice the largest edge the report quotes

@@ -116,6 +116,16 @@ def judge(result: dict, runs: int, deflated, opened: int) -> tuple[str, list[str
                          "about what comes next."]
 
 
+def _cannot_pass(result, runs: int, opened: int):
+    """Said before the verdict when even the best result there is could not get under the limit."""
+    short = [f"the {key} period after {looks} look(s)" for key, looks in (("build", runs), ("final", opened))
+             if result[key] and 1 / (1 + result[key]["random"]["count"]) > allowance(looks)]
+    if not short:
+        return None
+    return ("This run cannot pass, whatever the rule: raise RANDOM_COUNT. This says nothing about the idea. "
+            f"Too few random rules for {' and '.join(short)}.")
+
+
 def _too_good(result) -> list[str]:
     """A flag, not a verdict: daily rules this good are nearly always reading the future."""
     return [f"{key.capitalize()} period: a yearly Sharpe ratio of {period['rule']['sharpe']:.1f} is too good to be true, look for a mistake"
@@ -172,7 +182,10 @@ def backtest(rule, names, start, end, *, load, log_path, open_final=False, now=N
         "data_sha256": out["data"]["sha256"], "result_sha256": out["result_sha256"], "verdict": out["verdict"],
         "build_sharpe_daily": r["build"]["rule"]["sharpe_parts"]["daily"],
         "final_sharpe_daily": r["final"] and r["final"]["rule"]["sharpe_parts"]["daily"]})
-    out["log"] = {"rows": len(trials.read(log_path)), "head": trials.head(log_path), "new": not trials.ideas(earlier)}
+    shown, usual = Path(log_path).resolve(), (config.ROOT / config.LOG_PATH).resolve()
+    inside = shown.is_relative_to(config.ROOT.resolve())
+    out["log"] = {"path": str(shown.relative_to(config.ROOT.resolve()) if inside else log_path),
+                  "default": shown == usual, "rows": len(trials.read(log_path)), "head": trials.head(log_path), "new": not trials.ideas(earlier)}
     return out
 
 
@@ -200,7 +213,7 @@ def _run(rule, names, start, end, periods, trial, load, log_path, now, real_jump
     count, opened = _count(rows, result["build"]["rule"]), trials.times_opened(rows)
     verdict, reasons = judge(result, count["runs"], count["deflated_sharpe"], opened)
     return {
-        "trial": trial, "verdict": verdict, "reasons": _too_good(result) + reasons,
+        "trial": trial, "cannot_pass": _cannot_pass(result, count["runs"], opened), "verdict": verdict, "reasons": _too_good(result) + reasons,
         "rule": {"name": rule.name, "idea": rule.idea, "why": rule.why, "kill": rule.kill, "params": rule.params},
         "names": names, "from": start, "to": end,
         "data": {"source": note, "sha256": btbars.sha256(used), "first_bar_used": min(q["first"] for q in quality.values()),
@@ -259,6 +272,7 @@ def report(out: dict) -> str:
         f"Backtest {out['trial']}: {out['rule']['name']}",
         f"Data source: {d['source']}",
         "Research and education only. This describes the past and is not advice.", "",
+        *([out["cannot_pass"], ""] if out["cannot_pass"] else []),
         f"Verdict: {out['verdict']}", *(f"  - {r}" for r in out["reasons"]), "",
         SMALL_EDGES, LIMITS, "",
         f"Idea, written before the run: {out['rule']['idea']}",
@@ -271,20 +285,24 @@ def report(out: dict) -> str:
     else:
         lines.append(f"Final period, from {f['starts']}: LOCKED, not looked at in this run.")
     lines += [
-        f"The final period has been opened {f['times_opened']} time(s) in this log, all ideas together.", "",
+        f"The final period has been opened {f['times_opened']} time(s) in this log, all ideas together.",
+        "A rule that was edited and given a new name counts as a new idea here, so it can open the final period again.", "",
         f"Ideas tried: {t['runs']} run(s), {t['different_ideas']} different, {t['failed_or_unfinished']} failed or unfinished. All of them count.",
         f"Best yearly Sharpe ratio luck alone would give after that many: {_num(t['luck_sharpe'])}",
         f"Deflated Sharpe ratio (build): {_num(t['deflated_sharpe'])}. A confidence level that the true Sharpe ratio is above that luck level, not the chance of it.",
         "  It asks about zero skill, not about beating SPY; the baselines above do that.", "",
         f"How it trades: decide after the close, fill at the next open, {out['cost_bps_per_side']:g} basis points per side, one equal slot per",
         "  name, no borrowing, idle cash earns nothing. Baselines use the same engine, days and costs.",
+        "  Many names leaving on one day count as that many finished trades, though it was one decision.",
         f"Data: {d['first_bar_used']} to {d['last_bar_used']}, prices {d['prices']}.",
         f"  Missing days, not filled in: {'; '.join(f'{n} {len(v)} ({v[0]})' for n, v in gaps.items()) or 'none'}.",
         f"  Names that start after the period does: {', '.join(late) or 'none'}.",
         *([f"  Large overnight moves confirmed as real: {', '.join(d['real_jumps'])}."] if d["real_jumps"] else []),
         *(f"  {t} left on {day} at ${price:g} a share, as stated for this run." for t, (day, price) in d["delisted"].items()),
         f"  Data hash {d['sha256']}",
-        f"Trial log: {out['log']['rows']} rows, head {out['log']['head']}",
+        f"Trial log: {out['log']['path']}, {out['log']['rows']} rows, head {out['log']['head']}",
+        *([] if out["log"]["default"] else [f"WARNING: This is not the default trial log ({config.LOG_PATH}). Ideas tried and "
+                                            "final periods opened in any other log are not counted here."]),
         *(["WARNING: This trial log is new. Ideas tried and final periods opened in any other log are not counted here."]
           if out["log"]["new"] else []),
     ]
