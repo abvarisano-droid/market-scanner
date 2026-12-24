@@ -22,4 +22,5 @@ jobs:
           else
             python scripts/check_call_log.py
           fi
+      - run: python scripts/check_trial_log.py --base origin/main
       - run: python -m pytest -q

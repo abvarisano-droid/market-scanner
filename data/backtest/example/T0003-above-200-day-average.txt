@@ -1,0 +1,62 @@
+Backtest T0003: above-200-day-average
+Data source: MADE-UP BARS, a random walk with no pattern in it. SPY here is made up too. Not market data.
+Research and education only. This describes the past and is not advice.
+
+Verdict: no evidence
+  - Build period: its Sharpe ratio is not above the same names held throughout
+  - Build period: its Sharpe ratio is not above the same names held throughout at twice the cost
+  - Build period: random rules do as well 57.0% of the time, the limit after 3 look(s) is 0.417%
+
+This tester can miss a small real edge. Measured on made-up bars by scripts/backtest_power.py (5 unrelated names, 16 years, 100 tries for each size, final period opened): an edge of 0.10% a day passed every test 93 of 100 times, 0.07% 41 of 100 and 0.05% 3 of 100, each as the first idea in its log; later ideas face a higher bar. So "no evidence" does not show that there is no edge.
+What the checks miss: they catch a rule that uses later bars it was handed. They cannot see data a rule gets from anywhere else, so a person has to read the rule before a result counts.
+
+Idea, written before the run: Hold a name while its close is above its 200 day average, else hold cash.
+Names: FAKE1, FAKE2, FAKE3, FAKE4, FAKE5, FAKE6, FAKE7, FAKE8, FAKE9, FAKE10
+Survivorship bias: the names were picked from a list made today or by someone who knows today. Companies that failed or were taken over in between are missing, so every line here, the rule's and the baselines', is likely too good. The past list of names is not in this data.
+
+Build period, 2010-01-04 to 2021-12-31, 3,021 sessions
+                                            rule        SPY held      names held
+  Total return                             89.5%          103.4%          193.7%
+  Return per year                           5.5%            6.1%            9.4%
+  Volatility per year                       5.7%           19.5%            6.4%
+  Worst drawdown (at closes)              -10.1%          -44.6%           -7.7%
+  Sharpe ratio (cash rate 0)                0.97            0.40            1.44
+    95% range                       0.40 to 1.53   -0.16 to 0.97    0.87 to 2.00
+  Turnover per year                         460%              2%              3%
+  Costs paid                             $21,388            $150            $150
+  Trades (each side counts)                1,131               1              10
+  Days with any holding                   100.0%          100.0%          100.0%
+  Average share invested                   72.3%          100.0%          100.0%
+  Sharpe ratio at twice the cost            0.72            0.40            1.43
+    2010                                   -3.0%          -15.3%            1.6%
+    2011                                    9.7%           56.8%           11.0%
+    2012                                    2.4%           46.2%           12.7%
+    2013                                   14.0%            0.2%           16.1%
+    2014                                    2.5%           14.2%            1.5%
+    2015                                    5.5%           16.4%           10.7%
+    2016                                   -8.1%          -14.1%           -5.6%
+    2017                                    8.9%          -27.5%           15.5%
+    2018                                    4.9%            1.1%            7.2%
+    2019                                    7.8%            7.2%            9.3%
+    2020                                    2.9%           28.9%            9.4%
+    2021                                   21.2%           -9.6%           26.6%
+  Against 2,000 random rules that trade about as often: its Sharpe ratio is above 43.0% of them (5th, middle, 95th: 0.70, 1.00, 1.33).
+
+Final period, from 2022-01-01: LOCKED, not looked at in this run.
+The final period has been opened 0 time(s) in this log, all ideas together.
+A rule that was edited and given a new name counts as a new idea here, so it can open the final period again.
+
+Ideas tried: 3 run(s), 1 different, 0 failed or unfinished. All of them count.
+Best yearly Sharpe ratio luck alone would give after that many: 0.25
+Deflated Sharpe ratio (build): 0.99. A confidence level that the true Sharpe ratio is above that luck level, not the chance of it.
+  It asks about zero skill, not about beating SPY; the baselines above do that.
+
+How it trades: decide after the close, fill at the next open, 15 basis points per side, one equal slot per
+  name, no borrowing, idle cash earns nothing. Baselines use the same engine, days and costs.
+  Many names leaving on one day count as that many finished trades, though it was one decision.
+Data: 2008-01-02 to 2021-12-31, prices taken as already adjusted for splits and dividends.
+  Missing days, not filled in: none.
+  Names that start after the period does: none.
+  Data hash 882a8f264b450efc83044e01efac7a3cf4f5a336b909098a2d83880ed2126262
+Trial log: data/backtest/example/trials.csv, 7 rows, head 972692882ea9fd65bf5220284e507a23972358034d3a8ac8e7976a8498f2d385
+WARNING: This is not the default trial log (data/backtest/trials.csv). Ideas tried and final periods opened in any other log are not counted here.

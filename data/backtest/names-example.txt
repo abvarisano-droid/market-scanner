@@ -1,0 +1,14 @@
+# Example list for the backtester, not a pick list. SPY plus ten names that were among the largest
+# US companies at the start of 2010, chosen that way so later winners are not favored. The list was
+# written from memory in 2026 and not checked against an index record, so survivorship bias remains.
+SPY
+XOM
+MSFT
+AAPL
+JNJ
+PG
+IBM
+T
+JPM
+GE
+CVX
