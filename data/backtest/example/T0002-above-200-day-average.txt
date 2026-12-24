@@ -7,7 +7,7 @@ Verdict: no evidence
   - Build period: its Sharpe ratio is not above the same names held throughout at twice the cost
   - Build period: random rules do as well 57.0% of the time, the limit after 2 look(s) is 0.833%
 
-This tester can miss a small real edge. Measured on made-up bars (5 names, 16 years, 8 tries each): an edge of 0.10% a day was found 8 of 8 times, 0.07% 2 of 8 times and 0.05% never, each as the first idea in its log; later ideas face a higher bar. So"no evidence" does not show that there is no edge.
+This tester can miss a small real edge. Measured on made-up bars (5 names, 16 years, 8 tries each): an edge of 0.10% a day was found 8 of 8 times, 0.07% 2 of 8 times and 0.05% never, each as the first idea in its log; later ideas face a higher bar. So "no evidence" does not show that there is no edge.
 What the checks miss: they catch a rule that uses later bars it was handed. They cannot see data a rule gets from anywhere else, so a person has to read the rule before a result counts.
 
 Idea, written before the run: Hold a name while its close is above its 200 day average, else hold cash.
@@ -56,4 +56,4 @@ Data: 2008-01-02 to 2021-12-31, prices taken as already adjusted for splits and 
   Missing days, not filled in: none.
   Names that start after the period does: none.
   Data hash 882a8f264b450efc83044e01efac7a3cf4f5a336b909098a2d83880ed2126262
-Trial log: 5 rows, head 0bf7cf52944fee5797475bf88329d9d14073911261926e375f29b17a00cebed7
+Trial log: 5 rows, head 71c32337fed1304385055468f6c5647ae96d81e9dbeb94427cb83fd74cc027bd
