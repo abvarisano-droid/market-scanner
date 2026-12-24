@@ -13,11 +13,12 @@ Costs: the dearer tier of scanner.paper.costs on both sides for every name. The 
 market cap on that day, which daily bars do not hold, and today's market cap would leak the future.
 
 A name with no bar on a day cannot trade that day and is valued at its last close; the order is dropped
-and the rule is asked again at the next close. Positions left at the end are valued at the last close.
+and the rule is asked again at the next close. Positions left at the end are valued at the last close. A name
+stated as delisted is paid out in cash, at the stated price, on the day it left, whatever the rule wants.
 """
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 
 from scanner.backtest import config
@@ -62,10 +63,16 @@ def decide(bars: dict, names, days, rule) -> list:
 class Market:
     """Opens and closes lined up with the sessions of one test period."""
 
-    def __init__(self, bars: dict, names, days):
+    def __init__(self, bars: dict, names, days, delisted=None):
+        """delisted is {ticker: (session it left, dollars a share paid out that day)}."""
         self.names, self.days = list(names), list(days)
-        self.opens, self.marks, self.first = {}, {}, {}
+        self.opens, self.marks, self.first, self.last, self.payout = {}, {}, {}, {}, {}
         for t in self.names:
+            left, price = (delisted or {}).get(t, ("9999", None))
+            i = bisect_left(self.days, left)
+            if left in self.days[i:i + 1]:
+                self.payout[t] = (i, price)
+            self.last[t] = max(0, i - 1)  # decisions from here on cannot fill
             by_day = {r[0]: r for r in bars[t]}
             last = next((r[4] for r in reversed(bars[t]) if r[0] < self.days[0]), None)
             opens, marks = [], []
@@ -111,6 +118,10 @@ def execute(market: Market, targets, start: float = config.START_EQUITY, cost_mu
                     held[t] = notional / price
                     cash = max(0.0, cash - notional)
                     record(t, "buy", i, o, price, held[t])
+        for t in [t for t in held if market.payout.get(t, (None,))[0] == i]:
+            price, shares = market.payout[t][1], held.pop(t)
+            cash += shares * price
+            record(t, "delisted", i, price, price, shares)
         stocks = sum(n * market.marks[t][i] for t, n in held.items())
         run.equity.append(cash + stocks)
         run.cash.append(cash)

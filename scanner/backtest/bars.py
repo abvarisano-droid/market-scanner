@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import date, timedelta
 
 from scanner.backtest import config, sessions
 from scanner.paper import bars_fetch
@@ -37,29 +38,44 @@ def _check_row(ticker, row):
         raise DataError(f"{ticker} {day}: volume is below zero")
 
 
-def check(bars: dict, end: str, real_jumps=frozenset()) -> dict:
+def _last_session(ticker, end, delisted) -> str:
+    """The last day this name has to have bars for: the end, or the session before it was delisted."""
+    if ticker not in delisted:
+        return end
+    left, price = delisted[ticker]
+    if not 0 < price < float("inf"):
+        raise DataError(f"{ticker}: the last price {price} is not above zero (for a share that ended worthless, state a very small one)")
+    if left > end or not sessions.between(left, left):
+        raise DataError(f"{ticker}: the delisting date {left} is not a session up to {end}")
+    return (date.fromisoformat(left) - timedelta(days=1)).isoformat()
+
+
+def check(bars: dict, end: str, real_jumps=frozenset(), delisted=None) -> dict:
     """Raise on bars that cannot be trusted. Returns {ticker: {first, last, bars, missing}}.
 
     A few missing sessions are allowed and listed, never filled in: the name cannot trade that day and
     is valued at its last close. A long run of them, or bars that stop early, is refused, because a
-    holding would sit at a stale price and a delisting loss would never show.
+    holding would sit at a stale price and a delisting loss would never show. A name that really left is
+    kept by stating ``delisted``, {ticker: (first session without it, dollars a share its holders got)}.
     """
     bars_fetch.validate_bars(bars)
     report = {}
     for ticker in sorted(bars):
         rows = bars[ticker]
         have = {r[0] for r in rows}
-        expected = sessions.between(rows[0][0], end)
+        stop = _last_session(ticker, end, delisted or {})
+        expected = sessions.between(rows[0][0], stop)
         closed = sorted(have - set(expected))
         if closed:
-            raise DataError(f"{ticker} {closed[0]}: a bar on a day the NYSE was closed, or after {end}")
+            raise DataError(f"{ticker} {closed[0]}: a bar on a day the NYSE was closed, or after {stop}")
         missing, run = [], 0
         for d in expected:
             run = 0 if d in have else run + 1
             if run:
                 missing.append(d)
             if run > config.MAX_MISSING_RUN:
-                raise DataError(f"{ticker}: no bars for {run} sessions in a row up to {d}")
+                raise DataError(f"{ticker}: no bars for {run} sessions in a row up to {d}. If it was delisted, state "
+                                f"when and at what price with --delisted {ticker}:DATE:PRICE")
         prev = None
         for r in rows:
             _check_row(ticker, r)

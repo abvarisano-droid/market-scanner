@@ -69,6 +69,19 @@ def test_bars_that_stop_before_the_end_are_refused():
         btbars.check({"AAA": flat()[:-10]}, DAYS[-1])
 
 
+def test_a_stated_delisting_is_accepted_and_only_when_the_bars_agree_with_it():
+    rows, left = flat()[:-10], DAYS[-10]
+    rep = btbars.check({"AAA": rows}, DAYS[-1], delisted={"AAA": (left, 0.5)})
+    assert rep["AAA"]["last"] == DAYS[-11] and rep["AAA"]["missing"] == []
+    for bad, why in (((DAYS[-11], 0.5), "closed, or after"),  # there still is a bar on that day
+                     ((left, 0.0), "above zero"),
+                     (("2015-12-25", 0.5), "not a session")):
+        with pytest.raises(btbars.DataError, match=why):
+            btbars.check({"AAA": rows}, DAYS[-1], delisted={"AAA": bad})
+    with pytest.raises(btbars.DataError, match="in a row"):  # bars that stop long before the stated date
+        btbars.check({"AAA": rows[:-20]}, DAYS[-1], delisted={"AAA": (left, 0.5)})
+
+
 def test_a_bar_on_a_closed_day_is_refused():
     rows = flat()
     rows.insert(0, ["2015-01-01", 100.0, 100.0, 100.0, 100.0, 1.0])

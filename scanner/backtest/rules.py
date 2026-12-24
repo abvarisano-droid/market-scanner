@@ -1,8 +1,9 @@
 """The rules that can be tested, each with its idea written down before any run.
 
 A rule sees bars up to the decision close and returns the names to hold (see engine.py). It must be
-repeatable, keep no state and use only ratios of prices. The engine hands it nothing else, but Python
-cannot stop a rule from opening a file by itself, so a new rule needs a read by a person.
+repeatable, keep no state and use only ratios of prices and volumes. The engine hands it nothing else, but a
+rule is trusted code: Python cannot stop it from opening a file or reading the full bars from a global or
+the caller, and no check here would notice. So a person has to read every new rule before its result counts.
 """
 from __future__ import annotations
 

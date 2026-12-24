@@ -1,42 +1,42 @@
 """What a rule has to beat, on the same days, costs and engine.
 
-Random rules are shuffles of the rule itself. For each name its spells in and out of the market keep
-their lengths and swap their order. So a random rule holds each name for as many days, in as many spells,
-as the real one, and differs only in WHEN. Names are shuffled separately, which spreads risk a little
-better than a rule that leaves many names at once, so this comparison leans against the rule.
+Random rules are the rule's own decisions with their days moved: the calendar is turned like a wheel, cut into
+pieces of about a quarter and the pieces change places. All names move together, so names the rule leaves on the same
+day are still left on the same day. That matters because stocks fall together: shuffled one by one, the random
+rules would spread their risk better than the rule can, and luck would look two to four times rarer than it is.
+A random rule holds each name for exactly as many days as the real one. Its number of spells can differ a
+little, where pieces meet.
 """
 from __future__ import annotations
 
 import random
-from itertools import groupby
 
 from scanner.backtest import config, engine, metrics
 
 
-def hold_all(bars, names, days, cost_multiple=1):
+def hold_all(bars, names, days, cost_multiple=1, delisted=None):
     """Every name in its slot from the first open after it has a bar, never sold."""
-    return engine.execute(engine.Market(bars, names, days), [tuple(names)] * len(days), cost_multiple=cost_multiple)
+    return engine.execute(engine.Market(bars, names, days, delisted), [tuple(names)] * len(days), cost_multiple=cost_multiple)
 
 
 def shuffled(market: engine.Market, targets, rng: random.Random) -> list:
     n = len(market.days) - 1  # the last decision never fills
-    rows = [set() for _ in range(n)]
+    turn = rng.randrange(1, n)
+    days = [*range(turn, n), *range(turn)]
+    cuts = [0, *sorted(rng.sample(range(1, n), max(5, n // config.RANDOM_PIECE) - 1)), n]
+    pieces = [days[a:b] for a, b in zip(cuts, cuts[1:])]
+    rng.shuffle(pieces)
+    days = [d for p in pieces for d in p]  # on day i a random rule does what the rule did on days[i]
+    rows = [[] for _ in range(n)]
     for t in market.names:
-        first = market.first[t]
-        spells = [(on, len(list(g))) for on, g in groupby(t in x for x in targets[first:n])]
-        lengths = {on: [k for s, k in spells if s == on] for on in (True, False)}
-        for v in lengths.values():
-            rng.shuffle(v)
-        a, b = len(lengths[True]), len(lengths[False])
-        on = a > b if a != b else rng.random() < 0.5
-        i = first
-        while lengths[on]:
-            k = lengths[on].pop()
-            if on:
-                for x in rows[i:i + k]:
-                    x.add(t)
-            i, on = i + k, not on
-    return [tuple(t for t in market.names if t in x) for x in rows] + [()]
+        first, last = market.first[t], market.last[t]
+        # A name that starts late or is delisted only trades decisions from its own days. Where the shared
+        # order asks for another day, it takes, in order, those of its own that landed outside them.
+        spare = iter([d for d in days[:first] + days[last:] if first <= d < last])
+        for i in range(first, last):
+            if t in targets[days[i] if first <= days[i] < last else next(spare)]:
+                rows[i].append(t)
+    return [tuple(x) for x in rows] + [()]
 
 
 def against_random(market: engine.Market, targets, rule_sharpe) -> dict:

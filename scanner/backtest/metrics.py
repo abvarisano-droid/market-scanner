@@ -38,7 +38,8 @@ def sharpe_stats(returns) -> dict:
 
 
 def psr(sr, threshold, n, skew, kurt) -> float:
-    """Chance that the true Sharpe is above the threshold (equation 2). All inputs are per day."""
+    """Confidence level that the true Sharpe is above the threshold (equation 2): one minus the p-value of a test
+    against it, not the chance that the rule has skill. All inputs are per day."""
     return Z.cdf((sr - threshold) * math.sqrt(n - 1) / _error_term(sr, skew, kurt))
 
 
@@ -79,7 +80,7 @@ def summary(run) -> dict:
         "turnover": sum(t["price"] * t["shares"] for t in run.trades) / 2 / (sum(eq) / len(eq)) / years,
         "costs_paid": sum(t["cost"] for t in run.trades),
         "trades": len(run.trades),
-        "round_trips": sum(t["side"] == "sell" for t in run.trades),
+        "round_trips": sum(t["side"] != "buy" for t in run.trades),
         "days_in_market": sum(x > 0 for x in run.invested[1:]) / n,
         "average_invested": sum(run.invested[1:]) / n,
         "by_year": by_year,

@@ -4,11 +4,13 @@ GENESIS (once) fixes the start of the final period. IDEA is written before a run
 number of IDEA rows is the number of ideas tried, so a crashed or killed run counts too. Then FINAL_OPEN
 if the locked period is opened, and RESULT or FAILED.
 
-The chain catches an edited, removed or reordered row. It cannot see rows cut off the END of the file;
-only the version history in git shows that, so commit the log after every run.
+The chain catches an edited, removed or reordered row, unless the whole file was sealed again afterwards. It
+cannot see that, nor rows cut off the END of the file: anyone can seal a file. Only the copy already on main
+shows it, so commit the log after every run; scripts/check_trial_log.py compares the two.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from contextlib import contextmanager
 from pathlib import Path
@@ -84,6 +86,8 @@ def add(path, trial: str, event: str, rule: str, now: str, payload: dict) -> Non
         had = [r["event"] for r in rows if r["trial"] == trial]
         if event not in EVENTS[2:] or "IDEA" not in had or event in had or {"RESULT", "FAILED"} & set(had):
             raise TrialLogError(f"{event} is not allowed for {trial or 'no trial'} after {had}")
+        if event == "FINAL_OPEN":  # asked again here, under the lock: another run may have opened it meanwhile
+            refuse_second_look(rows, rule, payload["rule_key"])
         _write(path, [*rows, _row(trial, event, rule, now, payload)])
 
 
@@ -95,11 +99,28 @@ def times_opened(rows) -> int:
     return sum(r["event"] == "FINAL_OPEN" for r in rows)
 
 
-def refuse_second_look(path, rule: str) -> None:
-    """The final period opens once per rule, whatever the dates, names or parameters. A second look is not a test."""
-    for r in read(path):
-        if r["event"] == "FINAL_OPEN" and r["rule"] == rule:
-            raise TrialLogError(f"the final period was already opened for {rule} in {r['trial']}, it opens once")
+def rule_key(decide) -> str:
+    """Hash of what a rule does: its compiled code, the functions it was built from and the numbers bound into it.
+    Its name and comments are left out, so a renamed rule keeps its key. Any edit to the code gives a new key, and
+    so does another Python version; the rule's name is checked as well."""
+    def parts(x):
+        if hasattr(x, "__code__"):
+            bound = [c.cell_contents for c in x.__closure__ or ()]
+            return ["function", parts(x.__code__), parts((*bound, *(x.__defaults__ or ()))), parts(x.__kwdefaults__)]
+        if hasattr(x, "co_code"):
+            return ["code", x.co_code.hex(), list(x.co_names), parts(x.co_consts)]
+        if isinstance(x, (set, frozenset)):
+            return sorted(map(repr, x))  # the order of a set changes from one start of Python to the next
+        return [parts(v) for v in x] if isinstance(x, (tuple, list)) else repr(x)
+    return hashlib.sha256(json.dumps(parts(decide)).encode()).hexdigest()
+
+
+def refuse_second_look(rows, rule: str, key: str) -> None:
+    """The final period opens once per rule, whatever the dates or names, and also under a new rule name."""
+    for r in rows:
+        if r["event"] == "FINAL_OPEN" and (r["rule"] == rule or json.loads(r["payload"])["rule_key"] == key):
+            raise TrialLogError(f"the final period was already opened for {rule} in {r['trial']}"
+                                f"{'' if r['rule'] == rule else ' under the name ' + r['rule']}, it opens once")
 
 
 def build_sharpes(rows) -> list[float]:

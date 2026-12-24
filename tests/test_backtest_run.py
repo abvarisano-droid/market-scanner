@@ -8,9 +8,11 @@ import pytest
 from scanner.backtest import baselines, checks, config, engine, rules, run, sessions, trials
 from scanner.backtest.bars import DataError
 from scanner.backtest.made_up import made_up
+from scripts import backtest_false_alarms
 
 NAMES = ["AAA", "BBB", "CCC", "DDD"]
 START, END = "2017-01-03", "2023-12-29"
+LATE = "2025-12-31"  # four final years, enough for the 30 finished trades a slow trend rule needs
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +27,7 @@ def noise():
 
 @pytest.fixture(scope="module")
 def trending():
-    return {**made_up(["SPY"], "2015-06-01", END, seed=8), **made_up(NAMES, "2015-06-01", END, seed=9, regime=120)}
+    return {**made_up(["SPY"], "2015-06-01", LATE, seed=8), **made_up(NAMES, "2015-06-01", LATE, seed=9, regime=120)}
 
 
 def coin(day, history):
@@ -77,11 +79,44 @@ def test_random_rules_are_not_let_through_more_often_than_promised(noise, tmp_pa
 def test_a_real_edge_in_made_up_trends_is_seen_and_needs_the_final_period_for_the_top_verdict(trending, tmp_path):
     log = tmp_path / "t.csv"
     assert go(FAST, trending, log)["verdict"] == "weak evidence"
-    assert go(FAST, trending, log, open_final=True)["verdict"] == "worth a pretend-money test"
+    assert go(FAST, trending, log, open_final=True, end=LATE)["verdict"] == "passed every test here"
+
+
+def test_a_rule_that_reads_tomorrow_from_outside_its_bars_is_flagged_as_too_good(noise, tmp_path):
+    """No check can see this cheat, so the flag and the reader are all there is."""
+    rises = {t: {a[0]: b[4] > a[4] for a, b in zip(noise[t], noise[t][1:])} for t in NAMES}
+    peek = rules.Rule("peek", "x", "x", "x", lambda day, h: [t for t in h if rises[t].get(day)], {})
+    out = go(peek, noise, tmp_path / "t.csv")
+    assert out["result"]["build"]["rule"]["sharpe"] > 10
+    text = run.report(out)
+    assert "look for a mistake" in "".join(text.splitlines(keepends=True)[4:8])  # right under the verdict
+    honest = run.report(go(FAST, noise, tmp_path / "u.csv"))
+    assert "look for a mistake" not in honest
+    for t in (text, honest):
+        assert "cannot see data a rule gets from anywhere else" in t and "a person has to read the rule" in t
+
+
+def test_the_allowance_for_luck_never_adds_up_to_more_than_5_percent():
+    """However many ideas are tried. By hand: 0.05 / (1 x 2) = 2.5% for the first look, 0.05 / (3 x 4) for the third."""
+    assert run.allowance(1) == pytest.approx(0.025) and run.allowance(3) == pytest.approx(0.05 / 12)
+    assert 0.049 < sum(run.allowance(k) for k in range(1, 1000)) <= 0.05
+
+
+def test_a_final_period_with_few_finished_trades_is_weak_evidence_at_most(trending, tmp_path):
+    """The same rule and bars that pass with four final years, cut to two of them."""
+    out = go(FAST, trending, tmp_path / "t.csv", open_final=True, end=END)
+    assert out["verdict"] == "weak evidence"
+    assert out["reasons"][-1] == "Final period: only 20 finished trades, 30 are needed"
+
+
+def test_the_report_calls_the_deflated_sharpe_a_confidence_level_and_says_what_it_can_miss(noise, tmp_path):
+    text = run.report(go(FAST, noise, tmp_path / "t.csv"))
+    assert "confidence level" in text and "The chance that the true" not in text
+    assert "can miss a small real edge" in text and "Measured on made-up bars" in text
 
 
 def test_the_verdict_words_are_the_only_ones():
-    assert run.VERDICTS == ("no evidence", "weak evidence", "worth a pretend-money test")
+    assert run.VERDICTS == ("no evidence", "weak evidence", "passed every test here")
 
 
 # ---- baselines --------------------------------------------------------------------
@@ -96,7 +131,29 @@ def test_random_rules_trade_as_often_and_stay_in_as_long_as_the_rule(noise):
         on, on2 = [t in x for x in targets[:-1]], [t in x for x in twin[:-1]]
         assert sum(on) == sum(on2)
         starts = lambda s: sum(b and not a for a, b in zip([False] + s, s))  # noqa: E731
-        assert starts(on) == starts(on2)
+        assert abs(starts(on) - starts(on2)) <= 12  # 3 years make 12 pieces, so 11 places where they meet, and the turn
+
+
+def test_luck_passes_the_random_test_about_as_often_as_it_says_when_names_move_together(monkeypatch):
+    """200 rules that toss a coin to hold all of 20 names or none. With 19 random rules a pass at 5 percent means
+    beating every one of them, so 10 passes are expected; luck gives 3 to 18 about 99 times in 100. Seeds are fixed.
+    The full measure is scripts/backtest_false_alarms.py."""
+    monkeypatch.setattr(config, "RANDOM_COUNT", 19)
+    got = backtest_false_alarms.chances(200, 20, "2016-01-04", "2017-03-31")
+    assert 3 <= sum(c <= 0.05 for c in got) <= 18
+
+
+def test_random_rules_move_all_names_on_the_same_day_and_keep_a_late_name_in_its_own_days(noise):
+    days = sessions.between(START, "2019-12-31")
+    late = days[200]
+    bars = engine.freeze({**{t: noise[t] for t in NAMES}, "DDD": [r for r in noise["DDD"] if r[0] >= late]})
+    market = engine.Market(bars, NAMES, days)
+    all_in = engine.decide(bars, NAMES, days, lambda day, h: list(h) if day[5:7] in ("01", "02", "06") else [])
+    twin = baselines.shuffled(market, all_in, random.Random(1))
+    assert twin != all_in
+    assert all(len({t in x for t in NAMES[:3]}) == 1 for x in twin)
+    held = lambda rows: sum("DDD" in x for x in rows[:-1])  # noqa: E731
+    assert held(twin) == held(all_in) and not any("DDD" in x for x in twin[:200])
 
 
 def test_a_rule_that_never_trades_beats_no_random_rule(noise, tmp_path):
@@ -110,6 +167,23 @@ def test_baselines_pay_the_same_costs(noise, tmp_path):
     assert b["spy"]["trades"] == 1 and b["equal_weight"]["trades"] == len(NAMES)
     # $100,000 all in at 15 bps: 100,000 - 100,000 / 1.0015
     assert b["spy"]["costs_paid"] == pytest.approx(149.7753, abs=1e-3)
+
+
+def test_a_delisted_name_stays_in_the_test_and_its_loss_hits_the_rule_and_the_baseline(noise, tmp_path):
+    left = "2018-06-01"
+    bars = {**noise, "AAA": [r for r in noise["AAA"] if r[0] < left]}
+    always = rules.Rule("always", "x", "x", "x", lambda day, h: list(h), {})
+    with pytest.raises(DataError, match="AAA.*in a row"):
+        go(always, bars, tmp_path / "t.csv")
+    cheap, fair = (go(always, bars, tmp_path / f"{px}.csv", delisted={"AAA": (left, px)}) for px in (0.01, bars["AAA"][-1][4]))
+    for side in ("rule", "equal_weight"):
+        assert cheap["result"]["build"][side]["total_return"] < fair["result"]["build"][side]["total_return"] - 0.1
+    assert "AAA left on 2018-06-01 at $0.01" in run.report(cheap)
+    # a delisting inside the locked period is not used, nor told, before that period is opened
+    later = go(always, noise, tmp_path / "l.csv", delisted={"AAA": ("2023-06-01", 0.01)})
+    assert later["data"]["delisted"] == {} and later["result"] == go(always, noise, tmp_path / "m.csv")["result"]
+    with pytest.raises(ValueError, match="ZZZ"):
+        go(always, noise, tmp_path / "n.csv", delisted={"ZZZ": (left, 1.0)})
 
 
 # ---- locked final period ------------------------------------------------------------
@@ -134,6 +208,39 @@ def test_a_second_opening_for_the_same_rule_is_refused(noise, tmp_path):
         go(FAST, noise, log, open_final=True, start="2018-01-02")  # other dates do not buy a second look
     assert log.read_bytes() == before
     assert go(FAST, noise, log)["trials"]["runs"] == 2  # the build period can still be run, and counts
+
+
+def test_a_new_name_for_the_same_rule_does_not_buy_a_second_look(noise, tmp_path):
+    log = tmp_path / "t.csv"
+    go(FAST, noise, log, open_final=True)
+    before = log.read_bytes()
+    renamed = rules.Rule("brand-new", "y", "y", "y", rules.above_average(20), {"label": "changed"})
+    with pytest.raises(trials.TrialLogError, match="brand-new.*T0001"):
+        go(renamed, noise, log, open_final=True)
+    assert log.read_bytes() == before
+    other = rules.Rule("above-50", "y", "y", "y", rules.above_average(50), {"days": 50})  # same code, another number
+    assert go(other, noise, log, open_final=True)["final_period"]["times_opened"] == 2
+
+
+def test_two_runs_at_once_cannot_both_open_the_final_period(noise, tmp_path):
+    """The second run starts and finishes while the first one is still loading its bars."""
+    log = tmp_path / "t.csv"
+
+    def load(tickers, end):
+        go(FAST, noise, log, open_final=True)
+        return {t: noise[t] for t in tickers}, "MADE-UP BARS"
+
+    with pytest.raises(trials.TrialLogError, match="already opened"):
+        run.backtest(FAST, NAMES, START, END, load=load, log_path=log, open_final=True, now="2026-12-24T15:00:00Z")
+    assert trials.times_opened(trials.read(log)) == 1
+    assert trials.read(log)[-1]["event"] == "FAILED"
+
+
+def test_a_new_log_is_called_out_because_it_forgets_earlier_openings(noise, tmp_path):
+    log = tmp_path / "t.csv"
+    said = "This trial log is new"
+    assert said in run.report(go(FAST, noise, log))
+    assert said not in run.report(go(FAST, noise, log))
 
 
 def test_an_edge_that_dies_at_twice_the_cost_is_no_evidence(trending, tmp_path):

@@ -1,9 +1,10 @@
 """Backtester engine: what a rule can see, when it fills, what it pays, and the look-ahead checks."""
 import math
+import random
 
 import pytest
 
-from scanner.backtest import checks, engine, metrics, sessions
+from scanner.backtest import baselines, checks, engine, metrics, sessions
 from scanner.backtest.made_up import made_up
 
 DAYS = sessions.between("2015-01-02", "2015-01-08")  # Fri, Mon, Tue, Wed, Thu
@@ -98,6 +99,32 @@ def test_a_missing_day_means_no_trade_and_last_close_value():
     assert r.trades[-1]["filled"] == "2015-01-08" and r.trades[-1]["decided"] == "2015-01-07"
 
 
+def test_a_delisting_loss_shows_in_equity_and_the_money_comes_back_as_cash():
+    """AAA is held (499.251123 shares), last closes at 99 on Tuesday and leaves on Wednesday at $10 a share:
+    50,000 in cash + 4,992.51 = 54,992.51. The rule goes on asking for it and gets nothing."""
+    bars = engine.freeze(two_names())
+    bars["AAA"] = bars["AAA"][:3]
+    names = ["AAA", "BBB"]
+    market = engine.Market(bars, names, DAYS, delisted={"AAA": ("2015-01-07", 10.0)})
+    r = engine.execute(market, engine.decide(bars, names, DAYS, lambda day, h: ["AAA"]))
+    assert r.equity == pytest.approx([100000, 104917.6236, 99425.8612, 54992.5112, 54992.5112], abs=1e-3)
+    assert r.cash[-1] == r.equity[-1] and r.invested[-1] == 0
+    assert [(t["side"], t["filled"], t["price"]) for t in r.trades][1:] == [("delisted", "2015-01-07", 10.0)]
+    assert metrics.summary(r)["round_trips"] == 1
+
+
+def test_random_rules_do_not_spend_decisions_on_a_name_that_has_left():
+    days = sessions.between("2015-01-02", "2015-12-31")
+    bars = engine.freeze(made_up(["A", "B"], days[0], days[-1], seed=1))
+    bars["A"] = bars["A"][:100]
+    market = engine.Market(bars, ["A", "B"], days, delisted={"A": (days[100], 50.0)})
+    targets = [("A", "B") if i % 40 < 20 else () for i in range(len(days))]
+    twin = baselines.shuffled(market, targets, random.Random(3))
+    live = 99  # the decision of the last day with a bar cannot fill any more
+    assert sum("A" in x for x in twin[:live]) == sum("A" in x for x in targets[:live])
+    assert not any("A" in x for x in twin[live:])
+
+
 def test_an_adjusted_split_makes_no_profit_or_loss():
     """A 4 for 1 split, adjusted by the source, is a flat line: only the cost of buying is lost."""
     raw = [bar(d, 400, 400) for d in DAYS[:3]] + [bar(d, 100, 100) for d in DAYS[3:]]
@@ -168,6 +195,42 @@ def test_a_rule_on_price_level_is_caught_because_adjusted_levels_hold_the_future
     cheap = lambda day, h: [t for t, rows in h.items() if rows[-1][4] < 100]  # noqa: E731
     with pytest.raises(checks.PriceLevelError):
         checks.no_price_level(bars, NAMES, YEAR, cheap, engine.decide(bars, NAMES, YEAR, cheap))
+
+
+def test_rules_on_volume_level_or_on_the_digits_of_a_price_are_caught_and_ratios_are_not():
+    raw = made_up(NAMES, "2015-01-02", "2015-12-31", seed=1)
+    rng = random.Random(2)
+    bars = engine.freeze({t: [[*r[:5], float(rng.randrange(1000, 9000))] for r in rows] for t, rows in raw.items()})
+    # splits after the test multiply old volumes, so the most traded name today may be the one that split later
+    busiest = lambda day, h: sorted(h, key=lambda t: -h[t][-1][5])[:1]  # noqa: E731
+    digits = lambda day, h: [t for t in h if math.frexp(h[t][-1][4])[0] > 0.75]  # noqa: E731
+    for cheat in (busiest, digits):
+        with pytest.raises(checks.PriceLevelError):
+            checks.no_price_level(bars, NAMES, YEAR, cheat, engine.decide(bars, NAMES, YEAR, cheat))
+
+    def ratios(day, h):
+        return [t for t, rows in h.items() if rows[-1][4] > sum(r[4] for r in rows[-20:]) / len(rows[-20:])
+                and rows[-1][5] > sum(r[5] for r in rows[-20:]) / len(rows[-20:])]
+    checks.no_price_level(bars, NAMES, YEAR, ratios, engine.decide(bars, NAMES, YEAR, ratios))
+
+
+def test_a_rounding_tie_does_not_stop_an_honest_rule():
+    """On one day in 251 the close sits exactly on its 3 day average, and rescaling tips it by a rounding error."""
+    rows = [[*r[:5], 1000.0] for r in made_up(["A"], "2015-01-02", "2015-12-31", seed=1)["A"]]
+    over = lambda p: p > (p + p + p) / 3  # noqa: E731
+    px = next(p / 10 for p in range(900, 1100) if over(p / 10) != over(p / 10 * 3.7))
+    for r in rows[100:103]:
+        r[1:5] = [px] * 4
+    bars, flips = engine.freeze({"A": rows}), []
+
+    def above(day, h):
+        last = h["A"][-3:]
+        flips.append(last[-1][4] > sum(r[4] for r in last) / len(last))
+        return ["A"] if flips[-1] else []
+
+    honest = engine.decide(bars, ["A"], YEAR, above)
+    checks.no_price_level(bars, ["A"], YEAR, above, honest)
+    assert flips[:len(YEAR)] != flips[-len(YEAR):]  # it did tip
 
 
 def test_a_rule_naming_an_unknown_ticker_is_refused():
