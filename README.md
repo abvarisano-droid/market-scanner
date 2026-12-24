@@ -97,6 +97,17 @@ With `MARKET_TEAM_ANTHROPIC_API_KEY` set, each mispricing pick (12 high plus 6 l
 ## Layout
 `scanner/` engine: `data.py` (yfinance), `universe.py`, `valuation.py` (mispricing), `technical.py` (short-term and swing rules), `news_ai.py`, `tracker.py` (ledger and grading), `labels.py`, `charts.py` (stock page candles and volatility cone), `pipeline.py`. `scripts/export_site.py` feeds `site/`.
 
+## Backtester (research only)
+`scanner/backtest/` tests one simple rule on past daily prices and says how little that proves. No broker, no orders, no AI calls; the scan and the site do not use it.
+```bash
+python -m scanner.backtest.run --rule above-200-day-average --names data/backtest/names-example.txt --from 2010-01-04 --to 2026-12-22
+```
+- **Rules** live in `rules.py`, each with its idea written down. A rule gets a fresh copy of the bars up to the decision close, fills at the next open and pays 15 basis points a side. Every run replays the rule with the future deleted and stops if any decision changes.
+- **Data** is Yahoo's split and dividend adjusted bars, cached in `data/cache/backtest/`, or a file given with `--bars`. Gaps are listed, never filled; an unadjusted split is refused.
+- **Final period:** days from 2022-01-01 on are locked. `--open-final` opens them, and each opening is logged and raises the bar for the next.
+- **Trial log:** `data/backtest/trials.csv` is append-only and sealed. The idea goes in before the run and every run counts, failed ones too. Commit it after each run: rows cut off the end show only in git.
+- **Verdicts:** "no evidence", "weak evidence" or "worth a pretend-money test". A rule must beat SPY, the same names held throughout and nearly all random rules that trade as often. Survivorship bias remains in every result.
+
 ## Long-term tab (SEC 10-K)
 `site/data/longterm.json` holds, for the S&P 500, 10-year revenue CAGR, operating margin and its 5-year change, FCF margin, an ROIC proxy, 2-year share count change, debt to EBITDA, and FCF yield and EV/EBITDA from the last scan price. Every figure links to the SEC filing folder it came from. Six mechanical yes/no checks give a count; no buy or sell language, "Not investment advice" on the tab. Logic is in `scanner/longterm.py` (10-K facts only, tag fallbacks, latest filing wins per period).
 ```bash

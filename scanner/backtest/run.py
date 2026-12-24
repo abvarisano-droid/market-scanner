@@ -1,0 +1,294 @@
+"""Test one simple rule on past daily prices.
+
+    python -m scanner.backtest.run --rule above-200-day-average --names data/backtest/names-example.txt \
+        --from 2010-01-04 --to 2026-12-22
+
+Writes the idea to the trial log, then runs, then saves a JSON file and a plain report. The final period
+(from config.FINAL_START) stays locked unless --open-final is given, and every opening is logged and counted.
+Research and education only: a verdict describes past data and is not advice.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from datetime import date, datetime, timedelta, timezone
+from functools import partial
+from pathlib import Path
+
+from scanner.backtest import bars as btbars, baselines, checks, config, engine, metrics, rules, sessions, trials
+from scanner.paper import costs, pins
+
+VERDICTS = ("no evidence", "weak evidence", "worth a pretend-money test")
+SURVIVORSHIP = ("Survivorship bias: the names were picked from a list made today or by someone who knows today. "
+                "Companies that failed or were taken over in between are missing, so every line here, the rule's and "
+                "the baselines', is likely too good. The past list of names is not in this data.")
+CODE = ("scanner/calllog.py", "scanner/paper/config.py", "scanner/paper/costs.py", "scanner/paper/nyse_calendar.py")
+
+
+def code_sha256() -> str:
+    files = sorted((config.ROOT / "scanner" / "backtest").glob("*.py")) + [config.ROOT / f for f in CODE]
+    return hashlib.sha256("".join(f"{f.name} {pins.file_sha256(f)}\n" for f in files).encode()).hexdigest()
+
+
+def _periods(start: str, end: str, open_final: bool) -> dict:
+    day_before = (date.fromisoformat(config.FINAL_START) - timedelta(days=1)).isoformat()
+    out = {"build": sessions.between(start, min(end, day_before))}
+    if open_final:
+        out["final"] = sessions.between(max(start, config.FINAL_START), end)
+    for name, days in out.items():
+        if len(days) < config.MIN_PERIOD_SESSIONS:
+            raise ValueError(f"the {name} period from {start} to {end} has {len(days)} sessions, "
+                             f"at least {config.MIN_PERIOD_SESSIONS} are needed (the final period starts "
+                             f"{config.FINAL_START})")
+    return out
+
+
+def _evaluate(bars, names, days, rule) -> tuple[dict, list]:
+    """The rule and its baselines over one period, each starting from the same cash."""
+    decisions = engine.decide(bars, names, days, rule.decide)
+    checks.no_look_ahead(bars, names, days, rule.decide, decisions)
+    checks.no_price_level(bars, names, days, rule.decide, decisions)
+    market = engine.Market(bars, names, days)
+    done = engine.execute(market, decisions)
+    mine = metrics.summary(done)
+    return {"from": days[0], "to": days[-1], "sessions": len(days), "rule": mine,
+            "spy": metrics.summary(baselines.hold_all(bars, [config.BENCHMARK], days)),
+            "equal_weight": metrics.summary(baselines.hold_all(bars, names, days)),
+            "random": baselines.against_random(market, decisions, mine["sharpe"])}, done.trades
+
+
+def _behind(period) -> list[str]:
+    mine, out = period["rule"]["sharpe"], []
+    for key, label in (("spy", "SPY held throughout"), ("equal_weight", "the same names held throughout")):
+        other = period[key]["sharpe"]
+        if mine is None or (other is not None and mine <= other):
+            out.append(f"its Sharpe ratio is not above {label}")
+    return out
+
+
+def _luck(period, looks: int) -> list[str]:
+    """The 5 percent allowance for luck is shared out over every look taken (Bonferroni)."""
+    chance, limit = period["random"]["chance"], config.ALPHA / looks
+    if chance <= limit:
+        return []
+    more = "" if 1 / (1 + period["random"]["count"]) <= limit else " (more random rules are needed for this many looks)"
+    return [f"random rules do as well {chance:.1%} of the time, the limit after {looks} look(s) is {limit:.2%}{more}"]
+
+
+def judge(result: dict, runs: int, deflated, opened: int) -> tuple[str, list[str]]:
+    build, final = result["build"], result["final"]
+    why = _behind(build) + _luck(build, runs)
+    if build["rule"]["round_trips"] < config.MIN_ROUND_TRIPS:
+        why.append(f"only {build['rule']['round_trips']} finished trades, {config.MIN_ROUND_TRIPS} are needed")
+    if deflated is None or deflated < 1 - config.ALPHA:
+        why.append("its deflated Sharpe ratio is below 0.95")
+    if why:
+        return VERDICTS[0], ["Build period: " + w for w in why]
+    if final is None:
+        return VERDICTS[1], ["It passed every build test. The final period is still locked."]
+    why = _behind(final)
+    if why:
+        return VERDICTS[0], ["It passed the build period and failed the final period: " + w for w in why]
+    why = _luck(final, opened)
+    if why:
+        return VERDICTS[1], ["Final period: " + w for w in why]
+    return VERDICTS[2], ["It passed every test in both periods. That is a reason to watch it with pretend money, "
+                         "nothing more."]
+
+
+def _count(rows, build_rule) -> dict:
+    """How many ideas were tried and what that does to the Sharpe ratio. Every run counts as an idea,
+    repeats and failures too, which can only make the bar higher."""
+    ideas = trials.ideas(rows)
+    s = build_rule["sharpe_parts"]
+    sharpes = trials.build_sharpes(rows) + ([s["daily"]] if s["daily"] is not None else [])
+    # With few or repeated trials the spread between them is near zero, which would switch the correction
+    # off. So the spread is never taken below what pure noise gives a Sharpe estimate, 1/(T-1).
+    var = 1 / (s["n"] - 1)
+    if len(sharpes) > 1:
+        mean = sum(sharpes) / len(sharpes)
+        var = max(var, sum((x - mean) ** 2 for x in sharpes) / (len(sharpes) - 1))
+    luck = metrics.expected_max_sharpe(len(ideas), var)
+    known = s["daily"] is not None
+    return {"runs": len(ideas),
+            "different_ideas": len({json.dumps([i["rule"], i["params"], i["names"], i["from"], i["to"]]) for i in ideas}),
+            "failed_or_unfinished": len(ideas) - 1 - sum(r["event"] == "RESULT" for r in rows),
+            "luck_sharpe": luck * config.YEAR ** 0.5,
+            "deflated_sharpe": metrics.psr(s["daily"], luck, s["n"], s["skew"], s["kurtosis"]) if known else None}
+
+
+def backtest(rule, names, start, end, *, load, log_path, open_final=False, now=None, real_jumps=frozenset()) -> dict:
+    now = now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    names = list(dict.fromkeys(names))
+    if not names:
+        raise ValueError("the list of names is empty")
+    periods = _periods(start, end, open_final)
+    trial = trials.open_idea(log_path, rule.name, now, {
+        "rule": rule.name, "idea": rule.idea, "why": rule.why, "kill": rule.kill, "params": rule.params,
+        "names": names, "from": start, "to": end, "open_final": open_final, "code_sha256": code_sha256(),
+        "real_jumps": sorted(f"{t}:{d}" for t, d in real_jumps)})
+    try:
+        out = _run(rule, names, start, end, periods, trial, load, log_path, now, real_jumps)
+    except BaseException as exc:
+        trials.add(log_path, trial, "FAILED", rule.name, now, {"error": f"{type(exc).__name__}: {exc}"[:500]})
+        raise
+    r = out["result"]
+    trials.add(log_path, trial, "RESULT", rule.name, now, {
+        "data_sha256": out["data"]["sha256"], "result_sha256": out["result_sha256"], "verdict": out["verdict"],
+        "build_sharpe_daily": r["build"]["rule"]["sharpe_parts"]["daily"],
+        "final_sharpe_daily": r["final"] and r["final"]["rule"]["sharpe_parts"]["daily"]})
+    out["log"] = {"rows": len(trials.read(log_path)), "head": trials.head(log_path)}
+    return out
+
+
+def _run(rule, names, start, end, periods, trial, load, log_path, now, real_jumps) -> dict:
+    last = list(periods.values())[-1][-1]
+    warm = max(date.fromisoformat(start) - timedelta(days=config.WARMUP_DAYS), sessions.FIRST).isoformat()
+    # Locked days are cut off here, before a check, a hash or a rule can touch them.
+    used = btbars.cut(load(sorted({config.BENCHMARK, *names}), end), warm, last)
+    gone = [t for t in (config.BENCHMARK, *names) if t not in used]
+    if gone:
+        raise btbars.DataError(f"no bars up to {last} for {', '.join(gone)}")
+    quality = btbars.check(used, last, real_jumps)
+    if quality[config.BENCHMARK]["first"] > periods["build"][0]:
+        raise btbars.DataError(f"{config.BENCHMARK} has no bars before {quality[config.BENCHMARK]['first']}")
+    if "final" in periods:
+        trials.add(log_path, trial, "FINAL_OPEN", rule.name, now, {"from": periods["final"][0], "to": last})
+    frozen = engine.freeze(used)
+    result, trades = {"final": None}, {}
+    for key, days in periods.items():
+        result[key], trades[key] = _evaluate(frozen, names, days, rule)
+    rows = trials.read(log_path)
+    count, opened = _count(rows, result["build"]["rule"]), trials.times_opened(rows)
+    verdict, reasons = judge(result, count["runs"], count["deflated_sharpe"], opened)
+    return {
+        "trial": trial, "verdict": verdict, "reasons": reasons,
+        "rule": {"name": rule.name, "idea": rule.idea, "why": rule.why, "kill": rule.kill, "params": rule.params},
+        "names": names, "from": start, "to": end,
+        "data": {"sha256": btbars.sha256(used), "first_bar_used": min(q["first"] for q in quality.values()),
+                 "last_bar_used": last, "names": quality, "real_jumps": sorted(f"{t}:{d}" for t, d in real_jumps),
+                 "prices": "already adjusted for splits and dividends by the source"},
+        "survivorship": SURVIVORSHIP,
+        "cost_bps_per_side": costs.cost_bps(None, None),
+        "final_period": {"starts": config.FINAL_START, "opened_now": "final" in periods, "times_opened": opened},
+        "trials": count, "result": result,
+        "result_sha256": hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest(),
+        "trades": trades,
+    }
+
+
+# ---- plain report ------------------------------------------------------------------
+def _pct(x, digits=1):
+    return "n/a" if x is None else f"{x * 100:.{digits}f}%"
+
+
+def _num(x):
+    return "n/a" if x is None else f"{x:.2f}"
+
+
+def _table(period) -> list[str]:
+    cols = [period["rule"], period["spy"], period["equal_weight"]]
+    line = lambda label, f: f"  {label:<30}" + "".join(f"{f(c):>16}" for c in cols)  # noqa: E731
+    r = period["random"]
+    out = [
+        f"  {'':<30}{'rule':>16}{'SPY held':>16}{'names held':>16}",
+        line("Total return", lambda c: _pct(c["total_return"])),
+        line("Return per year", lambda c: _pct(c["yearly_return"])),
+        line("Volatility per year", lambda c: _pct(c["volatility"])),
+        line("Worst drawdown (at closes)", lambda c: _pct(c["worst_drawdown"])),
+        line("Sharpe ratio (cash rate 0)", lambda c: _num(c["sharpe"])),
+        line("  95% range", lambda c: f"{_num(c['sharpe_low'])} to {_num(c['sharpe_high'])}"),
+        line("Turnover per year", lambda c: _pct(c["turnover"], 0)),
+        line("Costs paid", lambda c: f"${c['costs_paid']:,.0f}"),
+        line("Trades (each side counts)", lambda c: f"{c['trades']:,}"),
+        line("Days with any holding", lambda c: _pct(c["days_in_market"])),
+        line("Average share invested", lambda c: _pct(c["average_invested"])),
+    ]
+    out += [line(f"  {y}", lambda c, y=y: _pct(c["by_year"][y])) for y in period["rule"]["by_year"]]
+    out.append(f"  Against {r['count']:,} random rules that trade as often: its Sharpe ratio is above {_pct(r['share_beaten'])} "
+               f"of them (5th, middle, 95th: {_num(r['sharpe_5th'])}, {_num(r['sharpe_middle'])}, {_num(r['sharpe_95th'])}).")
+    return out
+
+
+def report(out: dict) -> str:
+    t, f, d, res = out["trials"], out["final_period"], out["data"], out["result"]
+    gaps = {n: q["missing"] for n, q in d["names"].items() if q["missing"]}
+    late = [f"{n} ({q['first']})" for n, q in d["names"].items() if q["first"] > res["build"]["from"]]
+    lines = [
+        f"Backtest {out['trial']}: {out['rule']['name']}",
+        "Research and education only. This describes the past and is not advice.", "",
+        f"Verdict: {out['verdict']}", *(f"  - {r}" for r in out["reasons"]), "",
+        f"Idea, written before the run: {out['rule']['idea']}",
+        f"Names: {', '.join(out['names'])}",
+        out["survivorship"], "",
+        f"Build period, {res['build']['from']} to {res['build']['to']}, {res['build']['sessions']:,} sessions", *_table(res["build"]), "",
+    ]
+    if res["final"]:
+        lines += [f"Final period, {res['final']['from']} to {res['final']['to']}, {res['final']['sessions']:,} sessions", *_table(res["final"])]
+    else:
+        lines.append(f"Final period, from {f['starts']}: LOCKED, not looked at in this run.")
+    lines += [
+        f"The final period has been opened {f['times_opened']} time(s) in this log, all ideas together.", "",
+        f"Ideas tried: {t['runs']} run(s), {t['different_ideas']} different, {t['failed_or_unfinished']} failed or unfinished. All of them count.",
+        f"Best yearly Sharpe ratio luck alone would give after that many: {_num(t['luck_sharpe'])}",
+        f"Deflated Sharpe ratio (build): {_num(t['deflated_sharpe'])}. The chance that the true Sharpe ratio is above that luck level.",
+        "  It asks about zero skill, not about beating SPY; the baselines above do that.", "",
+        f"How it trades: decide after the close, fill at the next open, {out['cost_bps_per_side']:g} basis points per side, one equal slot per",
+        "  name, no borrowing, idle cash earns nothing. Baselines use the same engine, days and costs.",
+        f"Data: {d['first_bar_used']} to {d['last_bar_used']}, prices {d['prices']}.",
+        f"  Missing days, not filled in: {'; '.join(f'{n} {len(v)} ({v[0]})' for n, v in gaps.items()) or 'none'}.",
+        f"  Names that start after the period does: {', '.join(late) or 'none'}.",
+        *([f"  Large overnight moves confirmed as real: {', '.join(d['real_jumps'])}."] if d["real_jumps"] else []),
+        f"  Data hash {d['sha256']}",
+        f"Trial log: {out['log']['rows']} rows, head {out['log']['head']}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+# ---- command line --------------------------------------------------------------------
+def read_names(path) -> list[str]:
+    rows = (line.split("#")[0].strip() for line in Path(path).read_text(encoding="utf-8").splitlines())
+    return list(dict.fromkeys(r.upper() for r in rows if r))
+
+
+def _jump(text):
+    ticker, _, day = text.rpartition(":")
+    if not ticker:
+        raise argparse.ArgumentTypeError("use TICKER:YYYY-MM-DD")
+    return ticker.upper(), date.fromisoformat(day).isoformat()
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m scanner.backtest.run", description=__doc__.split("\n")[0])
+    iso = lambda s: date.fromisoformat(s).isoformat()  # noqa: E731
+    ap.add_argument("--rule", required=True, choices=sorted(rules.RULES))
+    ap.add_argument("--names", required=True, help="text file, one ticker per line, # starts a comment")
+    ap.add_argument("--from", dest="start", required=True, type=iso)
+    ap.add_argument("--to", dest="end", required=True, type=iso)
+    ap.add_argument("--bars", help="bars JSON file, adjusted for splits and dividends (default: Yahoo, cached)")
+    ap.add_argument("--open-final", action="store_true", help="open the locked final period; logged and counted for good")
+    ap.add_argument("--real-jump", action="append", type=_jump, default=[], metavar="TICKER:DATE",
+                    help="confirm that a very large overnight move was real and not a split")
+    ap.add_argument("--log", default=str(config.ROOT / config.LOG_PATH))
+    ap.add_argument("--out", default=str(config.ROOT / config.OUT_DIR))
+    a = ap.parse_args(argv)
+    try:
+        out = backtest(rules.RULES[a.rule], read_names(a.names), a.start, a.end, log_path=a.log,
+                       load=partial(btbars.load, path=a.bars), open_final=a.open_final, real_jumps=frozenset(a.real_jump))
+    except (ValueError, OSError, checks.LookAheadError, checks.PriceLevelError) as exc:
+        print(f"no result: {exc}", file=sys.stderr)
+        return 1
+    text = report(out)
+    base = Path(a.out) / f"{out['trial']}-{a.rule}"
+    base.parent.mkdir(parents=True, exist_ok=True)
+    base.with_suffix(".json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    base.with_suffix(".txt").write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Saved {base}.json and .txt")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
