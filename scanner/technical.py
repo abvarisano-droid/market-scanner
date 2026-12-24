@@ -32,12 +32,16 @@ def label(score: float) -> str:
 
 
 def rsi(close: pd.Series, n=14) -> float:
-    """Wilder RSI: smoothing alpha 1/n (ewm, seeded from the first change, not an SMA)."""
+    """Wilder's RSI, the only RSI the scan uses: the first average is the plain mean of the first n changes,
+    then (prev * (n - 1) + new) / n. NaN with fewer than n changes, 50 when flat, 100 with no losses."""
     d = close.diff().dropna()
     if len(d) < n:
         return float("nan")
-    g = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean().iloc[-1]
-    l = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean().iloc[-1]
+
+    def wilder(x):
+        return pd.Series([x.iloc[:n].mean(), *x.iloc[n:]]).ewm(alpha=1 / n, adjust=False).mean().iloc[-1]
+
+    g, l = wilder(d.clip(lower=0)), wilder(-d.clip(upper=0))
     if l == 0:
         return 100.0 if g > 0 else 50.0
     return float(100 - 100 / (1 + g / l))
