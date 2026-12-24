@@ -142,3 +142,42 @@ def test_signals_ignore_trailing_nan_close():
     df.loc[idx[-1], ["Close", "Volume"]] = np.nan
     t = signals.technicals(df)
     assert t["price"] == float(c.iloc[-2]) and np.isfinite(t["chg_1d"]) and np.isfinite(t["vol_ratio"])
+
+
+# Wilder's RSI (J. Welles Wilder, New Concepts in Technical Trading Systems, 1978), formula as published on
+# StockCharts ChartSchool: the first averages are plain means of the first 14 changes, then (prev * 13 + new) / 14.
+# The 30 closes are a made-up practice set; the expected values were worked out apart from this code.
+WILDER_CLOSES = [100, 101, 102, 101, 103, 104, 103, 105, 106, 105, 107, 108, 107, 106, 108,
+                 109, 110, 109, 111, 112, 111, 110, 109, 111, 113, 114, 113, 115, 116, 115]
+
+
+def _title_frame(closes):
+    c = pd.Series(closes, index=pd.bdate_range("2026-01-01", periods=len(closes)), dtype=float)
+    return pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c, "Volume": 1e6})
+
+
+@pytest.mark.parametrize("bars, expected", [(15, 72.2222), (16, 73.7903), (30, 69.2631)])
+def test_rsi_matches_wilder_worked_example(bars, expected):
+    assert s.rsi(pd.Series(WILDER_CLOSES[:bars], dtype=float)) == pytest.approx(expected, abs=1e-4)
+
+
+def test_scan_table_and_short_term_rule_show_the_same_rsi():
+    from scanner import signals
+    table = signals.technicals(_title_frame(WILDER_CLOSES))["rsi"]
+    assert table == pytest.approx(69.2631, abs=1e-4)
+    assert table == s.rsi(pd.Series(WILDER_CLOSES, dtype=float))
+    assert s.rule_rsi(pd.Series(WILDER_CLOSES, dtype=float)).text == f"RSI(14) is {table:.0f}"
+
+
+@pytest.mark.parametrize("closes, expected", [([100.0] * 30, 50.0), (list(range(100, 130)), 100.0),
+                                              (list(range(130, 100, -1)), 0.0)])
+def test_rsi_flat_no_losses_and_no_gains(closes, expected):
+    from scanner import signals
+    assert signals.technicals(_title_frame(closes))["rsi"] == expected
+    assert s.rsi(pd.Series(closes, dtype=float)) == expected
+
+
+def test_rsi_short_history_has_no_value_and_no_flag():
+    from scanner import signals
+    t = signals.technicals(_title_frame(list(range(100, 114))))  # 14 closes are only 13 changes
+    assert np.isnan(t["rsi"]) and not [f for f in signals.flags(t) if "RSI" in f]

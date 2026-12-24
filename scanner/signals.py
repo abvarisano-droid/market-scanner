@@ -4,6 +4,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .technical import rsi
+
 
 def technicals(df: pd.DataFrame) -> dict:
     c = df["Close"].dropna()  # a trailing NaN close (partial or missing bar) must not become the "last close"
@@ -12,10 +14,6 @@ def technicals(df: pd.DataFrame) -> dict:
     last = float(c.iloc[-1])
     hi52, lo52 = float(c.tail(252).max()), float(c.tail(252).min())
     ret = lambda n: float(c.iloc[-1] / c.iloc[-1 - n] - 1) if len(c) > n else np.nan
-    delta = c.diff()
-    gain = delta.clip(lower=0).rolling(14).mean()
-    loss = (-delta.clip(upper=0)).rolling(14).mean()
-    rsi = float(100 - 100 / (1 + gain.iloc[-1] / loss.iloc[-1])) if loss.iloc[-1] else 100.0
     avg_vol = float(v.iloc[-21:-1].mean()) if len(v) > 21 else np.nan
     prev_close = float(c.iloc[-2])
     return {
@@ -23,7 +21,7 @@ def technicals(df: pd.DataFrame) -> dict:
         "chg_1d": ret(1), "chg_5d": ret(5), "chg_1m": ret(21), "chg_3m": ret(63), "chg_6m": ret(126),
         "gap": float(o.iloc[-1] / prev_close - 1),
         "vol_ratio": float(v.iloc[-1] / avg_vol) if avg_vol else np.nan,
-        "rsi": rsi,
+        "rsi": rsi(c),
         "pct_from_high": last / hi52 - 1,
         "pct_from_low": last / lo52 - 1,
         "above_200dma": bool(last > c.tail(200).mean()) if len(c) >= 200 else None,
