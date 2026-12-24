@@ -190,7 +190,8 @@ def test_a_delisted_name_stays_in_the_test_and_its_loss_hits_the_rule_and_the_ba
 
 
 # ---- locked final period ------------------------------------------------------------
-def test_the_final_period_is_locked_and_every_opening_is_counted(noise, tmp_path):
+def test_the_final_period_is_locked_and_every_opening_is_counted(noise, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RANDOM_COUNT", 400)  # enough to open on the log's third run: 1/401 is under 0.05/12
     log = tmp_path / "t.csv"
     shut = go(FAST, noise, log)
     assert shut["result"]["final"] is None and shut["final_period"]["times_opened"] == 0
@@ -377,10 +378,36 @@ def test_a_run_with_too_few_random_rules_says_first_that_it_cannot_pass(noise, t
     assert "build period after 1 look(s)" in text and "final period after" not in text
 
 
-def test_too_few_random_rules_for_the_final_period_is_said_too(noise, tmp_path, monkeypatch):
+NOT_OPENED = ("Not opened: this run cannot pass, whatever the rule. Raise RANDOM_COUNT first. "
+              "The final period is still unused.")
+
+
+def test_a_run_that_cannot_pass_does_not_use_up_the_final_period(noise, tmp_path, monkeypatch):
+    log, ends = tmp_path / "t.csv", []
     monkeypatch.setattr(config, "RANDOM_COUNT", 19)
-    text = run.report(go(COIN, noise, tmp_path / "t.csv", open_final=True))
-    assert text.index(CANNOT) < text.index("Verdict:") and "final period after 1 look(s)" in text
+
+    def load(tickers, end):
+        ends.append(end)
+        return {t: noise[t] for t in tickers}, "MADE-UP BARS"
+
+    with pytest.raises(ValueError, match=re.escape(NOT_OPENED)):
+        run.backtest(COIN, NAMES, START, END, load=load, log_path=log, open_final=True)
+    assert ends == []  # no bars were even loaded
+    assert [r["event"] for r in trials.read(log)] == ["GENESIS", "IDEA", "FAILED"]  # the try still counts as an idea
+    monkeypatch.setattr(config, "RANDOM_COUNT", 200)
+    assert go(COIN, noise, log, open_final=True)["final_period"] == {
+        "starts": config.FINAL_START, "opened_now": True, "times_opened": 1}
+
+
+def test_a_refused_opening_leaves_earlier_looks_in_the_log(noise, tmp_path, monkeypatch):
+    log = tmp_path / "t.csv"
+    go(COIN, noise, log, open_final=True)
+    before = trials.read(log)
+    monkeypatch.setattr(config, "RANDOM_COUNT", 19)
+    with pytest.raises(ValueError, match="Not opened"):
+        go(FAST, noise, log, open_final=True)
+    after = trials.read(log)
+    assert after[:len(before)] == before and trials.times_opened(after) == 1
 
 
 def test_a_run_that_can_pass_does_not_say_it_cannot(noise, tmp_path, monkeypatch):

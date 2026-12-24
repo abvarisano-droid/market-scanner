@@ -192,6 +192,10 @@ def backtest(rule, names, start, end, *, load, log_path, open_final=False, now=N
 
 
 def _run(rule, names, start, end, periods, trial, load, log_path, now, real_jumps, delisted) -> dict:
+    # Refused before any bars are loaded: an opening cannot be taken back, and this one could not pass.
+    if "final" in periods and 1 / (1 + config.RANDOM_COUNT) > allowance(len(trials.ideas(trials.read(log_path)))):
+        raise ValueError("Not opened: this run cannot pass, whatever the rule. Raise RANDOM_COUNT first. "
+                         "The final period is still unused.")
     last = list(periods.values())[-1][-1]
     delisted = {t: v for t, v in delisted.items() if v[0] <= last}  # a later one would tell of the locked period
     warm = max(date.fromisoformat(start) - timedelta(days=config.WARMUP_DAYS), sessions.FIRST).isoformat()
