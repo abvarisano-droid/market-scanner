@@ -1,25 +1,25 @@
 {
- "asof": "2026-12-22",
+ "asof": "2026-12-23",
  "banner": "",
  "by_lens": {
   "mispricing": {
-   "calls": 418,
+   "calls": 436,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.48,
-     "ci_high_pct": 55.8,
-     "ci_low_pct": 39.2,
-     "graded": 135,
-     "hit_rate_pct": 47.4,
-     "hits": 64
+     "avg_excess_pct": -0.25,
+     "ci_high_pct": 57.5,
+     "ci_low_pct": 41.9,
+     "graded": 153,
+     "hit_rate_pct": 49.7,
+     "hits": 76
     },
     "5": {
-     "avg_excess_pct": 0.12,
-     "ci_high_pct": 62.2,
-     "ci_low_pct": 51.2,
-     "graded": 310,
-     "hit_rate_pct": 56.8,
-     "hits": 176
+     "avg_excess_pct": 0.13,
+     "ci_high_pct": 62.6,
+     "ci_low_pct": 51.9,
+     "graded": 328,
+     "hit_rate_pct": 57.3,
+     "hits": 188
     },
     "60": {
      "avg_excess_pct": null,
@@ -32,23 +32,23 @@
    }
   },
   "short_term": {
-   "calls": 780,
+   "calls": 810,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.56,
-     "ci_high_pct": 58.2,
-     "ci_low_pct": 46.5,
-     "graded": 273,
-     "hit_rate_pct": 52.4,
-     "hits": 143
+     "avg_excess_pct": 0.0,
+     "ci_high_pct": 58.8,
+     "ci_low_pct": 47.5,
+     "graded": 297,
+     "hit_rate_pct": 53.2,
+     "hits": 158
     },
     "5": {
-     "avg_excess_pct": 0.62,
+     "avg_excess_pct": 0.64,
      "ci_high_pct": 58.2,
-     "ci_low_pct": 50.2,
-     "graded": 596,
-     "hit_rate_pct": 54.2,
-     "hits": 323
+     "ci_low_pct": 50.4,
+     "graded": 626,
+     "hit_rate_pct": 54.3,
+     "hits": 340
     },
     "60": {
      "avg_excess_pct": null,
@@ -61,23 +61,23 @@
    }
   },
   "swing": {
-   "calls": 780,
+   "calls": 810,
    "windows": {
     "20": {
-     "avg_excess_pct": 4.62,
-     "ci_high_pct": 68.9,
-     "ci_low_pct": 57.4,
-     "graded": 270,
-     "hit_rate_pct": 63.3,
-     "hits": 171
+     "avg_excess_pct": 4.14,
+     "ci_high_pct": 67.8,
+     "ci_low_pct": 56.9,
+     "graded": 299,
+     "hit_rate_pct": 62.5,
+     "hits": 187
     },
     "5": {
-     "avg_excess_pct": 0.92,
-     "ci_high_pct": 58.4,
-     "ci_low_pct": 50.4,
-     "graded": 595,
-     "hit_rate_pct": 54.5,
-     "hits": 324
+     "avg_excess_pct": 0.79,
+     "ci_high_pct": 57.6,
+     "ci_low_pct": 49.8,
+     "graded": 625,
+     "hit_rate_pct": 53.8,
+     "hits": 336
     },
     "60": {
      "avg_excess_pct": null,
@@ -90,7 +90,7 @@
    }
   }
  },
- "calls_logged": 1978,
+ "calls_logged": 2056,
  "disclaimer": "Not investment advice.",
  "entry_rule": "next trading day close",
  "first_grades": {
@@ -100,708 +100,6 @@
  },
  "first_logged": "2026-10-30",
  "graded": [
-  {
-   "date": "2026-12-07",
-   "excess": 0.0914,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1408,
-   "ticker": "AESI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.072,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1215,
-   "ticker": "AGNT",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.1694,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.2188,
-   "ticker": "AI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.1224,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1718,
-   "ticker": "AIOT",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.0646,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": 0.0152,
-   "ticker": "AIRJ",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.012,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0374,
-   "ticker": "AIRO",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.1368,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1862,
-   "ticker": "AIRS",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0524,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1018,
-   "ticker": "AKBA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0125,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0369,
-   "ticker": "ALB",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.1461,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": 0.0967,
-   "ticker": "ALEC",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.0158,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0652,
-   "ticker": "APLE",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.0108,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0602,
-   "ticker": "APTV",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.0073,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0567,
-   "ticker": "ATEN",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0203,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0291,
-   "ticker": "BKNG",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0323,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.0817,
-   "ticker": "BKV",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0496,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": 0.0002,
-   "ticker": "BRZE",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0471,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0023,
-   "ticker": "CARL",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0059,
-   "label": "Bearish",
-   "lens": "mispricing",
-   "stock_return": -0.0553,
-   "ticker": "CBA.AX",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0108,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0386,
-   "ticker": "CBOE",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0106,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0388,
-   "ticker": "CDNA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.0257,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0751,
-   "ticker": "CDW",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0218,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0276,
-   "ticker": "CHTR",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0188,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0306,
-   "ticker": "CMI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0286,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0208,
-   "ticker": "CON",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0188,
-   "label": "Bearish",
-   "lens": "mispricing",
-   "stock_return": -0.0682,
-   "ticker": "COST",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0618,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": 0.0124,
-   "ticker": "CRCT",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0496,
-   "label": "Bearish",
-   "lens": "mispricing",
-   "stock_return": -0.0991,
-   "ticker": "CRWD",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.2093,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.2587,
-   "ticker": "DBI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0229,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0265,
-   "ticker": "DGE.L",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.2819,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": 0.2325,
-   "ticker": "DMRA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0266,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0228,
-   "ticker": "EW",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.1701,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": 0.1207,
-   "ticker": "FENC",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0197,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0297,
-   "ticker": "FIX",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0141,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.0635,
-   "ticker": "FRST",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0022,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0472,
-   "ticker": "FSLR",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0372,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.0866,
-   "ticker": "GCO",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0521,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": 0.0027,
-   "ticker": "GDYN",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.0348,
-   "label": "Bearish",
-   "lens": "mispricing",
-   "stock_return": -0.0146,
-   "ticker": "GKOS",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0348,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0146,
-   "ticker": "GKOS",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0348,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0146,
-   "ticker": "GKOS",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0141,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0353,
-   "ticker": "KNSA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0141,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0353,
-   "ticker": "KNSA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0373,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.0867,
-   "ticker": "KRUS",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0444,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.0938,
-   "ticker": "LEU",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0236,
-   "label": "Bullish",
-   "lens": "swing",
-   "stock_return": -0.0258,
-   "ticker": "LH",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0279,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0215,
-   "ticker": "LVS",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0258,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0236,
-   "ticker": "MGNI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0415,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0079,
-   "ticker": "MMSI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0988,
-   "label": "Bearish",
-   "lens": "mispricing",
-   "stock_return": -0.1482,
-   "ticker": "MRNA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0893,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": 0.0399,
-   "ticker": "NRG",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.1758,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.2252,
-   "ticker": "OCGN",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.1214,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": 0.072,
-   "ticker": "ODC",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0393,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0101,
-   "ticker": "OOMA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0174,
-   "label": "Bearish",
-   "lens": "mispricing",
-   "stock_return": -0.0668,
-   "ticker": "PANW",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0112,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0382,
-   "ticker": "PETR4.SA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0698,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": 0.0204,
-   "ticker": "RARE",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.2735,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.3229,
-   "ticker": "RC",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0022,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0472,
-   "ticker": "REGN",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.3189,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.3683,
-   "ticker": "RH",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0644,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.1138,
-   "ticker": "SFNC",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.1111,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.1605,
-   "ticker": "SM",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.0251,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": -0.0745,
-   "ticker": "TDS",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.0006,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.05,
-   "ticker": "URG",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.1109,
-   "label": "Bullish",
-   "lens": "short_term",
-   "stock_return": 0.0615,
-   "ticker": "USNA",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": 0.037,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0124,
-   "ticker": "VST",
-   "window": 5
-  },
-  {
-   "date": "2026-12-07",
-   "excess": -0.02,
-   "label": "Bearish",
-   "lens": "short_term",
-   "stock_return": -0.0294,
-   "ticker": "WSBF",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": -0.0245,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.015,
-   "ticker": "0700.HK",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.0302,
-   "label": "Bullish",
-   "lens": "mispricing",
-   "stock_return": -0.0093,
-   "ticker": "0883.HK",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": -0.0788,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": 0.0393,
-   "ticker": "1211.HK",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.0037,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0431,
-   "ticker": "9988.HK",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.1958,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.2352,
-   "ticker": "ABAT",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": -0.0756,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": 0.0361,
-   "ticker": "ABEO",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.1553,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1948,
-   "ticker": "ABR",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.0997,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1391,
-   "ticker": "ACDC",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.1443,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1838,
-   "ticker": "ACHR",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.0776,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.1171,
-   "ticker": "ADNT",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.0288,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0683,
-   "ticker": "AEBI",
-   "window": 5
-  },
-  {
-   "date": "2026-12-08",
-   "excess": 0.0121,
-   "label": "Bearish",
-   "lens": "swing",
-   "stock_return": -0.0515,
-   "ticker": "AESI",
-   "window": 5
-  },
   {
    "date": "2026-12-08",
    "excess": 0.1305,
@@ -2799,20 +2097,722 @@
    "stock_return": -0.1741,
    "ticker": "ZSQR",
    "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0237,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0347,
+   "ticker": "0883.HK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0404,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.018,
+   "ticker": "1211.HK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.154,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.2125,
+   "ticker": "ABAT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0546,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.0039,
+   "ticker": "ABEO",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.119,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.1774,
+   "ticker": "ABR",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.1099,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.1684,
+   "ticker": "ACDC",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0599,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.1183,
+   "ticker": "ACHR",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.092,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": -0.0335,
+   "ticker": "ACMR",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0969,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": -0.0385,
+   "ticker": "ACNB",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0026,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.0558,
+   "ticker": "ADAM",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.085,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.1434,
+   "ticker": "ADNT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0125,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.0709,
+   "ticker": "AEBI",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.014,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.0725,
+   "ticker": "AESI",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0592,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.1176,
+   "ticker": "AGNT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.2852,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": -0.2268,
+   "ticker": "AIOT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0819,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": -0.0234,
+   "ticker": "AIRJ",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0279,
+   "label": "Bearish",
+   "lens": "swing",
+   "stock_return": 0.0864,
+   "ticker": "AIRO",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0137,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0721,
+   "ticker": "ALEC",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0823,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": -0.0239,
+   "ticker": "ALKS",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0218,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0802,
+   "ticker": "AMC",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0091,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0675,
+   "ticker": "APTV",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0265,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0319,
+   "ticker": "AQST",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0373,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0212,
+   "ticker": "AXGN",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0579,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.1163,
+   "ticker": "BBNX",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0523,
+   "label": "Bearish",
+   "lens": "mispricing",
+   "stock_return": 0.0061,
+   "ticker": "BETR",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.027,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0315,
+   "ticker": "BLBD",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0337,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0247,
+   "ticker": "BNED",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0337,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0247,
+   "ticker": "BNED",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0771,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": -0.0186,
+   "ticker": "BWFG",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0002,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0586,
+   "ticker": "CASY",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0386,
+   "label": "Bearish",
+   "lens": "mispricing",
+   "stock_return": 0.0198,
+   "ticker": "CBA.AX",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0613,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": -0.0029,
+   "ticker": "CBLL",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0746,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": -0.0162,
+   "ticker": "CRM",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0595,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.118,
+   "ticker": "DELL",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.1758,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.2342,
+   "ticker": "ESOA",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0254,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.033,
+   "ticker": "FC",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0103,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0687,
+   "ticker": "FENC",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0103,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0687,
+   "ticker": "FENC",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0485,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.0099,
+   "ticker": "FFBC",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0121,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0705,
+   "ticker": "FIS",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.1616,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.22,
+   "ticker": "GEMI",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0416,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0168,
+   "ticker": "GNL",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.1775,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": -0.1191,
+   "ticker": "GRAL",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0074,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0658,
+   "ticker": "GTN",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0331,
+   "label": "Bearish",
+   "lens": "mispricing",
+   "stock_return": 0.0253,
+   "ticker": "HUT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0784,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": -0.0199,
+   "ticker": "HVT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.1167,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.1752,
+   "ticker": "IMMR",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0783,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": -0.0198,
+   "ticker": "IRD",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.1983,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": -0.1399,
+   "ticker": "KOD",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.1983,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": -0.1399,
+   "ticker": "KOD",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0584,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0,
+   "ticker": "LIND",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0087,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.0671,
+   "ticker": "LLOY.L",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.2367,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": -0.1782,
+   "ticker": "MLKN",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0593,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.1177,
+   "ticker": "NREF",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.015,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0734,
+   "ticker": "PARR",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0711,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.1295,
+   "ticker": "PBF",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0273,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0858,
+   "ticker": "PETR4.SA",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0584,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0,
+   "ticker": "POWW",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0584,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0,
+   "ticker": "POWW",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0338,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.0247,
+   "ticker": "PPL",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0499,
+   "label": "Bearish",
+   "lens": "mispricing",
+   "stock_return": 0.0086,
+   "ticker": "PRCH",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.1005,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": -0.042,
+   "ticker": "RH",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.058,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": 0.0005,
+   "ticker": "RICK",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.1008,
+   "label": "Bearish",
+   "lens": "short_term",
+   "stock_return": -0.0424,
+   "ticker": "RILY",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.043,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.1014,
+   "ticker": "RLAY",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0192,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0776,
+   "ticker": "SGHT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0192,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0776,
+   "ticker": "SGHT",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0375,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.096,
+   "ticker": "SM",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0552,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0032,
+   "ticker": "SMHI",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.1956,
+   "label": "Bearish",
+   "lens": "mispricing",
+   "stock_return": 0.254,
+   "ticker": "SPRY",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0358,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0226,
+   "ticker": "SWBI",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0358,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0226,
+   "ticker": "SWBI",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0013,
+   "label": "Bullish",
+   "lens": "mispricing",
+   "stock_return": 0.0571,
+   "ticker": "SYF",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0257,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0842,
+   "ticker": "TLS",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0322,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0263,
+   "ticker": "VRDN",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": 0.0206,
+   "label": "Bearish",
+   "lens": "mispricing",
+   "stock_return": 0.0378,
+   "ticker": "XERS",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0206,
+   "label": "Bullish",
+   "lens": "short_term",
+   "stock_return": 0.0378,
+   "ticker": "XERS",
+   "window": 5
+  },
+  {
+   "date": "2026-12-15",
+   "excess": -0.0206,
+   "label": "Bullish",
+   "lens": "swing",
+   "stock_return": 0.0378,
+   "ticker": "XERS",
+   "window": 5
   }
  ],
  "interval": "95% Wilson interval",
  "log": {
-  "head": "ca7143710a16b9b355f9811d3603772a9dfc6bb1d9d20fcb27c39d6945e0f6ea",
-  "rows": 1978,
+  "head": "437ac0116a301fab07b7805e15f8cc397341d2e1cb7cfbff374b5e373fea689a",
+  "rows": 2056,
   "verified": true
  },
  "min_days": 60,
- "note": "Only 36 trading days of calls so far (need 60). Treat results as noise.",
+ "note": "Only 37 trading days of calls so far (need 60). Treat results as noise.",
  "pending": 477,
  "sample": false,
  "status": "still noise",
- "trading_days": 36,
+ "trading_days": 37,
  "windows": [
   5,
   20,
