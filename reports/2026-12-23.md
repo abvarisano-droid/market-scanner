@@ -1,6 +1,6 @@
 # Market Scan, 2026-12-23
 
-> **Universe warning:** Russell 2000 used the cached list from 2026-10-29 (1922 names). live iShares IWM holdings pull failed: iShares returned an HTML page instead of a CSV (no holdings file; HTTP 200, content type text/csv;charset=UTF-8, final URL https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/1467271812596.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund), treating the pull as failed; the cached list is 56 days old (as of 2026-10-29), refresh it with scripts/refresh_russell.py
+> **Universe warning:** Russell 2000 used the cached list from 2026-10-29 (1922 names). live iShares IWM holdings pull failed: iShares returned an HTML page instead of a CSV (no holdings file; HTTP 200, content type text/csv;charset=UTF-8, final URL https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/1467271812596.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund), treating the pull as failed; the cached list is 57 days old (as of 2026-10-29), refresh it with scripts/refresh_russell.py
 
 ## Global indexes
 
@@ -25,13 +25,13 @@
 
 ## Top calls
 
-### MU (Micron Technology, Inc.): **Bullish** (confidence 90, mispricing +68)
+### MU (Micron Technology, Inc.): **Bullish** (confidence 92, mispricing +68)
 *S&P 500, Technology, price 771.03*
 
 Above-peer quality (ROE, margins, growth); Analyst consensus sits +68% from the last close (45 analysts); Down 29% in 3 months; News flow is positive
-- [Opinion: Fundamentals Are “Strong Even in Tech,” per Tom Lee. Micron’s Bears May Have Crowded In Too Late](https://www.tikr.com/blog/opinion-fundamentals-are-strong-even-in-tech-per-tom-lee-microns-bears-may-have-crowded-in-too-late?ref=yahoofinance&tlnk=yf-261224-jhx2phq8)
-- [Sandisk Is Up 194% in 2026, but 70% Below Its June High. Take Profits, or Buy More?](https://www.tikr.com/blog/sandisk-is-up-194-in-2026-but-70-below-its-june-high-take-profits-or-buy-more?ref=yahoofinance&tlnk=yf-261224-ff3m2cj6)
-- [Micron, Broadcom, CrowdStrike Insiders Cash Out Millions As AI Stocks Regain Momentum](https://stocktwits.com/news-articles/markets/equity/micron-broadcom-crowd-strike-insiders-cash-out-millions-as-ai-stocks-regain-momentum/cNdk0o8Ra7W)
+- [Trump says he will sign the chip export bill. Will that reveal more Nvidias?](https://finance.yahoo.com/video/trump-says-he-will-sign-the-chip-export-bill-will-that-reveal-more-nvidias-182918658.html)
+- [Moderna's 700% moonshot and Nvidia's $1.2 trillion free fall are making 2026 the stock market's wildest ride in years](https://finance.yahoo.com/markets/article/modernas-700-moonshot-and-nvidias-12-trillion-free-fall-are-making-2026-the-stock-markets-wildest-ride-in-years-130000242.html)
+- [This Analyst Picks Bloom Energy As His ‘Single Best Idea’ For 2027, Broadcom ‘Safest’ Bet](https://stocktwits.com/news-articles/markets/equity/this-analyst-picks-bloom-energy-as-his-single-best-idea-for-2027-broadcom-safest-bet/cNdleYWRaJt)
 
 ### BLBD (Blue Bird Corporation): **Bullish** (confidence 80, mispricing +65)
 *Russell 2000, Industrials, price 38.01*
@@ -45,9 +45,9 @@ forward P/E 8.0x is cheap vs Industrials peers; Above-peer quality (ROE, margins
 *Russell 2000, Consumer Cyclical, price 4.25*
 
 FCF yield 47.3% is cheap vs Consumer Cyclical peers; Analyst consensus sits +71% from the last close (12 analysts); Down 22% in 3 months; News flow is positive
+- [Is Dauch (DCH) Trading At A Discount To Its Sales?](https://finance.yahoo.com/markets/stocks/articles/dauch-dch-trading-discount-sales-110921503.html)
 - [Dauch (DCH): Can $100 Million in Annualized Savings Unlock Einhorn’s Turnaround Bet?](https://finance.yahoo.com/markets/stocks/articles/dauch-dch-100-million-annualized-115406217.html)
 - [Dauch (DCH) Stock Could Be Cheap As Cost Savings Come Into Focus](https://finance.yahoo.com/markets/stocks/articles/dauch-dch-stock-could-cheap-041145929.html)
-- [Dauch (DCH) Trades at Just 4× Estimated 2027 Earnings. What’s Holding It Back?](https://finance.yahoo.com/markets/stocks/articles/dauch-dch-trades-just-4-212450568.html)
 
 ### SM (SM Energy Company): **Bullish** (confidence 89, mispricing +63)
 *Russell 2000, Energy, price 29.69*
@@ -57,13 +57,13 @@ forward P/E 3.9x is cheap vs Energy peers; FCF yield 28.6% is cheap vs Energy pe
 - [SM Energy Company (SM) is Attracting Investor Attention: Here is What You Should Know](https://finance.yahoo.com/markets/stocks/articles/sm-energy-company-sm-attracting-130005584.html)
 - [Why BKV Stock Bounced Back Today](https://www.fool.com/investing/2026/12/08/why-bkv-stock-bounced-back-today/)
 
-### CRM (Salesforce, Inc.): **Bullish** (confidence 81, mispricing +61)
+### CRM (Salesforce, Inc.): **Bullish** (confidence 82, mispricing +61)
 *S&P 500, Technology, price 153.80*
 
 FCF yield 13.9% is cheap vs Technology peers; Analyst consensus sits +59% from the last close (54 analysts); Down 35% in 3 months; News flow is positive
-- [Salesforce (CRM) Deepens Its AI Push With A Security Acquisition](https://finance.yahoo.com/technology/ai/articles/salesforce-crm-deepens-ai-push-220909875.html)
-- [Docusign vs. Synopsys: Which Tech Stock Is a Better Buy for 2027?](https://www.fool.com/coverage/better-buy/2026/12/23/docusign-vs-synopsys-which-tech-stock-is-a-better-buy-for-2027/)
-- [HubSpot Stock Is at Its Lowest Since April 2020, and Its Profit Just Jumped Fivefold. Buy the Dip?](https://247wallst.com/investing/2026/12/23/hubspot-stock-is-at-its-lowest-since-april-2020-and-its-profit-just-jumped-fivefold-buy-the-dip/)
+- [Blancato Reverses His Salesforce Pick Over Software Disruption Fears](https://finance.yahoo.com/video/blancato-reverses-salesforce-pick-over-183814610.html)
+- [Will Oracle Stock Recover After Losing Half Its Value?](https://www.trefis.com/stock/orcl/articles/638423/will-oracle-stock-recover-after-losing-half-its-value/2026-12-24)
+- [Is Salesforce Stock Still Worth Holding?](https://www.trefis.com/stock/crm/articles/638394/is-salesforce-stock-still-worth-holding/2026-12-24)
 
 ### GNL (Global Net Lease, Inc.): **Bullish** (confidence 68, mispricing +61)
 *Russell 2000, Real Estate, price 6.04*
@@ -73,21 +73,21 @@ FCF yield 23.3% is cheap vs Real Estate peers; Analyst consensus sits +51% from 
 - [Is Global Net Lease (GNL) Stock Below Fair Value On Sales?](https://finance.yahoo.com/real-estate/articles/global-net-lease-gnl-stock-161807752.html)
 - [Why Global Net Lease Bears Were Right Before The Drop](https://finance.yahoo.com/markets/stocks/articles/why-global-net-lease-bears-201243315.html)
 
-### APTV (Aptiv PLC): **Bullish** (confidence 79, mispricing +59)
+### APTV (Aptiv PLC): **Bullish** (confidence 80, mispricing +59)
 *S&P 500, Consumer Cyclical, price 37.31*
 
 FCF yield 20.8% is cheap vs Consumer Cyclical peers; Analyst consensus sits +49% from the last close (19 analysts); News flow is positive
+- [Is Amphenol Stock Priced Right Against Its Peers?](https://www.trefis.com/stock/aph/articles/638234/is-amphenol-stock-priced-right-against-its-peers/2026-12-24)
 - [Aptiv PLC (APTV) Falls More Steeply Than Broader Market: What Investors Need to Know](https://finance.yahoo.com/markets/stocks/articles/aptiv-plc-aptv-falls-more-215005797.html)
 - [BlackBerry's Improving Cash Generation Expands Investment Capacity](https://finance.yahoo.com/markets/stocks/articles/blackberrys-improving-cash-generation-expands-145700002.html)
-- [Can BlackBerry Sustain Revenue Growth After Its 15% Q3 Increase?](https://finance.yahoo.com/markets/stocks/articles/blackberry-sustain-revenue-growth-15-135200902.html)
 
-### NVDA (NVIDIA Corporation): **Bullish** (confidence 71, mispricing +59)
+### NVDA (NVIDIA Corporation): **Bullish** (confidence 81, mispricing +59)
 *S&P 500, Technology, price 140.81*
 
-P/B 12.2x is rich vs Technology peers; Above-peer quality (ROE, margins, growth); Analyst consensus sits +64% from the last close (58 analysts); Down 37% in 3 months; News flow is negative, check whether it is already priced in
-- [Is Lowe's Stock a Buy Before 2027?](https://www.fool.com/investing/2026/12/24/is-lowes-stock-a-buy-before-2027/)
-- [Prediction: Berkshire Hathaway Stock Rises at Least 20% by the End of 2028](https://www.fool.com/investing/2026/12/24/prediction-berkshire-hathaway-stock-rises-at-least-20-by-the-end-of-2028/)
-- [Could a $10,000 Investment in Nvidia Set You Up for Life?](https://www.fool.com/investing/2026/12/24/could-a-usd10-000-investment-in-nvidia-set-you-up-for-life/)
+P/B 12.2x is rich vs Technology peers; Above-peer quality (ROE, margins, growth); Analyst consensus sits +64% from the last close (58 analysts); Down 37% in 3 months; News flow is positive
+- [Investors shouldn't obsess over CEOs. Look at Nvidia and American Express.](https://finance.yahoo.com/video/investors-shouldnt-obsess-over-ceos-look-at-nvidia-and-american-express-183727717.html)
+- [Will Nvidia be able to hold on to its growth narrative in 2027?](https://finance.yahoo.com/video/will-nvidia-be-able-to-hold-on-to-its-growth-narrative-in-2027-183540930.html)
+- [Trump says he'll sign sweeping AI chips export bill: Report](https://finance.yahoo.com/markets/article/trump-says-he-will-sign-sweeping-ai-chips-export-bill-report-183342997.html)
 
 ### DAN (Dana Incorporated): **Bullish** (confidence 74, mispricing +58)
 *Russell 2000, Consumer Cyclical, price 21.96*
@@ -97,6 +97,14 @@ FCF yield 29.9% is cheap vs Consumer Cyclical peers; Analyst consensus sits +53%
 - [Dana (DAN) Stock May Be Undervalued Against Its Sales Story](https://finance.yahoo.com/markets/stocks/articles/dana-dan-stock-may-undervalued-081458154.html)
 - [The Dates That Matter Most For Eaton Stock](https://www.trefis.com/stock/etn/articles/630064/the-dates-that-matter-most-for-eaton-stock/2026-12-01)
 
+### FUN (Six Flags Entertainment Corpora): **Bullish** (confidence 58, mispricing +58)
+*Russell 2000, Consumer Cyclical, price 8.99*
+
+FCF yield 57.4% is cheap vs Consumer Cyclical peers; Below-peer quality, could be a value trap; Analyst consensus sits +55% from the last close (13 analysts); Down 27% in 3 months
+- [What Is The Biggest Threat To DIS Stock?](https://www.trefis.com/stock/dis/articles/638253/what-is-the-biggest-threat-to-dis-stock/2026-12-24)
+- [Six Flags Stock Sank 7% After CNN Said It Left Out or Played Down Severe X2 Coaster Injuries](https://247wallst.com/investing/2026/12/23/six-flags-stock-sank-7-after-cnn-said-it-left-out-or-played-down-severe-x2-coaster-injuries/)
+- [Update: Market Chatter: Six Flags Failed to Report Serious X2 Roller Coaster Injuries to California Regulators](https://finance.yahoo.com/markets/stocks/articles/market-chatter-six-flags-failed-083959277.html)
+
 ### HWC (Hancock Whitney Corporation): **Bullish** (confidence 70, mispricing +57)
 *Russell 2000, Financial Services, price 50.97*
 
@@ -104,14 +112,6 @@ Analyst consensus sits +51% from the last close (10 analysts); Down 30% in 3 mon
 - [Hancock Whitney (HWC) Stock May Be Undervalued As Earnings Face A Reality Check](https://finance.yahoo.com/markets/stocks/articles/hancock-whitney-hwc-stock-may-161109725.html)
 - [Trustmark (TRMK) Stock Looks Cheap Even With Merger Scrutiny](https://finance.yahoo.com/markets/stocks/articles/trustmark-trmk-stock-looks-cheap-001737838.html)
 - [Hancock Whitney Hits 52-Week Low: How to Approach HWC Stock Now?](https://finance.yahoo.com/markets/stocks/articles/hancock-whitney-hits-52-week-123100903.html)
-
-### FUN (Six Flags Entertainment Corpora): **Bullish** (confidence 58, mispricing +57)
-*Russell 2000, Consumer Cyclical, price 8.99*
-
-FCF yield 57.4% is cheap vs Consumer Cyclical peers; Below-peer quality, could be a value trap; Analyst consensus sits +55% from the last close (13 analysts); Down 27% in 3 months
-- [Six Flags Stock Sank 7% After CNN Said It Left Out or Played Down Severe X2 Coaster Injuries](https://247wallst.com/investing/2026/12/23/six-flags-stock-sank-7-after-cnn-said-it-left-out-or-played-down-severe-x2-coaster-injuries/)
-- [Update: Market Chatter: Six Flags Failed to Report Serious X2 Roller Coaster Injuries to California Regulators](https://finance.yahoo.com/markets/stocks/articles/market-chatter-six-flags-failed-083959277.html)
-- [Six Flags stock falls on report of undisclosed X2 roller coaster injuries](https://finance.yahoo.com/markets/stocks/articles/six-flags-stock-falls-report-212235919.html)
 
 ### CYH (Community Health Systems, Inc.): **Bullish** (confidence 57, mispricing +57)
 *Russell 2000, Healthcare, price 1.43*
@@ -173,7 +173,7 @@ P/B 8.6x is rich vs Financial Services peers; Below-peer quality, could be a val
 
 - **SGRY** Bullish (100): Price is 5.5% above its 20-day average; Momentum: +7.2% over 5 days, +7.9% over 10 days; RSI(14) is 76 (stretched)
 - **SMTI** Bullish (99): Momentum: +4.7% over 5 days, +5.0% over 10 days; Price is 4.8% above its 20-day average; RSI(14) is 76 (stretched)
-- **GPRO** Bullish (98): Price is 43.3% above its 20-day average; Momentum: +50.8% over 5 days, +46.3% over 10 days; Volume is 10.3x its 20-day average on a up day
+- **GPRO** Bullish (98): Price is 43.3% above its 20-day average; Momentum: +50.8% over 5 days, +46.3% over 10 days; Volume is 10.4x its 20-day average on a up day
 - **MDXG** Bullish (96): Price is 16.6% above its 20-day average; Momentum: +17.4% over 5 days, +21.5% over 10 days; Volume is 2.7x its 20-day average on a up day
 - **NUAI** Bullish (96): Price is 13.9% above its 20-day average; Momentum: +22.5% over 5 days, +7.1% over 10 days; Volume is 3.4x its 20-day average on a up day
 - **DJT** Bearish (0): Price is 37.6% below its 20-day average; Momentum: -30.3% over 5 days, -35.2% over 10 days; RSI(14) is 24 (washed out)
@@ -197,21 +197,21 @@ P/B 8.6x is rich vs Financial Services peers; Below-peer quality, could be a val
 
 ## Unusual movers
 
-- **GPRO** +56.0%: Unusual volume 19.8x, Overbought RSI 72, Big move +56.0%
-- **LVWR** -46.1%: Gap down -20.1%, At 52-week low, Oversold RSI 7, Big move -46.1%
+- **GPRO** +56.0%: Unusual volume 20.1x, Big move +56.0%
 - **SOC** +29.2%: Unusual volume 2.1x, Gap up +9.1%, Big move +29.2%
 - **AVXL** +29.2%: Big move +29.2%
 - **BNAI** -21.1%: Gap down -7.4%, Big move -21.1%
 - **MDXG** +19.9%: Unusual volume 3.0x, Gap up +12.0%, Big move +19.9%
 - **EVGO** +18.5%: Gap up +9.7%, Big move +18.5%
-- **ALOY** +18.5%: Unusual volume 3.5x, Gap up +10.6%, Big move +18.5%
+- **ALOY** +18.5%: Unusual volume 3.6x, Gap up +10.6%, Big move +18.5%
 - **FBYD** -15.6%: Big move -15.6%
-- **CRML** +14.3%: Unusual volume 7.9x, Gap up +15.5%, Big move +14.3%
+- **CRML** +14.3%: Unusual volume 8.0x, Gap up +15.5%, Big move +14.3%
 - **IHRT** -13.9%: Big move -13.9%
 - **PSIX** +13.3%: Big move +13.3%
 - **CABO** -12.8%: Gap down -3.1%, Big move -12.8%
-- **LFMD** +12.4%: Overbought RSI 71, Big move +12.4%
-- **DJT** -12.4%: Unusual volume 4.0x, At 52-week low, Oversold RSI 9, Big move -12.4%
+- **LFMD** +12.4%: Big move +12.4%
+- **DJT** -12.4%: Unusual volume 4.0x, At 52-week low, Oversold RSI 24, Big move -12.4%
+- **EOSE** +12.2%: Big move +12.2%
 
 ## Track record
 
@@ -223,14 +223,14 @@ Not investment advice. Calls are graded from the next trading day's close.
   "trading_days": 37,
   "status": "still noise",
   "note": "Only 37 trading days of calls so far (need 60). Treat results as noise.",
-  "hit_rate_5d": 0.547,
-  "avg_alpha_5d": 0.0059,
-  "n_5d": 1579,
+  "hit_rate_5d": 0.548,
+  "avg_alpha_5d": 0.006,
+  "n_5d": 1578,
   "hit_rate_20d": 0.562,
   "avg_alpha_20d": 0.016,
   "n_20d": 749,
   "open_win_rate": 0.548,
-  "open_avg_alpha": 0.0136,
+  "open_avg_alpha": 0.0141,
   "by_lens": {
     "mispricing": {
       "calls": 436,
@@ -245,14 +245,14 @@ Not investment advice. Calls are graded from the next trading day's close.
     },
     "short_term": {
       "calls": 810,
-      "hit_rate_5d": 0.543,
-      "avg_alpha_5d": 0.0064,
-      "n_5d": 626,
+      "hit_rate_5d": 0.544,
+      "avg_alpha_5d": 0.0066,
+      "n_5d": 625,
       "hit_rate_20d": 0.532,
       "avg_alpha_20d": 0.0,
       "n_20d": 297,
       "open_win_rate": 0.503,
-      "open_avg_alpha": 0.0
+      "open_avg_alpha": 0.0013
     },
     "swing": {
       "calls": 810,

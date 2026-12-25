@@ -43,11 +43,11 @@
      "hits": 158
     },
     "5": {
-     "avg_excess_pct": 0.64,
-     "ci_high_pct": 58.2,
-     "ci_low_pct": 50.4,
-     "graded": 626,
-     "hit_rate_pct": 54.3,
+     "avg_excess_pct": 0.66,
+     "ci_high_pct": 58.3,
+     "ci_low_pct": 50.5,
+     "graded": 625,
+     "hit_rate_pct": 54.4,
      "hits": 340
     },
     "60": {
@@ -2809,7 +2809,7 @@
  },
  "min_days": 60,
  "note": "Only 37 trading days of calls so far (need 60). Treat results as noise.",
- "pending": 477,
+ "pending": 478,
  "sample": false,
  "status": "still noise",
  "trading_days": 37,

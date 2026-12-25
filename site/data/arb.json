@@ -1,6 +1,6 @@
 {
  "as_of": "2026-12-23",
- "generated_at": "2026-12-24T11:03:12Z",
+ "generated_at": "2026-12-25T01:47:52Z",
  "deals_as_of": "2026-11-03",
  "about": "Pending US public-company acquisitions. Terms come only from SEC filings and the companies' press releases. verified is true only where the value was read in the raw text of the linked source; anything read only through a summary, or taken from price data, is marked Unverified with a note. Pending means no completion (Item 2.01) or termination (Item 1.02) 8-K was found on EDGAR as of as_of. Not investment advice.",
  "close_date_rule": "When a source states a period instead of a date, by_date is the last day of that period (for example first half of 2027 is 2027-06-30).",
@@ -131,8 +131,8 @@
     "offer_value": 167.0,
     "spread_usd": -0.12,
     "spread": -0.000718,
-    "days_to_close": 188,
-    "annualized": -0.001394,
+    "days_to_close": 187,
+    "annualized": -0.001401,
     "implied_chance": 1.0,
     "open_steps": 2,
     "kind": "cash",
@@ -272,8 +272,8 @@
     "offer_value": 18.9,
     "spread_usd": 0.59,
     "spread": 0.032223,
-    "days_to_close": 97,
-    "annualized": 0.121251,
+    "days_to_close": 96,
+    "annualized": 0.122514,
     "implied_chance": 0.9091,
     "open_steps": 3,
     "kind": "cash",
@@ -407,140 +407,9 @@
     "offer_value": 105.0,
     "spread_usd": 0.74,
     "spread": 0.007098,
-    "days_to_close": 97,
-    "annualized": 0.026708,
+    "days_to_close": 96,
+    "annualized": 0.026986,
     "implied_chance": 0.9769,
-    "open_steps": 2,
-    "kind": "cash",
-    "price_date": "2026-12-23"
-   }
-  },
-  {
-   "id": "LNTH",
-   "status": "pending",
-   "acquirer": {
-    "value": "Curium US Holdings LLC",
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "acquirer_ticker": {
-    "value": null,
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Private buyer; no listed ticker."
-   },
-   "target": {
-    "value": "Lantheus Holdings, Inc.",
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "target_ticker": {
-    "value": "LNTH",
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "cash_per_share": {
-    "value": 102.5,
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "exchange_ratio": {
-    "value": null,
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "note": "Cash plus a CVR, no stock."
-   },
-   "cvr": {
-    "value": "One non-transferable CVR per share: up to $12.00 in cash on specified commercial milestones through 2030. Not valued here.",
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "agreement_date": {
-    "value": "2026-08-03",
-    "source_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-   },
-   "announce_date": {
-    "value": "2026-08-03",
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true
-   },
-   "announced_after_close": {
-    "value": false,
-    "source_url": "https://finance.yahoo.com/quote/LNTH/history/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Not material here: the release names May 21, 2026 as the unaffected date."
-   },
-   "expected_close": {
-    "value": "first half of 2027",
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": true,
-    "by_date": "2027-06-30"
-   },
-   "unaffected_price": {
-    "value": 94.47,
-    "source_url": "https://www.curiumpharma.com/curium-merge-lantheus/",
-    "as_of": "2026-11-03",
-    "verified": false,
-    "note": "Close on the unaffected date the release names (2026-05-21), from Yahoo Finance (yfinance, unadjusted). The number itself is not stated in the sources read. The release names May 21, 2026, the last trading day before the first media report of a possible sale, as the unaffected date (21% premium on the total consideration of up to $114.50).",
-    "date": "2026-05-21"
-   },
-   "steps": [
-    {
-     "name": "Stockholder vote",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526421732/d183496d8k.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Approved October 14, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "HSR",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526428324/d19181d8k.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "FTC Second Requests received October 21, 2026. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Other competition and foreign investment approvals",
-     "status": "open",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Read only through a summarizing fetch of the filing, not checked against its raw text."
-    },
-    {
-     "name": "Financing",
-     "status": "done",
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
-     "as_of": "2026-11-03",
-     "verified": false,
-     "note": "Not a closing condition per the proxy. Read only through a summarizing fetch of the filing, not checked against its raw text."
-    }
-   ],
-   "proxy_url": "https://www.sec.gov/Archives/edgar/data/1521036/000119312526384284/d180727ddefm14a.htm",
-   "calc": {
-    "target_price": 102.35,
-    "acquirer_price": null,
-    "offer_value": 102.5,
-    "spread_usd": 0.15,
-    "spread": 0.001466,
-    "days_to_close": 188,
-    "annualized": 0.002845,
-    "implied_chance": 0.9813,
     "open_steps": 2,
     "kind": "cash",
     "price_date": "2026-12-23"
@@ -679,8 +548,8 @@
     "offer_value": 59.964,
     "spread_usd": -0.046,
     "spread": -0.000767,
-    "days_to_close": 7,
-    "annualized": -0.039969,
+    "days_to_close": 6,
+    "annualized": -0.04663,
     "implied_chance": 1.0,
     "open_steps": 3,
     "kind": "stock",
@@ -821,8 +690,8 @@
     "offer_value": 20.35,
     "spread_usd": 0.07,
     "spread": 0.003452,
-    "days_to_close": 97,
-    "annualized": 0.012988,
+    "days_to_close": 96,
+    "annualized": 0.013123,
     "implied_chance": 0.8627,
     "open_steps": 2,
     "kind": "cash",
@@ -846,6 +715,10 @@
   {
    "id": "HZO",
    "reason": "no recent price for target HZO (deal closed or delisted?)"
+  },
+  {
+   "id": "LNTH",
+   "reason": "no recent price for target LNTH (deal closed or delisted?)"
   },
   {
    "id": "BOW",
