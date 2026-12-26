@@ -384,7 +384,7 @@
     app.innerHTML = '<section class="hero"><h1>Look up <em>any</em> name.</h1>' +
       '<p class="lede">Type a ticker to see the mispricing score, both technical horizons, the reasons behind each score, and its last 60 closes.</p>' +
       '<form class="search" id="f" autocomplete="off"><input type="search" id="q" list="tl" placeholder="Try ' + esc(picks[0] || "a ticker") + '" aria-label="Ticker" value="' + esc(sym || "") + '"><datalist id="tl">' + keys.map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist></form>" +
-      '<div class="sugg">' + picks.map(function (p) { return '<button type="button" data-t="' + esc(p) + '">' + esc(p) + "</button>"; }).join("") + '</div><div id="res"></div></section>';
+      '<div class="sugg">' + picks.map(function (p) { return '<button type="button" data-t="' + esc(p) + '">' + esc(p) + "</button>"; }).join("") + '</div><p class="sr" id="lstat" role="status"></p><div id="res"></div></section>';
     var q = document.getElementById("q"), res = document.getElementById("res");
     function show(v) {
       v = (v || "").trim().toUpperCase();
@@ -399,7 +399,9 @@
       if (window.V5) V5.link(res, v);
     }
     q.addEventListener("input", function () { show(q.value); });
-    document.getElementById("f").addEventListener("submit", function (e) { e.preventDefault(); if (!q.value.trim()) { res.innerHTML = '<p class="note">Type a ticker first.</p>'; return; } show(q.value); });
+    /* a screen reader hears the answer to a search; the card itself is too long to read out */
+    function say() { var head = res.querySelector("h2"); document.getElementById("lstat").textContent = head ? "Showing " + head.textContent : res.textContent; }
+    document.getElementById("f").addEventListener("submit", function (e) { e.preventDefault(); if (!q.value.trim()) { res.innerHTML = '<p class="note">Type a ticker first.</p>'; say(); return; } show(q.value); say(); });
     [].forEach.call(app.querySelectorAll(".sugg button"), function (b) { b.addEventListener("click", function () { q.value = b.getAttribute("data-t"); show(q.value); }); });
     show(sym);
   }
