@@ -6,26 +6,29 @@
    "calls": 472,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.15,
-     "ci_high_pct": 56.9,
-     "ci_low_pct": 41.9,
-     "graded": 166,
-     "hit_rate_pct": 49.4,
-     "hits": 82
+     "avg_excess_pct": -0.17,
+     "ci_high_pct": 61.1,
+     "ci_low_pct": 37.5,
+     "graded": 65,
+     "graded_calls": 166,
+     "hit_rate_pct": 49.2,
+     "hits": 32
     },
     "5": {
-     "avg_excess_pct": 0.25,
-     "ci_high_pct": 62.3,
-     "ci_low_pct": 52.2,
-     "graded": 363,
-     "hit_rate_pct": 57.3,
-     "hits": 208
+     "avg_excess_pct": 0.33,
+     "ci_high_pct": 59.1,
+     "ci_low_pct": 43.9,
+     "graded": 161,
+     "graded_calls": 363,
+     "hit_rate_pct": 51.6,
+     "hits": 83
     },
     "60": {
      "avg_excess_pct": null,
      "ci_high_pct": null,
      "ci_low_pct": null,
      "graded": 0,
+     "graded_calls": 0,
      "hit_rate_pct": null,
      "hits": 0
     }
@@ -35,26 +38,29 @@
    "calls": 870,
    "windows": {
     "20": {
-     "avg_excess_pct": -0.13,
-     "ci_high_pct": 57.4,
-     "ci_low_pct": 46.6,
-     "graded": 325,
-     "hit_rate_pct": 52.0,
-     "hits": 169
+     "avg_excess_pct": 0.77,
+     "ci_high_pct": 58.0,
+     "ci_low_pct": 45.9,
+     "graded": 258,
+     "graded_calls": 325,
+     "hit_rate_pct": 51.9,
+     "hits": 134
     },
     "5": {
      "avg_excess_pct": 0.51,
-     "ci_high_pct": 57.3,
-     "ci_low_pct": 49.8,
-     "graded": 685,
-     "hit_rate_pct": 53.6,
-     "hits": 367
+     "ci_high_pct": 54.9,
+     "ci_low_pct": 46.4,
+     "graded": 537,
+     "graded_calls": 685,
+     "hit_rate_pct": 50.7,
+     "hits": 272
     },
     "60": {
      "avg_excess_pct": null,
      "ci_high_pct": null,
      "ci_low_pct": null,
      "graded": 0,
+     "graded_calls": 0,
      "hit_rate_pct": null,
      "hits": 0
     }
@@ -64,26 +70,29 @@
    "calls": 870,
    "windows": {
     "20": {
-     "avg_excess_pct": 3.82,
-     "ci_high_pct": 67.0,
-     "ci_low_pct": 56.5,
-     "graded": 325,
-     "hit_rate_pct": 61.8,
-     "hits": 201
+     "avg_excess_pct": 1.56,
+     "ci_high_pct": 61.1,
+     "ci_low_pct": 44.1,
+     "graded": 129,
+     "graded_calls": 325,
+     "hit_rate_pct": 52.7,
+     "hits": 68
     },
     "5": {
-     "avg_excess_pct": 0.69,
-     "ci_high_pct": 56.0,
-     "ci_low_pct": 48.5,
-     "graded": 685,
+     "avg_excess_pct": 0.72,
+     "ci_high_pct": 57.7,
+     "ci_low_pct": 46.9,
+     "graded": 321,
+     "graded_calls": 685,
      "hit_rate_pct": 52.3,
-     "hits": 358
+     "hits": 168
     },
     "60": {
      "avg_excess_pct": null,
      "ci_high_pct": null,
      "ci_low_pct": null,
      "graded": 0,
+     "graded_calls": 0,
      "hit_rate_pct": null,
      "hits": 0
     }
@@ -91,6 +100,11 @@
   }
  },
  "calls_logged": 2212,
+ "correction": {
+  "date": "2026-12-29",
+  "old_graded": 325,
+  "old_hit_rate_pct": 61.8
+ },
  "disclaimer": "Not investment advice.",
  "entry_rule": "first close after the signal on a day when both the stock and the S&P 500 closed",
  "first_grades": {
@@ -2810,9 +2824,12 @@
  "min_days": 60,
  "note": "Only 39 trading days of calls so far (need 60). Treat results as noise.",
  "pending": 479,
+ "round_trip_pct": 0.3,
+ "rule_version": 2,
  "sample": false,
  "status": "still noise",
  "trading_days": 39,
+ "ungraded_overdue": 10,
  "windows": [
   5,
   20,

@@ -70,19 +70,21 @@ def test_weekly_groups_calls_by_monday_and_only_grades_five_days():
     one = {"date": "2026-11-06", "lens": "swing", "call": "Bearish"}
     two = {**one, "date": "2026-11-02", "call": "Bullish"}
     three = {**one, "date": "2026-11-09"}
+    flags = {"hit": True, "counted": True}
     stock = {"history": [one, two, three], "graded": [
-        {**one, "window": 5, "excess": 0.04}, {**one, "window": 20, "excess": 0.05},
-        {**two, "window": 5, "excess": -0.01}]}
+        {**one, "window": 5, "excess": 0.04, **flags}, {**one, "window": 20, "excess": 0.05, **flags},
+        {**two, "window": 5, "excess": -0.01, "hit": False, "counted": True}]}
     result = run(f'A.weekly({json.dumps({"ABC": stock})},"2026-12-01",3)')
     assert result == [
-        {"monday": "2026-11-09", "calls": 1, "graded": 0, "hits": 0, "ties": 0},
-        {"monday": "2026-11-02", "calls": 2, "graded": 2, "hits": 1, "ties": 0}]
+        {"monday": "2026-11-09", "calls": 1, "graded": 0, "bets": 0, "hits": 0},
+        {"monday": "2026-11-02", "calls": 2, "graded": 2, "bets": 2, "hits": 1}]
 
 
-def test_weekly_exposes_rounded_zero_and_rejects_missing_or_duplicate_calls():
+def test_weekly_zero_gap_is_a_miss_and_rejects_missing_or_duplicate_calls():
     call = {"date": "2026-11-06", "lens": "swing", "call": "Bearish"}
-    stock = {"history": [call], "graded": [{**call, "window": 5, "excess": 0}]}
-    assert run(f'A.weekly({json.dumps({"X": stock})},"2026-11-30",1)')[0]["ties"] == 1
+    stock = {"history": [call], "graded": [{**call, "window": 5, "excess": 0, "hit": False, "counted": True}]}
+    week = run(f'A.weekly({json.dumps({"X": stock})},"2026-11-30",1)')[0]
+    assert week["bets"] == 1 and week["hits"] == 0  # a zero gap does not pay for the round trip
     for n, grades in [(2, stock["graded"]), (1, stock["graded"] * 2)]:
         data = json.dumps({"X": {**stock, "graded": grades}})
         with pytest.raises(subprocess.CalledProcessError):

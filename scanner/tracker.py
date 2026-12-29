@@ -6,7 +6,14 @@ technical rules, called a "lens") is logged with the signal date. Grading rules:
 * Entry is the first close after the signal date on a day when both the stock and
   the benchmark (SPY) closed (no trading at the signal's own close).
 * Windows are 5, 20 and 60 trading days counted from that entry close.
-* A Bullish call wins by beating SPY over the window, a Bearish call by lagging it.
+* A Bullish call wins by beating SPY over the window, a Bearish call by lagging it, in both cases by more
+  than a round trip's cost (record.ROUND_TRIP_COST). The excess returns themselves are before costs.
+* Hit rates count each bet once: a repeat call on the same ticker and direction whose entry falls inside the
+  window of one already counted is left out of n, the hit rate and the average (record.independent).
+* A stock that stops trading is graded at its last real close, then flat, against SPY to the end of the window. Only
+  when no close after the signal is known does the call count as a miss, with no return (_grade_stopped).
+* The open-call rate (open_win_rate, calls marked to the latest close) uses the same two rules, with the
+  longest window for repeats, since an open mark runs past every shorter window.
 * Under 60 trading days of history the whole record is "still noise".
 * data/picks.csv is append-only and hash-chained (see calllog.py).
 * Rows logged before this rule existed (entry_rule blank) keep the old same-day
@@ -21,7 +28,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import calllog, watchdog
+from . import calllog, record, watchdog
 from .labels import BEARISH, BULLISH, normalize, sign
 
 LEDGER = Path(__file__).resolve().parent.parent / "data" / "picks.csv"
@@ -31,6 +38,7 @@ HORIZONS = {"5d": 5, "20d": 20, "60d": 60}
 LENSES = ("mispricing", "short_term", "swing")
 MIN_DAYS = 60  # "still noise" until the log covers 60 trading days (the longest grading window)
 NEXT_CLOSE = "next_close"
+SILENT = 10  # sessions without a close before a stock counts as stopped (the longest exchange holidays are shorter)
 DI, TI, LI, RI = (COLS.index(c) for c in ("date", "ticker", "lens", "run_id"))
 
 
@@ -115,8 +123,72 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
     return bench.reindex(bench.index.union(index)).ffill().reindex(index).dropna()
 
 
-def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series) -> pd.DataFrame:
-    """history: {ticker: close series indexed by date}. Returns ledger with outcome columns."""
+def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None) -> None:
+    """Fill in `out` the windows that ended after a stock's last close, so a stock that stopped trading stays in the
+    record. Its return runs to the last real close and is flat from there; SPY runs to the end of the window.
+
+    The price source can forget a delisted stock altogether. Then the last close comes from the last scan's graded
+    ledger (`prior`), or else from the closes in the call log itself: the first logged close after the signal is the
+    entry, marked `late_entry` when it is not the next session. With no close after the signal in any of them the window is
+    a miss with no return. Rows with the old same-day entry (none in the log) are left alone."""
+    def known(v):
+        return v is not None and pd.notna(v)
+
+    rows = led.to_dict("records")
+    old = {(str(p["date"])[:10], p["ticker"], p["lens"]): p for p in (prior.to_dict("records") if prior is not None else [])}
+    logged = {}
+    for r in rows:
+        if known(r.get("entry")):
+            logged.setdefault(r["ticker"], {})[r["date"]] = float(r["entry"])
+    for i, r in enumerate(rows):
+        s, sg = hist.get(r["ticker"]), sign(r["call"])
+        gone = s is None or len(s) == 0
+        if not sg or r.get("entry_rule") != NEXT_CLOSE or not gone and (bench.index > s.index[-1]).sum() < SILENT:
+            continue
+        later = bench.index[bench.index > r["date"]]
+        if not len(later):
+            continue
+        p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
+        carried = gone and known(p.get("ret_now"))
+        start, closes, late = later[0], None, False
+        if known(out["entry_date"][i]):
+            start = pd.Timestamp(out["entry_date"][i])
+            closes = s.loc[start:]
+        elif carried:
+            start = pd.Timestamp(p["entry_date"])
+            late = bool(known(p.get("late_entry")) and p["late_entry"])
+        elif gone and any(d in logged.get(r["ticker"], {}) for d in later):
+            start = next(d for d in later if d in logged[r["ticker"]])
+            closes, late = pd.Series(logged[r["ticker"]]).sort_index().loc[start:], start != later[0]
+
+        def mark(end):
+            """(return, signed excess over SPY) from the entry to the last real close on or before end."""
+            ret = p["ret_now"] if carried else None if closes is None else closes.loc[:end].iloc[-1] / closes.iloc[0] - 1
+            return ret, None if ret is None else sg * (ret - (bench.asof(end) / bench.asof(start) - 1))
+
+        sessions, graded = bench.index[bench.index > start], False
+        for h, n in HORIZONS.items():
+            if known(out[f"hit_{h}"][i]):
+                continue
+            if carried and known(p.get(f"alpha_{h}")):
+                ret, rel = p[f"ret_{h}"], p[f"alpha_{h}"]
+            elif len(sessions) >= n + (SILENT if gone else 0):  # nothing at all may be one failed download: wait longer
+                ret, rel = mark(sessions[n - 1])
+            else:
+                continue
+            graded = True
+            out[f"ret_{h}"][i], out[f"alpha_{h}"][i] = ret, rel
+            out[f"hit_{h}"][i] = rel is not None and record.is_hit(rel)
+        out["ret_now"][i], out["alpha_now"][i] = mark(bench.index[-1])
+        if graded or out["ret_now"][i] is not None:
+            out["entry_date"][i] = str(start)[:10]
+            out["late_entry"][i] = late or None
+
+
+def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
+             prior: pd.DataFrame | None = None) -> pd.DataFrame:
+    """history: {ticker: close series indexed by date}. prior: the last scan's result of this function, for stocks the
+    price source no longer knows. Returns ledger with outcome columns."""
     if led.empty:
         return led
     led = led.copy()
@@ -157,12 +229,15 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series)
                 continue
             ret, bret = after.iloc[n - 1] / e - 1, b.loc[after.index[n - 1]] / be - 1
             rel = sg * (ret - bret)
-            out[f"ret_{h}"].append(ret); out[f"alpha_{h}"].append(rel); out[f"hit_{h}"].append(bool(rel > 0))
+            out[f"ret_{h}"].append(ret); out[f"alpha_{h}"].append(rel); out[f"hit_{h}"].append(record.is_hit(rel))
         if not legacy and len(a) < 2:  # entry bar only, nothing to mark yet
             out["ret_now"].append(None); out["alpha_now"].append(None)
         else:
             ret = a.iloc[-1] / e - 1
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
+    if len(bench):
+        out["late_entry"] = [None] * len(led)
+        _grade_stopped(led, out, hist, bench, prior)
     for k, v in out.items():
         led[k] = v
     return led
@@ -174,6 +249,28 @@ def trading_days(led: pd.DataFrame, bench: pd.Series) -> int:
         return 0
     b = _naive(bench)
     return int((b.index > led["date"].min()).sum())
+
+
+def once(df: pd.DataFrame, window: int) -> pd.DataFrame:
+    """The rows that count as separate bets over a window of that many sessions (record.independent)."""
+    if not len(df) or not {"ticker", "call", "entry_date"} <= set(df.columns):
+        return df
+    return df.iloc[record.independent(df[["ticker", "call", "entry_date"]].to_dict("records"), window, trading_day_after)]
+
+
+def regrade(ev: pd.DataFrame) -> pd.DataFrame:
+    """hit_* from alpha_* under the current rule (record.is_hit). A stored ledger graded under an older rule
+    (any excess above zero) then reads the same as a fresh evaluate(). A miss with no price at all has no excess and
+    stays a miss."""
+    out = ev.copy()
+    for col in HORIZONS:
+        a = out.get(f"alpha_{col}")
+        if a is None:
+            continue
+        hit = out.get(f"hit_{col}", [None] * len(out))
+        out[f"hit_{col}"] = [record.is_hit(float(v)) if pd.notna(v) else False if pd.notna(h) and not h else None
+                             for v, h in zip(a, hit)]
+    return out
 
 
 def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
@@ -189,20 +286,24 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
 
     def block(df):
         o = {}
-        for col in HORIZONS:
+        for col, window in HORIZONS.items():
             h = df.get(f"hit_{col}")
             if h is None:
                 continue
-            done = h.dropna()
-            if len(done):
-                o[f"hit_rate_{col}"] = round(float(done.astype(bool).mean()), 3)
-                o[f"avg_alpha_{col}"] = round(float(df[f"alpha_{col}"].dropna().mean()), 4)
-                o[f"n_{col}"] = int(len(done))
+            graded = once(df[h.notna()], window)
+            if len(graded):
+                o[f"hit_rate_{col}"] = round(float(graded[f"hit_{col}"].astype(bool).mean()), 3)
+                if graded[f"alpha_{col}"].notna().any():
+                    o[f"avg_alpha_{col}"] = round(float(graded[f"alpha_{col}"].dropna().mean()), 4)
+                o[f"n_{col}"] = int(len(graded))
+                o[f"n_all_{col}"] = int(h.notna().sum())
         if "alpha_now" in df:
-            a = df["alpha_now"].dropna()
-            if len(a):
-                o["open_win_rate"] = round(float((a > 0).mean()), 3)
+            marked = once(df[df["alpha_now"].notna()], max(HORIZONS.values()))
+            if len(marked):
+                a = marked["alpha_now"].astype(float)
+                o["open_win_rate"] = round(float(a.map(record.is_hit).mean()), 3)
                 o["open_avg_alpha"] = round(float(a.mean()), 4)
+                o["open_n"] = int(len(marked))
         return o
 
     out.update(block(ev))

@@ -161,7 +161,7 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
         missing = [t for t in led["ticker"].unique() if t not in hist]
         if missing:
             hist.update({t: d["Close"] for t, d in _cut(data.prices(missing), asof).items()})
-        ev = tracker.evaluate(led, hist, bench)
+        ev = tracker.evaluate(led, hist, bench, _last_grades())
         scorecard = tracker.scorecard(ev, tracker.trading_days(led, bench))
         ledger_rows = _clean_records(ev)
     except Exception as exc:  # the track record must not take the scan down; the ledger file is already safe
@@ -207,6 +207,8 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
         "scorecard": scorecard,
         "ledger": ledger_rows,
     }
+    if not ledger_rows and (last := _last_grades()) is not None and len(last):
+        result["last_ledger"] = _clean_records(last)  # a failed stage must not lose the last known closes
     LATEST.parent.mkdir(parents=True, exist_ok=True)
     LATEST.write_text(json.dumps(result, default=str))
     try:
@@ -277,6 +279,15 @@ def _clean(d: dict) -> dict:
             v = v.item()
         out[k] = v
     return out
+
+
+def _last_grades() -> pd.DataFrame | None:
+    """The graded ledger of the last scan (of the last good one after a failed tracker stage), or None: the only trace of a stock the price source has since dropped."""
+    try:
+        scan = json.loads(LATEST.read_text())
+        return pd.DataFrame(scan["ledger"] or scan.get("last_ledger"))
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def _clean_records(df: pd.DataFrame) -> list[dict]:

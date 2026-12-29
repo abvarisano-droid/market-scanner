@@ -6,6 +6,9 @@ The session calendar is a list of real NYSE sessions from scanner.paper.nyse_cal
 experiment_sessions(start); the first one is session 1 of the experiment. Holds are counted in
 those sessions, never in calendar days, and settle and plan_fills raise ValueError on a list with
 a weekend, a holiday or dates out of order.
+A VOID refunds the cost basis, so only a split or a halt on the lists `settle` takes can cause one. Any
+other crash is a real loss. A split missing from the lists books a false result: an exit after a gap of that
+size carries "split_suspected". A stock the feed dropped completely leaves at its entry open, "unpriced".
 Every function returns new journal row dicts (scanner.paper.journal.COLS) or numbers; the caller
 appends them. Existing rows are never recomputed: a key that already has a row yields nothing.
 
@@ -116,7 +119,7 @@ def equity(rows, bars, start_equity, arm, through):
     return account(rows, bars, start_equity, arm, through)["equity"]
 
 
-def _exit_row(pos, d, raw_price, reason, forced, held):
+def _exit_row(pos, d, raw_price, reason, forced, held, flags):
     net = costs.apply_cost(raw_price, "sell", pos["cost_bps"])
     proceeds = pos["shares"] * net
     cost = pos["shares"] * pos["entry_price"]
@@ -124,7 +127,7 @@ def _exit_row(pos, d, raw_price, reason, forced, held):
         "entry_session": pos["entry_session"], "exit_session": d, "reason": reason,
         "exit_price": raw_price, "net_price": net, "shares": pos["shares"],
         "entry_price": pos["entry_price"], "proceeds": proceeds, "pnl": proceeds - cost,
-        "forced_exit": forced, "sessions_held": held})
+        "forced_exit": forced, "sessions_held": held, **flags})
 
 
 def _void_row(pos, d, reason):
@@ -140,10 +143,9 @@ def _walk(pos, as_of, bm, sessions, index, splits, halts, max_hold, limit):
     last = min(idx0 + max_hold - 1, limit - 1)
     forced = idx0 + max_hold - 1 > limit - 1
     tb = bm.get(pos["ticker"], {})
-    for k in range(idx0, last + 1):
-        if k >= len(sessions):
-            return None
-        d = sessions[k]
+    seen, flags = None, {}  # the last real close so far; marks for the reviewer on the exit row
+    for k in range(idx0, len(sessions)):
+        d, held = sessions[k], k - idx0 + 1
         if d > as_of:
             return None
         if (pos["ticker"], d) in halts:
@@ -152,23 +154,35 @@ def _walk(pos, as_of, bm, sessions, index, splits, halts, max_hold, limit):
             return _void_row(pos, d, "split")
         bar = tb.get(d)
         if bar is None:
-            # The feed for as_of itself may just be late: retry tomorrow, VOID only older sessions.
-            return _void_row(pos, d, "missing bar") if d < as_of else None
+            if d == as_of:
+                return None  # the feed may just be late: retry tomorrow
+            if any(d < day <= as_of for day in tb):
+                continue  # it trades again later, so this is a gap in the feed
+            # No later bar and no confirmed halt: the stock stopped trading, so the position leaves at its last close.
+            if seen is not None:
+                return _exit_row(pos, d, seen, "no bar", False, held, flags)
+            if k < last:
+                continue  # the feed no longer knows the stock at all: it has until the end of the hold to come back
+            return _exit_row(pos, d, pos["open_price"], "no price", False, held, {**flags, "unpriced": True})
         _, o, h, lo, c = bar[:5]
+        if seen and not (RATIO_LO <= o / seen <= RATIO_HI):
+            # A gap of any size is a real result: only the splits and halts lists refund the cost basis. This one is
+            # also the size of a split, so the exit says that someone should check the lists.
+            flags = {"split_suspected": True}
+        seen = c
+        if k > last:  # the last session of the hold had no bar: out at the first open after it
+            return _exit_row(pos, d, o, "forced" if forced else "time", forced, held, flags)
         if k > idx0:
-            prev = tb.get(sessions[k - 1])
-            if prev and prev[4] > 0 and not (RATIO_LO <= o / prev[4] <= RATIO_HI):
-                return _void_row(pos, d, "split suspected")
             if o <= pos["stop"]:
-                return _exit_row(pos, d, o, "gap_stop", False, k - idx0 + 1)
+                return _exit_row(pos, d, o, "gap_stop", False, held, flags)
             if o >= pos["target"]:
-                return _exit_row(pos, d, pos["target"], "gap_target", False, k - idx0 + 1)
+                return _exit_row(pos, d, pos["target"], "gap_target", False, held, flags)
         if lo <= pos["stop"]:
-            return _exit_row(pos, d, pos["stop"], "stop", False, k - idx0 + 1)
+            return _exit_row(pos, d, pos["stop"], "stop", False, held, flags)
         if h >= pos["target"]:
-            return _exit_row(pos, d, pos["target"], "target", False, k - idx0 + 1)
+            return _exit_row(pos, d, pos["target"], "target", False, held, flags)
         if k == last:
-            return _exit_row(pos, d, c, "forced" if forced else "time", forced, k - idx0 + 1)
+            return _exit_row(pos, d, c, "forced" if forced else "time", forced, held, flags)
     return None
 
 

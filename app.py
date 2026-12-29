@@ -7,7 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from scanner import data, news_ai, pipeline, signals, universe, valuation
+from scanner import data, news_ai, pipeline, record, signals, tracker, universe, valuation
 from scanner.labels import COLOR as CALL_COLOR, normalize
 
 st.set_page_config(page_title="Market Scanner", page_icon="📈", layout="wide")
@@ -120,19 +120,21 @@ with tabs[3]:
 
 # ---------- track record ----------
 with tabs[4]:
-    sc = scan["scorecard"]
+    # rebuilt from the ledger under the current rules (cost and repeats), not the scorecard stored with the scan
+    _led = tracker.regrade(pd.DataFrame(scan["ledger"]))
+    sc = tracker.scorecard(_led, scan["scorecard"].get("trading_days")) if len(_led) else scan["scorecard"]
     m = st.columns(5)
     m[0].metric("Total calls", sc.get("total_picks", 0))
-    m[1].metric("Open win rate", pct(sc.get("open_win_rate")).lstrip("+"))
-    m[2].metric("Avg alpha (open)", pct(sc.get("open_avg_alpha")))
-    m[3].metric("20D hit rate", pct(sc.get("hit_rate_20d")).lstrip("+"), help=f"n={sc.get('n_20d', 0)}")
-    m[4].metric("60D hit rate", pct(sc.get("hit_rate_60d")).lstrip("+"), help=f"n={sc.get('n_60d', 0)}")
-    st.caption("A call is 'right' if it beat SPY in its direction: Bullish calls outperform, Bearish calls lag. Calls are graded from the first close after the signal on a day when both the stock and the S&P 500 closed. Under 21 trading days of history the record is still noise. Not investment advice.")
+    m[1].metric("Open win rate", pct(sc.get("open_win_rate")).lstrip("+"), help=f"n={sc.get('open_n', 0)} separate bets, after costs")
+    m[2].metric("Avg alpha (open, before costs)", pct(sc.get("open_avg_alpha")))
+    m[3].metric("20D hit rate", pct(sc.get("hit_rate_20d")).lstrip("+"), help=f"n={sc.get('n_20d', 0)} separate bets ({sc.get('n_all_20d', 0)} graded calls)")
+    m[4].metric("60D hit rate", pct(sc.get("hit_rate_60d")).lstrip("+"), help=f"n={sc.get('n_60d', 0)} separate bets ({sc.get('n_all_60d', 0)} graded calls)")
+    st.caption(f"A call is 'right' if it beat SPY in its direction by more than {100 * record.ROUND_TRIP_COST:g} point, a round trip's cost: Bullish calls outperform, Bearish calls lag. A repeat call on the same name and direction inside the window of a call already counted is the same bet and counts once. A stock that stops trading is graded at its last real close, or as a miss if none is known. Calls are graded from the first close after the signal on a day when both the stock and the S&P 500 closed. Calls made on the same day move together, so the true range is wider than the sample suggests. Under {tracker.MIN_DAYS} trading days of history the record is still noise: too early to tell skill from luck. Not investment advice.")
     st.info(f"{sc.get('status', 'still noise')}: {sc.get('note', '')}")
     led = pd.DataFrame(scan["ledger"])
     if not led.empty:
         led["call"] = led["call"].map(normalize)
-        led["verdict"] = led["alpha_now"].map(lambda a: "✅ right" if a and a > 0 else ("❌ wrong" if a is not None else "⏳"))
+        led["verdict"] = led["alpha_now"].map(lambda a: "✅ right" if a is not None and a == a and record.is_hit(a) else ("❌ wrong" if a is not None else "⏳"))
         cols = [c for c in ["date", "ticker", "call", "confidence", "entry", "ret_now", "alpha_now", "verdict",
                             "alpha_20d", "alpha_60d", "thesis"] if c in led]
         st.dataframe(led[cols].sort_values("date", ascending=False), width="stretch", hide_index=True,

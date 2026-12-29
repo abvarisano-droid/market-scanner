@@ -87,8 +87,13 @@ def allowance(looks: int) -> float:
 
 
 def _few(period) -> list[str]:
-    n = period["rule"]["round_trips"]
-    return [f"only {n} finished trades, {config.MIN_ROUND_TRIPS} are needed"] if n < config.MIN_ROUND_TRIPS else []
+    n, days = period["rule"]["round_trips"], period["rule"]["exit_days"]
+    if n < config.MIN_ROUND_TRIPS:
+        return [f"only {n} finished trades, {config.MIN_ROUND_TRIPS} are needed"]
+    if days < config.MIN_ROUND_TRIPS:
+        return [f"only {days} day(s) with a finished trade, {config.MIN_ROUND_TRIPS} are needed (names that leave on the "
+                "same day are one decision)"]
+    return []
 
 
 def _luck(period, looks: int) -> list[str]:
@@ -300,6 +305,7 @@ def report(out: dict) -> str:
         f"How it trades: decide after the close, fill at the next open, {out['cost_bps_per_side']:g} basis points per side, one equal slot per",
         "  name, no borrowing, idle cash earns nothing. Baselines use the same engine, days and costs.",
         "  Many names leaving on one day count as that many finished trades, though it was one decision.",
+        f"  So a verdict also needs {config.MIN_ROUND_TRIPS} different days with a finished trade in each period.",
         f"Data: {d['first_bar_used']} to {d['last_bar_used']}, prices {d['prices']}.",
         f"  Missing days, not filled in: {'; '.join(f'{n} {len(v)} ({v[0]})' for n, v in gaps.items()) or 'none'}.",
         f"  Names that start after the period does: {', '.join(late) or 'none'}.",

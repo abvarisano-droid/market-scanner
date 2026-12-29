@@ -29,7 +29,7 @@ SUMMARY = {
 }
 TRACK = {
     "asof": "2026-12-18", "calls_logged": 1822, "first_logged": "2026-10-30",
-    "by_lens": {"swing": {"calls": 720, "windows": {"20": {"graded": 238, "hit_rate_pct": 65.1, "avg_excess_pct": 5.42}}}},
+    "by_lens": {"swing": {"calls": 720, "windows": {"20": {"graded": 238, "hits": 155, "hit_rate_pct": 65.1, "avg_excess_pct": 5.42}}}},
 }
 
 

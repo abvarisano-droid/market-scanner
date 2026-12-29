@@ -12,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 from scanner import charts as charts_mod
-from scanner import tracker
+from scanner import record, tracker
 from scanner.labels import BANNED, BEARISH, BULLISH, normalize, round_price
 from scanner.tickerfile import file_stem
 
@@ -70,20 +70,22 @@ def diff_calls(led: pd.DataFrame) -> dict:
 
 
 def report_card(led: pd.DataFrame, trading_days: int) -> dict:
-    """Per lens graded count, hit rate and average excess return, using tracker.scorecard's own math."""
-    sc = tracker.scorecard(led, trading_days) if not led.empty else {"by_lens": {}}
+    """Per lens graded count (separate bets), hit rate and average excess return, using tracker.scorecard's own math
+    on hits regraded under the current cost rule."""
+    sc = tracker.scorecard(tracker.regrade(led), trading_days) if not led.empty else {"by_lens": {}}
     lenses = {}
     for lens in LENSES:
         v = sc.get("by_lens", {}).get(lens, {})
         w = {}
         for h, n in tracker.HORIZONS.items():
             hr, al = v.get(f"hit_rate_{h}"), v.get(f"avg_alpha_{h}")
-            w[str(n)] = {"graded": v.get(f"n_{h}", 0),
+            w[str(n)] = {"graded": v.get(f"n_{h}", 0), "graded_calls": v.get(f"n_all_{h}", 0),
                          "hit_rate_pct": None if hr is None else round(100 * hr, 1),
                          "avg_excess_pct": None if al is None else round(100 * al, 2)}
         lenses[lens] = {"calls": v.get("calls", 0), "windows": w}
     return {"trading_days": int(trading_days), "min_days": tracker.MIN_DAYS,
-            "still_noise": trading_days < tracker.MIN_DAYS, "lenses": lenses}
+            "still_noise": trading_days < tracker.MIN_DAYS, "lenses": lenses,
+            "round_trip_pct": round(100 * record.ROUND_TRIP_COST, 2)}
 
 
 def _f(v, d=2):
@@ -110,6 +112,17 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
     pages = {}
     if led.empty:
         return pages
+    led = tracker.regrade(led).reset_index(drop=True)
+    # each graded row carries the main record's two rules, so the weekly table can follow them: "hit" (beat SPY by
+    # more than a round trip) and "counted" (a separate bet, not a repeat inside a counted call's window, per lens)
+    counted = set()
+    for lens in LENSES:
+        for h, n in tracker.HORIZONS.items():
+            if f"hit_{h}" not in led:
+                continue
+            rows = led[(led["lens"] == lens) & led[f"hit_{h}"].notna()]
+            counted |= {(i, h) for i in tracker.once(rows, n).index}
+    led["_i"] = led.index
     for t, g in led.groupby("ticker"):
         rec = lookup.get(t) or {}
         cur = {}
@@ -125,10 +138,12 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
             item = {"date": r["d"], "lens": r["lens"], "call": r["call"], "score": _score(r)}
             hist.append(item)
             for h, n in tracker.HORIZONS.items():
-                if _clean(r.get(f"ret_{h}")) is not None:
+                if _clean(r.get(f"hit_{h}")) is not None:  # a miss with no price has no return and no excess
                     graded.append({"date": r["d"], "lens": r["lens"], "call": r["call"], "window": n,
-                                   "stock_return": round(float(r[f"ret_{h}"]), 4),
-                                   "excess": round(float(r[f"alpha_{h}"]), 4)})
+                                   "stock_return": _f(r[f"ret_{h}"], 4),
+                                   "excess": _f(r[f"alpha_{h}"], 4),
+                                   "hit": bool(r[f"hit_{h}"]), "counted": (r["_i"], h) in counted,
+                                   **({"late_entry": True} if r.get("late_entry") is True else {})})
                 elif "next_evaluation" not in item and r["call"] in (BULLISH, BEARISH):
                     item["next_evaluation"] = tracker.trading_day_after(tracker.expected_entry(r), n)
         pages[t] = {"name": _plain(rec.get("n") or t), "index": rec.get("i") or _clean(g["index"].iloc[0]),
