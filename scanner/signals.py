@@ -17,7 +17,7 @@ def technicals(df: pd.DataFrame) -> dict:
     avg_vol = float(v.iloc[-21:-1].mean()) if len(v) > 21 else np.nan
     prev_close = float(c.iloc[-2])
     return {
-        "price": last,
+        "price": last, "price_date": str(c.index[-1])[:10] if isinstance(c.index, pd.DatetimeIndex) else None,
         "chg_1d": ret(1), "chg_5d": ret(5), "chg_1m": ret(21), "chg_3m": ret(63), "chg_6m": ret(126),
         "gap": float(o.iloc[-1] / prev_close - 1),
         "vol_ratio": float(v.iloc[-1] / avg_vol) if avg_vol else np.nan,

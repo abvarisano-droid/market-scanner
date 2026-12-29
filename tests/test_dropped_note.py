@@ -33,6 +33,7 @@ def _site(tmp_path, flag):
 @pytest.mark.parametrize("flag", [False, True])
 def test_note_only_when_dropped(tmp_path, flag):
     root, asof = _site(tmp_path, flag)
+    universe = json.loads((root / "data" / "summary.json").read_text())["funnel"]["mispricing"]["universe"]
     srv = _serve(root)
     try:
         with pw.sync_playwright() as p:
@@ -52,7 +53,7 @@ def test_note_only_when_dropped(tmp_path, flag):
                     n = pg.locator(".dropnote").count()
                     assert n == (1 if flag else 0), (w, hash_)
                     if flag:
-                        assert pg.locator(".dropnote").inner_text() == f"Russell 2000 list unavailable on {asof}, this scan ran without it."
+                        assert pg.locator(".dropnote").inner_text() == f"Russell 2000 list unavailable on {asof}, this scan ran without it ({universe:,} stocks in the scan)."
                     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (w, hash_)
                 assert errs == [], errs
             br.close()
