@@ -12,11 +12,11 @@ Market Scanner operates in **dashboard mode**: calm, dense, and tabular.
 - **Neutral hierarchy**: Grays (`--bg`, `--surface`, `--surface-2`, `--text`, `--muted`, `--faint`) carry all layout structure, surfaces, and typographic hierarchy.
 - **Semantic direction**: Green (`--pos`) and orange (`--neg`) indicate market direction and hit/miss state only, always paired with a sign, arrow, or text label so color is never the sole carrier of meaning.
 - **Stale state**: Amber (`--warn`) is reserved strictly for stale data indicators and is always paired with words (for example, in `.asofbadge.stale` and `.stale-note`).
-- **Scope**: These rules govern the main scanner SPA ([style.css](site/style.css)), the landing market tape and Market view ([terminal.css](site/terminal.css)), and the merger arbitrage desk ([arb.css](site/arb.css)).
+- **Scope**: These rules govern the main scanner SPA ([style.css](site/style.css)), the range terminal on Today and the Market view ([terminal.css](site/terminal.css)), and the merger arbitrage desk ([arb.css](site/arb.css)).
 
 ## 2. Visual Theme & Atmosphere
 
-The visual tone is a quiet, dark quantitative desk. There is no glassmorphism, no neon glow, no drop-shadow elevation stack, and no decorative looping motion.
+The visual tone is a quiet, dark quantitative desk. There is no glassmorphism, no neon glow, no drop-shadow elevation stack, and no decorative looping motion. The one exception is the range terminal on Today (section 7).
 
 - **Flat layered elevation**: Depth is achieved through stepped dark surfaces (`--bg` -> `--surface` -> `--surface-2`) and crisp `1px` hairline borders (`--line`, `--line-strong`).
 - **Sharp containment**: Cards, tables, strips, chart boxes, and replay stages use `var(--r-panel)` (`12px`). Controls, inputs, tabs, chips, and buttons use `var(--r-control)` (`8px`). Internal data bars and small tags use `4px`, `2px`, or `1px` only where tightly constrained inside data visualizations.
@@ -98,7 +98,7 @@ Enforced scale (documented in [style.css](site/style.css) and guarded by `tests/
 | Role | Size | Weight | Family | Line Height |
 | --- | --- | --- | --- | --- |
 | Market regime `h1` (desktop) | `48px` | `500` | `--sans` | `1` |
-| Page `h1` (desktop) / `.hz .big` / `.tmbig` | `36px` | `500` | `--sans` / `--mono` | `1.15` / `1` |
+| Page `h1` (desktop) / `.hz .big` | `36px` | `500` | `--sans` / `--mono` | `1.15` / `1` |
 | Page `h1` (mobile) / `.stat .v` / `.lg-num` / `.mk-tile b` | `30px` | `500` | `--sans` / `--mono` | `1.15` / `1` |
 | Section `h2` (desktop) / `.stage .n` / `.cs b` / `.rgn` | `24px` | `500` | `--sans` / `--mono` | `1.2` / `1.1` |
 | Section `h2` (mobile) / `.listhead h3` / `.lcard b` | `20px` | `500` | `--sans` | `1.2` |
@@ -182,13 +182,12 @@ Strictly derived from the enforced scale in [style.css](site/style.css):
 
 | Breakpoint | Layout Behavior |
 | --- | --- |
-| `< 560px` | Terminal grid (`.tmgrid`) collapses to a single column; `.tmbig` scales down to `30px` |
 | `< 760px` | Mobile-first single column; `44px` touch targets enforced; bottom tab bar active; 2-column KPIs |
 | `>= 760px` | `32px` page padding; `h1` `36px`, `h2` `24px`; 2-col `.cols`/`.stats`, 3-col `.hzs`/`.lcards`/`.fgrid`, 4-col `.v8kpis` |
 | `>= 900px` | Desktop shell switches to CSS grid: `var(--rail) minmax(0, 1fr)` (`max-width: 1560px` centered with side hairlines) |
 | `900px` to `1365px` | Compact rail (`--rail: 200px`), `24px` canvas horizontal padding |
 | `>= 1500px` | Merger arb desk (`.arb-grid`) shows table beside sticky `380px` detail panel |
-| `>= 1600px` | Main canvas widens to `1360px`; landing view places `.v8kpis` in a `248px` right rail |
+| `>= 1600px` | Main canvas widens to `1360px` |
 
 ## 7. Motion & Reduced-Motion
 
@@ -198,10 +197,14 @@ Motion is restrained, functional, and strictly non-looping.
 - **Duration cap**: All UI transitions and animations are `<= 300ms`:
   - Press feedback (`.btn:active`, `.tab:active`, `.tg:active`, `.sec:active`): `120ms` (`transform: scale(.98)`)
   - View fade-in (`.fade`, `.cfang`, `.arb-panel.in`), bar growth (`.fill`), tooltip reveal (`.tip`), replay button hover (`.rgbtn`): `160ms` to `200ms`
-  - Replay frame dim (`.rgf`) and terminal badge transition (`.tmbadge`): `300ms`
+  - Replay frame dim (`.rgf`): `300ms`
 - **Composited properties only**: Animate `transform` and `opacity` (plus lightweight color/border hover transitions). Never animate width, height, padding, margin, or box-shadow on loops.
 - **No page-entrance choreography**: Elements render immediately in final position to keep perceived speed instant and CLS at `0`.
-- **No looping animations**: Status dots (`.dot`, `.tmdot`), skeletons (`.skel`), and logs do not pulse, shimmer, or bounce.
+- **No looping animations**: Status dots (`.dot`), skeletons (`.skel`), and logs do not pulse, shimmer, or bounce.
+- **One moving moment: the range terminal (`terminal.js`)**. A canvas under the scan figures on Today. It is the only looping motion on the page, asked for by Ashton on 2026-12-29:
+  - One cycle is `7400ms`: a linear `4800ms` sweep through 20 simulated trading days, a `1400ms` hold, a `1200ms` settle. Sway is at most `2px` and grows with distance from the last close, which never moves.
+  - Every price and path is real scan or bootstrap output. The panel always shows "Illustrative motion, not market data", "Not investment advice" and the scan date with Fresh or Stale.
+  - It loads after the page `load` event into a height reserved by `.tmhost`, has a pause button remembered while the page is open, and stops off screen and in a hidden tab. Reduced motion shows one still frame. Text and numbers around it never animate.
 - **Reduced motion (`prefers-reduced-motion: reduce`)**:
   - Globally disables all animations and transitions (`animation: none!important; transition: none!important`).
   - Active button press swaps `transform: scale(.98)` for `transform: none; opacity: .75`.
@@ -243,7 +246,7 @@ Motion is restrained, functional, and strictly non-looping.
 
 12. **Do not invent new color tokens or gradients.** Never add purple accents, rainbow charts, or neon glows.
 13. **Do not use glassmorphism or heavy drop shadows.** No `backdrop-filter: blur(...)` or blurred outer card shadows.
-14. **Do not add looping animations.** No pulsing dots, shimmering skeletons, rotating badges, or marquee tickers.
+14. **Do not add looping animations.** The range terminal is the only one. No pulsing dots, shimmering skeletons, rotating badges, or marquee tickers.
 15. **Do not ship page-entrance choreography.** Never stagger-fade sections in on initial load.
 16. **Do not use bold weights (`600`, `700`, `800`) or italic headings.** Let the restrained scale do the work.
 17. **Do not use `--warn` for generic decoration.** `--warn` means stale data only, always with explicit words.

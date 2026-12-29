@@ -318,7 +318,8 @@
       '<form class="search lsearch" id="lf" autocomplete="off" role="search"><label class="sr" for="lq">Ticker</label><input type="search" id="lq" list="ltl" placeholder="Ticker, e.g. GOOGL" enterkeyhint="go"><datalist id="ltl"></datalist><button type="submit" class="btn">Open</button></form>' +
       '<p class="note lnote" id="lmsg" role="status"></p></div><a class="desk-scan" href="#/scan">View scan <span aria-hidden="true">&rarr;</span></a></div>' +
       (kept ? "" : '<section class="answer" aria-label="Today at a glance"><p class="answerline">' + esc(ANSWER.sentence(L, "mispricing")) + "</p></section>") +
-      provHtml("mispricing") + '<div class="tmhost" id="tmhost">' + (window.TERM ? TERM.shell() : "") + '</div><section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
+      (kept && kept.querySelector("#tmhost") ? "" : '<div class="tmhost" id="tmhost"></div>') +
+      provHtml("mispricing") + '<section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
       '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + (notes ? '' : dropNote()) +
@@ -328,6 +329,9 @@
       '<a class="lcard" href="#/track"><span class="label">Track record</span><b>Every call logged</b><span class="lsub">Each call is scored against the S&amp;P 500 over 5, 20 and 60 trading days once each window closes, misses included. Early results are noise, not proof.</span><span class="lgo">See the record &rarr;</span></a></section>';
     if (kept) { var live = document.createElement("div"); live.id = "landing-live"; live.innerHTML = html; kept.insertAdjacentElement("afterend", live); }
     else app.innerHTML = html;
+    /* the terminal sits right under the scan figures, in space the static page already reserved; its data comes later */
+    var term = document.getElementById("tmhost");
+    if (window.TERM && !term.firstChild) term.innerHTML = TERM.shell();
     requestAnimationFrame(function () { app.classList.remove("boot"); app.removeAttribute("aria-busy"); });
     var host = document.getElementById("lstage"), stocks = {};
     S.rgW = window.innerWidth;
@@ -340,8 +344,11 @@
       var cs = document.getElementById("lcs"); if (cs) { cs.href = "#/stock/" + encodeURIComponent(t); cs.querySelector(".lgo").innerHTML = "Open " + esc(t) + " &rarr;"; }
       var dl = document.getElementById("ltl"); if (dl) dl.innerHTML = Object.keys(d.stocks).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("");
       } });
-      /* the terminal on top: same featured stock, real scan numbers (terminal.js) */
-      if (window.TERM && V5.data) V5.data().then(function (d) { var t = V5.featured(d); return load("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (c) { var th = document.getElementById("tmhost"); if (th && th.isConnected) TERM.mount(th, L, t, c); }); }).catch(function () {});
+      /* same featured stock as the replay, real scan numbers (terminal.js) */
+      if (window.TERM && V5.data) V5.data().then(function (d) {
+        var t = V5.featured(d);
+        return load("data/charts/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json").then(function (c) { if (term.isConnected) return TERM.mount(term, L, t, c, d.stocks[t].name); });
+      }).catch(function () { if (term.isConnected) TERM.fail(term); });
     }
     if (!kept) startHero();
     else {
@@ -767,6 +774,7 @@
       var lastGood = document.getElementById("asofbadge"), gd = lastGood && lastGood.getAttribute("data-asof");
       bn.innerHTML = "<span>Couldn\u2019t load the latest scan" + (gd ? ". Showing the last good scan from " + esc(gd) : "") + '.</span> <button type="button" class="btn retry">Retry</button>';
       bn.setAttribute("role", "alert"); bn.hidden = false;
+      if (window.TERM) TERM.fail(document.getElementById("tmhost"));
       bn.querySelector(".retry").addEventListener("click", function () { location.reload(); });
       return;
     }

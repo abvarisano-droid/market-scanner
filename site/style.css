@@ -373,9 +373,6 @@ a.fig:hover,a.fig:focus-visible{color:var(--text);border-color:var(--text)}
 @media(min-width:760px){.v8kpis{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:1600px){
   .v8canvas>main,.v8canvas>footer{max-width:1360px}
-  #app:has(.lhero){display:grid;align-content:start;grid-template-columns:minmax(0,1fr) 248px;column-gap:24px}
-  #app:has(.lhero)>*{grid-column:1;align-self:start}
-  #app:has(.lhero)>.v8kpis{grid-column:2;grid-row:1;grid-template-columns:1fr;align-self:start;margin:24px 0 0;position:relative;z-index:2}
 }
 
 /* Play the range (replay panel): neutral surfaces, cyan only for the live marker */
@@ -460,6 +457,8 @@ a.fig:hover,a.fig:focus-visible{color:var(--text);border-color:var(--text)}
 .asofbadge{max-width:1200px;margin:0 auto;padding:16px 16px 0;font:400 12px/1.4 var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px}
 .asofbadge svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
 .asofbadge.stale{color:var(--neg)}
+/* a stale date needs two lines on a phone: hold the room so the page below never moves */
+@media(max-width:479px){.asofbadge{box-sizing:border-box;min-height:50px}}
 @media(min-width:760px){.asofbadge{padding:16px 32px 0}}
 .answerline::after{content:"Not investment advice.";display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font:16px/1.5 var(--sans);color:var(--text)}
 .answer .answerline{font-size:18px;line-height:1.5;color:var(--text);margin:12px 0 0;max-width:64ch}

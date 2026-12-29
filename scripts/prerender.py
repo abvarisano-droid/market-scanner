@@ -151,6 +151,8 @@ def build(summary, track, today=None):
     if k:
         parts.append('<dl class="metrics" aria-label="Scan at a glance">' + "".join(
             f'<div><dt>{a}</dt><dd><span class="mv">{b}</span><span class="mc">{esc(c)}</span></dd></div>' for a, b, c in k) + "</dl>")
+    # empty on purpose: terminal.css reserves the height, terminal.js fills it after load
+    parts.append('<div class="tmhost" id="tmhost"></div>')
     for key, name in HZ:
         parts.append(table(summary, key, name, label))
     parts.append(track_snapshot(track or {}))
