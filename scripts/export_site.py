@@ -28,6 +28,7 @@ from scanner.labels import BANNED, BEARISH, BULLISH, NEUTRAL, normalize, round_p
 BULL_AT = 35  # mispricing score that counts as Bullish / Bearish (before news adjustment)
 SAMPLE_NOTE = "Sample data. Synthetic prices, replaced by the first real daily scan. Graded results are illustrative only."
 DISCLAIMER = "Not investment advice."
+ROUND_TRIP_PCT = round(100 * record.ROUND_TRIP_COST, 2)  # a hit must beat SPY by more than this (scanner/record.py)
 TOP_REASONS = 3
 
 
@@ -151,7 +152,7 @@ def build_latest(scan: dict, sample: bool) -> dict:
                          "short_term": _tech_rows(scan, "short_term", table),
                          "swing": _tech_rows(scan, "swing", table)},
             "sectors": _sectors(scan, table, lookup),
-            "lookup": lookup, "spy_spark": scan.get("spy_spark", [])}
+            "lookup": lookup, "spy_spark": scan.get("spy_spark", []), "ungraded_overdue": overdue_ungraded(scan)}
 
 
 def first_grades(first_logged: str | None, entry: str | None = None) -> dict:
@@ -162,31 +163,65 @@ def first_grades(first_logged: str | None, entry: str | None = None) -> dict:
     return {str(n): trading_day_after(entry, n) for n in tracker.HORIZONS.values()}
 
 
+OVERDUE_SLACK = 5  # sessions past a window's expected close before a missing grade counts as overdue (foreign holidays lag a day or two)
+
+
+def overdue_ungraded(scan: dict) -> int:
+    """Bullish or Bearish calls whose shortest window closed more than OVERDUE_SLACK sessions ago on the NYSE calendar
+    and still have no grade: a price that is late, or a scan from before stopped stocks were graded
+    (tracker._grade_stopped)."""
+    asof, n = str(scan.get("date") or "")[:10], 0
+    if not asof:
+        return 0
+    first = min(tracker.HORIZONS.values())
+    for r in scan.get("ledger") or []:
+        if normalize(r.get("call")) not in (BULLISH, BEARISH) or r.get(f"hit_{first}d") is not None:
+            continue
+        entry = tracker.expected_entry(pd.Series(r))
+        if trading_day_after(entry, first + OVERDUE_SLACK) <= asof:
+            n += 1
+    return n
+
+
+def correction() -> dict | None:
+    """When the counting rule changed and the old swing 20 day figure, read from the last snapshot under the old rule."""
+    f = ROOT / "data" / "snapshots" / "2026-W53.json"
+    if not f.exists():
+        return None
+    old = json.loads(f.read_text())["by_lens"]["swing"]["windows"]["20"]
+    return {"date": record.RULE_DATE, "old_hit_rate_pct": old["hit_rate_pct"], "old_graded": old["graded"]}
+
+
 def build_track(scan: dict, sample: bool) -> dict:
-    sc = scan["scorecard"]
-    led = pd.DataFrame(scan["ledger"])
+    led = tracker.regrade(pd.DataFrame(scan["ledger"]))
+    # the record is rebuilt from the ledger's excess returns under the current rules (cost and repeats), not copied
+    # from a scorecard stored under older ones; only the day count comes from the scan. With no ledger rows there is
+    # nothing to rebuild, so the stored scorecard is passed through as it is.
+    stored = scan.get("scorecard") or {}
+    days = stored.get("trading_days", 0)
+    sc = tracker.scorecard(led, days) if len(led) else stored
     first = led.sort_values("date", kind="stable").iloc[0] if len(led) else None
     first_logged = str(first["date"])[:10] if first is not None else None
     entry = tracker.expected_entry(first) if first is not None else None
     graded, pending = [], 0
     for r in led.to_dict("records"):
-        done = [(h, n) for h, n in tracker.HORIZONS.items() if r.get(f"ret_{h}") is not None and r.get(f"ret_{h}") == r.get(f"ret_{h}")]
+        done = [(h, n) for h, n in tracker.HORIZONS.items() if pd.notna(r.get(f"hit_{h}"))]
         if not done:
             pending += 1
             continue
         h, n = done[-1]
         graded.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
-                       "label": normalize(r["call"]), "window": n, "stock_return": num(r[f"ret_{h}"], 4),
-                       "excess": num(r[f"alpha_{h}"], 4)})
+                       "label": normalize(r["call"]), "window": n, "stock_return": num(r[f"ret_{h}"], 4),  # None: a miss with no price
+                       "excess": num(r[f"alpha_{h}"], 4), **({"late_entry": True} if r.get("late_entry") is True else {})})
     graded.sort(key=lambda g: (g["date"], g["ticker"]))
-    days = sc.get("trading_days", 0)
     fresh = tracker.scorecard(pd.DataFrame(), days)  # status and note from the current threshold (tracker.MIN_DAYS)
     by_lens = {}
     for lens, v in sc.get("by_lens", {}).items():
         by_lens[lens] = {"calls": v.get("calls", 0),
                          "windows": {str(n): {"hit_rate_pct": None if f"hit_rate_{h}" not in v else round(100 * v[f"hit_rate_{h}"], 1),
                                               "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
-                                              "graded": v.get(f"n_{h}", 0),
+                                              "graded": v.get(f"n_{h}", 0),  # separate bets
+                                              "graded_calls": v.get(f"n_all_{h}", 0),
                                               **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
                                      for h, n in tracker.HORIZONS.items()}}
     log = {"rows": len(led), "head": None, "verified": None}
@@ -199,7 +234,9 @@ def build_track(scan: dict, sample: bool) -> dict:
             "windows": list(tracker.HORIZONS.values()), "by_lens": by_lens,
             "first_logged": first_logged,
             "first_grades": first_grades(first_logged, entry), "interval": "95% Wilson interval", "log": log,
-            "calls_logged": len(led), "pending": pending, "graded": graded[-300:], "disclaimer": DISCLAIMER}
+            "calls_logged": len(led), "pending": pending, "graded": graded[-300:], "disclaimer": DISCLAIMER,
+            "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan),
+            "rule_version": record.RULE_VERSION, "correction": None if sample else correction()}
 
 
 def build_method() -> dict:
@@ -230,7 +267,7 @@ def build_method() -> dict:
                       "min_swing": tech_rules.MIN_SWING,
                       "short_weights_pct": {n_: round(x * 100) for n_, x in w(short)},
                       "swing_weights_pct": {n_: round(x * 100) for n_, x in w(swing)}},
-        "grading": {"windows": list(tracker.HORIZONS.values()), "min_days": tracker.MIN_DAYS},
+        "grading": {"windows": list(tracker.HORIZONS.values()), "min_days": tracker.MIN_DAYS, "round_trip_pct": ROUND_TRIP_PCT},
         "longterm": {"rules": [lab for _, lab, _ in longterm.RULES]},
     }
 

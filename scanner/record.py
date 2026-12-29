@@ -28,3 +28,36 @@ def interval_pct(rate: float | None, n: int) -> dict:
     hits = int(round(rate * n))
     lo, hi = wilson(hits, n)
     return {"hits": hits, "ci_low_pct": round(100 * lo, 1), "ci_high_pct": round(100 * hi, 1)}
+
+
+# A call is graded against SPY with no trading cost, so a call that beat SPY by 0.1 point would count as a win
+# that a real trade loses. A hit has to beat SPY by more than a round trip at the dearer cost tier the backtester
+# and the paper book use (15 basis points a side, scanner.paper.config).
+ROUND_TRIP_COST = 2 * 15 / 10000.0
+
+# The counting rule. 1: every graded call, any excess above zero is a hit. 2: each bet once, a hit pays for the round
+# trip, and a stock that stops trading is graded at its last real close. New weekly snapshots carry the number.
+RULE_VERSION = 2
+RULE_DATE = "2026-12-29"  # SET THIS to the day version 2 goes live: the track record page prints it
+
+
+def is_hit(excess: float) -> bool:
+    """True when the call's excess return over SPY (already signed for Bearish) is more than the round-trip cost."""
+    return bool(excess > ROUND_TRIP_COST)
+
+
+def independent(calls: list[dict], window: int, day_after) -> list[int]:
+    """Indices of the calls that count once each: a call on the same ticker in the same direction whose entry falls
+    inside the window of a call already counted is the same bet again, not a new one (a name called on 28 days in a
+    row is about one 20 day result, not 28). calls hold ticker, call and entry_date; day_after(day, n) is the
+    trading day n sessions after day. The first call of each run of repeats is kept."""
+    order = sorted(range(len(calls)), key=lambda i: (str(calls[i]["entry_date"])[:10], i))
+    free_from, keep = {}, []
+    for i in order:
+        c = calls[i]
+        key, start = (c["ticker"], c["call"]), str(c["entry_date"])[:10]
+        if key in free_from and start < free_from[key]:
+            continue
+        free_from[key] = day_after(start, window)
+        keep.append(i)
+    return sorted(keep)

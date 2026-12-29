@@ -19,7 +19,8 @@ const node = () => ({
 
 async function boot({hash="#/scan", asof=old, today=next, files={}}={}) {
   const events = {}, elements = {};
-  for (const id of ["app","asof","asofbadge","wd","hn","cv","pr","lf","lstage","q","res","f","lstat"]) elements[id] = node();
+  for (const id of ["app","asof","asofbadge","wd","hn","cv","pr","lf","lstage","q","res","f","lstat","weekly"]) elements[id] = node();
+  elements.weekly.isConnected = true;
   elements.cv.parentNode = node();
   if (files.chart) {
     const box = node(), plot = elements.plot = node(), table = elements.table = node();
@@ -337,4 +338,54 @@ test("a failed first lookup cannot undo a retry for the same symbol", async () =
   finish(undefined);
   await flush();
   assert.match(p.app.innerHTML, /id="res"/);
+});
+
+const record = extra => ({asof:next,trading_days:39,min_days:60,note:"Early.",graded:[],by_lens:{},calls_logged:1,pending:0,
+  log:{verified:true,rows:1},...extra});
+
+test("a week whose graded calls are all repeats says so instead of a rate", async () => {
+  const call = {date:"2026-12-07",lens:"swing",call:"Bullish"}, v5 = detail(next);
+  Object.assign(v5.stocks.TEST, {history:[call], graded:[{...call,window:5,excess:.04,hit:true,counted:false}]});
+  const p = await boot({hash:"#/track",asof:next,files:{track:()=>record({round_trip_pct:.3}),v5:()=>v5}});
+  assert.match(p.weekly.innerHTML,/2026-12-07<\/th><td>No new bets<\/td><td>n\/a</);
+  assert.doesNotMatch(p.weekly.innerHTML,/NaN|0 of 0/);
+});
+
+test("a track file from before the cost rule leaves the cost out", async () => {
+  const bare = await boot({hash:"#/track",asof:next,files:{track:()=>record()}});
+  assert.match(bare.app.innerHTML,/How calls are graded/);
+  assert.doesNotMatch(bare.app.innerHTML,/undefined/);
+  const full = await boot({hash:"#/track",asof:next,files:{track:()=>record({round_trip_pct:.3})}});
+  assert.match(full.app.innerHTML,/by more than 0\.3 point/);
+  const method = {universe:{live:[],baskets:{},index_levels:1,benchmark:"SPY",russell:{source:"x",min_equities:1}},
+    funnel:{min_dollar_vol:1},mispricing:{weights_pct:{},value:[],quality:[]},
+    technical:{short_weights_pct:{},swing_weights_pct:{}},grading:{windows:[5,20,60],min_days:60},longterm:{rules:[]}};
+  const how = await boot({hash:"#/how",asof:next,files:{method:()=>method}});
+  assert.match(how.app.innerHTML,/How calls are graded/);
+  assert.doesNotMatch(how.app.innerHTML,/undefined point/);
+});
+
+test("stopped stocks, waiting calls and the correction are told in plain words", async () => {
+  const swing = {calls:9,windows:{"20":{graded:129,graded_calls:325,hits:68,hit_rate_pct:52.7,avg_excess_pct:1.5}}};
+  const miss = {ticker:"GONE",date:"2026-11-24",lens:"swing",label:"Bullish",window:20,stock_return:null,excess:null,late_entry:true};
+  const track = extra => ({track:()=>record({round_trip_pct:.3,ungraded_overdue:10,by_lens:{swing},graded:[miss],...extra})});
+  const p = await boot({hash:"#/track",asof:next,files:track({correction:{date:"2026-12-29",old_hit_rate_pct:61.8,old_graded:325}})});
+  assert.match(p.app.innerHTML,/Corrected on Dec 29, 2026: repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as 61\.8% of 325 calls, is 52\.7% of 129 separate bets as of Dec 14, 2026\./);
+  assert.match(p.app.innerHTML,/graded at its last real closing price/);
+  assert.match(p.app.innerHTML,/10 calls past their 5 day window still wait for a grade/);
+  assert.match(p.app.innerHTML,/neg" data-label="Vs S&amp;P">Miss, no price</);
+  assert.match(p.app.innerHTML,/20d, late entry</);
+  assert.match(p.app.innerHTML,/the first later close we logged is the entry/);
+  // The next scan brings new grades: the sentence and the count of waiting calls follow the data, the old number stays.
+  const later = {calls:9,windows:{"20":{graded:130,graded_calls:331,hits:69,hit_rate_pct:53.1,avg_excess_pct:1.5}}};
+  const q = await boot({hash:"#/track",asof:next,files:track({by_lens:{swing:later},ungraded_overdue:0,correction:{date:"2026-12-29",old_hit_rate_pct:61.8,old_graded:325}})});
+  assert.match(q.app.innerHTML,/shown before as 61\.8% of 325 calls, is 53\.1% of 130 separate bets/);
+  assert.doesNotMatch(q.app.innerHTML,/52\.7%|wait for a grade/);
+  const plain = await boot({hash:"#/track",asof:next,files:track({correction:null})});
+  assert.doesNotMatch(plain.app.innerHTML,/Corrected on/);
+  const v5 = detail(next);
+  Object.assign(v5.stocks.TEST, {graded:[{...miss,call:"Bullish",hit:false,counted:true}]});
+  const page = await boot({hash:stock,asof:next,files:{v5:()=>v5}});
+  assert.match(page.app.innerHTML,/Miss, no price/);
+  assert.match(page.app.innerHTML,/20d, late entry</);
 });

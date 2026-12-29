@@ -38,6 +38,7 @@ def snapshot(track: dict, ledger_text: str, today: date, snap_dir: Path = SNAP_D
     body = {"week": f"{iso[0]}-W{iso[1]:02d}", "taken": today.isoformat(), "scan_asof": track.get("asof"),
             "rows": n, "head": head, "first_logged": track.get("first_logged"),
             "trading_days": track.get("trading_days"), "min_days": track.get("min_days"), "status": track.get("status"),
+            "rule_version": track.get("rule_version"),  # which counting rule by_lens follows (scanner/record.py)
             "by_lens": track.get("by_lens", {}),
             "note": "Not investment advice. Calls are mechanical and graded versus SPY; nothing here is edited after the fact."}
     snap_dir.mkdir(parents=True, exist_ok=True)

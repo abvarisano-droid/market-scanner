@@ -10,6 +10,7 @@
  },
  "grading": {
   "min_days": 60,
+  "round_trip_pct": 0.3,
   "windows": [
    5,
    20,

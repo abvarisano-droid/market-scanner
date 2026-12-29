@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Market Scanner</title>
-<meta name="description" content="A daily scan of global indexes that ranks the most mispriced stocks and the strongest bullish and bearish price setups, and grades its own calls. Not investment advice.">
+<meta name="description" content="A daily scan of global indexes that ranks stocks by a valuation score that compares them with sector peers, ranks the strongest bullish and bearish price setups, and logs every call. Calls are graded against the S&amp;P 500 when their windows close. Not investment advice.">
 <link rel="canonical" href="https://market-scanner-gamma.vercel.app/">
 <meta property="og:url" content="https://market-scanner-gamma.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Market Scanner">
 <meta property="og:title" content="Market Scanner">
-<meta property="og:description" content="Scans global indexes nightly and grades its own calls against the S&amp;P 500. Not investment advice.">
+<meta property="og:description" content="Scans global indexes nightly, logs every call and grades it against the S&amp;P 500 when its window closes. Not investment advice.">
 <meta property="og:image" content="https://market-scanner-gamma.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Market Scanner hero on a dark background with cyan and orange accents">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Market Scanner">
-<meta name="twitter:description" content="Scans global indexes nightly and grades its own calls against the S&amp;P 500. Not investment advice.">
+<meta name="twitter:description" content="Scans global indexes nightly, logs every call and grades it against the S&amp;P 500 when its window closes. Not investment advice.">
 <meta name="twitter:image" content="https://market-scanner-gamma.vercel.app/og.png">
 <meta name="author" content="Ashton Capes-Varisano">
 <meta name="theme-color" content="#0b0d0e">
@@ -97,7 +97,7 @@
 <tr><td class="tk"><a href="#/stock/CARS">CARS</a></td><td class="num">94</td><td>Cars.com Inc.</td><td>Russell 2000</td><td><span class="pos">&#9650; Bullish</span></td></tr>
 <tr><td class="tk"><a href="#/stock/VISN">VISN</a></td><td class="num">93.4</td><td>Vistance Networks, Inc.</td><td>Russell 2000</td><td><span class="pos">&#9650; Bullish</span></td></tr>
 </tbody></table></div></section>
-<section class="pr-track"><h2>Track record</h2><ul><li>2,212 calls logged since 30 Oct 2026.</li><li>Mispricing, 20 trading days: 49.4% hit rate over 166 graded calls, average excess -0.15% vs the S&amp;P 500.</li><li>Swing, 20 trading days: 61.8% hit rate over 325 graded calls, average excess +3.82% vs the S&amp;P 500.</li><li>Short-term, 20 trading days: 52% hit rate over 325 graded calls, average excess -0.13% vs the S&amp;P 500.</li></ul><p class="note">Only 39 trading days of calls so far (need 60). Treat results as noise.</p><p><a class="btn" href="#/track">See the full track record</a></p></section>
+<section class="pr-track"><h2>Track record</h2><ul><li>Mispricing calls, 20 trading days: 32 of 65 beat the S&amp;P 500 after costs, 49.2%.</li><li>Swing calls, 20 trading days: 68 of 129 beat the S&amp;P 500 after costs, 52.7%.</li><li>Short-term calls, 20 trading days: 134 of 258 beat the S&amp;P 500 after costs, 51.9%.</li></ul><p>Too early to tell skill from luck. <a href="#/track">How we count</a></p></section>
 <noscript><p class="note">The interactive scan, lookup and charts need JavaScript. The figures above are the latest saved scan.</p></noscript></section>
 <!--prerender:end-->
 </main>
@@ -113,12 +113,12 @@
 </div>
 <script src="a11y.js?v=4" defer></script>
 <script src="tickerfile.js?v=1" defer></script>
-<script src="v5.js?v=21" defer></script>
+<script src="v5.js?v=22" defer></script>
 <script src="kronos.js?v=4" defer></script>
 <script src="terminal.js?v=10" defer></script>
 <script src="trend.js?v=8" defer></script>
 <script src="stale.js?v=5" defer></script>
-<script src="answer.js?v=6" defer></script>
-<script src="app.js?v=37" defer></script>
+<script src="answer.js?v=7" defer></script>
+<script src="app.js?v=38" defer></script>
 </body>
 </html>

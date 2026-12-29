@@ -281,7 +281,7 @@
     app.innerHTML =
       '<section class="hero answer">' +
       '<h1>' + f.universe.toLocaleString() + ' stocks in.<br><em>' + f.picks + ' setups out.</em></h1>' + answerHeader(L, S.hz, null) +
-      '<p class="lede">Every weekday after the close we run each stock from the major indexes through data checks, a valuation model and a handful of plain price rules, then rank the strongest bullish and bearish setups. Every call is logged, then graded against the S&amp;P 500 as its windows close, in public.</p>' +
+      '<p class="lede">Every weekday after the close we run each stock from the major indexes through data checks, a valuation model and a handful of plain price rules, then rank the strongest bullish and bearish setups. Every call is logged and graded against the S&amp;P 500 when its window closes.' + ungradedNote(L.ungraded_overdue) + '</p>' +
       '<div class="field"><canvas id="cv" aria-label="Animated field of dots. Each dot is a stock, narrowing from the full universe to the final picks." role="img"></canvas>' +
       '<div class="stages">' + ["Universe", "Passed checks", "Scored", "Picks"].map(function (n, q) { return '<button type="button" class="stage"><span class="k">' + n + '</span><span class="n">' + [f.universe, f.passed_checks, f.scored, f.picks][q].toLocaleString() + "</span></button>"; }).join("") + "</div></div>" +
       '<div class="story"><p id="cap" class="cap" aria-live="polite"></p><div class="ctl"><button type="button" id="nx" class="btn">Next step</button><button type="button" id="sk" class="btn ghost">Skip animation</button></div></div>' + byIndexHtml(L.funnel) + '</section>' + sectorHtml(L.sectors) +
@@ -325,11 +325,11 @@
       provHtml("mispricing") + '<section class="lhero"><div class="lhtext"><span class="label">Replay on past data &middot; not a forecast</span>' +
       '<h2>How far does a stock <em>really</em> move?</h2></div>' +
       '<p class="lfeat label" id="lfeat">&nbsp;</p><div class="lstage" id="lstage"></div>' +
-      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 once its window closes, in public.</p></div></section>' + (notes ? '' : dropNote()) +
+      '<div class="lflow"><p class="lede lone">Market Scanner runs ' + f.universe.toLocaleString() + " stocks from " + nIdx + ' major indexes through plain rules every weekday, logs every call and grades it against the S&amp;P 500 when its window closes.' + ungradedNote(L.ungraded_overdue) + '</p></div></section>' + (notes ? '' : dropNote()) +
       '<section class="lcards" aria-label="Where to go next">' +
       '<a class="lcard" href="#/scan"><span class="label">Today\u2019s scan</span><b>' + f.universe.toLocaleString() + " in, " + f.picks + ' setups out</b><span class="lsub">The full funnel, sectors and the ranked bullish and bearish lists.</span><span class="lgo">Open the scan &rarr;</span></a>' +
       '<a class="lcard" id="lcs" href="#/lookup"><span class="label">Stock pages</span><b>Three years of price</b><span class="lsub">Candles, indicator layers, the volatility cone and the full five-round replay.</span><span class="lgo">Open a stock &rarr;</span></a>' +
-      '<a class="lcard" href="#/track"><span class="label">Track record</span><b>Every call logged</b><span class="lsub">Each call is scored against the S&amp;P 500 over 5, 20 and 60 trading days once each window closes, misses included. Early results are noise, not proof.</span><span class="lgo">See the record &rarr;</span></a></section>';
+      '<a class="lcard" href="#/track"><span class="label">Track record</span><b>Every call logged</b><span class="lsub">Calls are scored against the S&amp;P 500 over 5, 20 and 60 trading days. Repeat calls count once. Early results are noise, not proof.</span><span class="lgo">See the record &rarr;</span></a></section>';
     if (kept) { var live = document.createElement("div"); live.id = "landing-live"; live.innerHTML = html; kept.insertAdjacentElement("afterend", live); }
     else app.innerHTML = html;
     /* the terminal sits right under the scan figures, in space the static page already reserved; its data comes later */
@@ -550,7 +550,7 @@
     }).join("");
     var prog = '<div class="tbrow"><span>Trading days</span><span class="tbtrack prog"><i style="left:0;width:' + (p * 100).toFixed(1) + '%"></i></span><span class="tbv">' + T.trading_days + " of " + T.min_days + "</span></div>";
     return '<div class="trackbars" role="group" aria-label="Track record at a glance"><h2>' + (noise ? "Still noise: " + T.trading_days + " of " + T.min_days + " trading days" : "Past " + T.min_days + " trading days") + "</h2>" + prog +
-      '<p class="tbnote">Average excess vs the S&amp;P 500 at the longest window graded so far, sorted high to low.</p>' + bars + "</div>";
+      '<p class="tbnote">Average excess vs the S&amp;P 500 before costs at the longest window graded so far, sorted high to low.</p>' + bars + "</div>";
   }
 
   function showWeeks(record) {
@@ -560,7 +560,8 @@
       slot.removeAttribute("aria-busy");
       slot.textContent = "Weekly rates unavailable. The full call history could not be verified for this scan.";
     }
-    if (!window.V5 || !record.log || record.log.verified !== true || record.log.rows !== record.calls_logged) return unavailable();
+    if (!window.V5 || !record.log || record.log.verified !== true || record.log.rows !== record.calls_logged ||
+        typeof record.round_trip_pct !== "number") return unavailable();
     V5.data().then(function (data) {
       if (!slot.isConnected) return;
       slot.removeAttribute("aria-busy");
@@ -568,12 +569,19 @@
       if (!weeks.length) { slot.textContent = "No calls logged yet."; return; }
       var rows = weeks.map(function (w) {
         var pending = w.calls - w.graded;
-        var rate = pending ? "Pending" : w.ties ? "Unclear" : (100 * w.hits / w.calls).toFixed(1) + "%";
-        var count = pending ? pending + " ungraded" : w.ties ? w.ties + " rounded to zero" : w.hits + " of " + w.calls;
+        var rate = pending ? "Pending" : !w.bets ? "n/a" : (100 * w.hits / w.bets).toFixed(1) + "%";
+        var count = pending ? pending + " ungraded" : !w.bets ? "No new bets" : w.hits + " of " + w.bets + " separate bets";
         return '<tr><th scope="row">' + w.monday + '</th><td>' + count + '</td><td>' + rate + '</td></tr>';
       }).join("");
       slot.innerHTML = '<table aria-label="Five-day results by call week"><thead><tr><th>Week of</th><th>Hits or status</th><th>Hit rate</th></tr></thead><tbody>' + rows + "</tbody></table>";
     }).catch(unavailable);
+  }
+
+  /* the cost clause of the hit rule, left out for data exported before the rule existed */
+  function costs(p) { return typeof p === "number" ? " by more than " + p + " point, a round trip\u2019s cost" : ""; }
+  /* the count comes from the export */
+  function ungradedNote(n) {
+    return typeof n === "number" && n > 0 ? " " + n.toLocaleString() + (n === 1 ? " call past its" : " calls past their") + " 5 day window still wait" + (n === 1 ? "s" : "") + " for a grade." : "";
   }
 
   function track() {
@@ -602,21 +610,23 @@
       var L = T.by_lens[k] || { calls: 0, windows: {} }, best = null;
       Object.keys(L.windows).forEach(function (w) { if (L.windows[w].graded > 0) best = w; });
       var v = best ? L.windows[best] : null;
-      return '<div class="stat"><span class="label">' + HZNAME[k] + '</span><div class="v">' + (!v || v.avg_excess_pct == null ? (due5 && !T.graded.length ? '<span style="font-size:.6em">First grades ' + due5 + "</span>" : "None yet") : (v.avg_excess_pct >= 0 ? "+" : "") + v.avg_excess_pct.toFixed(2) + "%") + '</div><span class="label">' + (v ? "avg vs S&amp;P 500 over " + best + " days (longest window graded so far) &middot; " + v.hit_rate_pct + "% hit rate" + (v.ci_low_pct == null ? "" : " (95% range " + v.ci_low_pct + "% to " + v.ci_high_pct + "%)") + " &middot; n = " + v.graded + " graded" : (due5 && !T.graded.length ? "5-day grades land after the " + due5 + " close" : "nothing graded yet")) + " &middot; " + L.calls + " logged</span></div>";
+      return '<div class="stat"><span class="label">' + HZNAME[k] + '</span><div class="v">' + (!v || v.avg_excess_pct == null ? (due5 && !T.graded.length ? '<span style="font-size:.6em">First grades ' + due5 + "</span>" : "None yet") : (v.avg_excess_pct >= 0 ? "+" : "") + v.avg_excess_pct.toFixed(2) + "%") + '</div><span class="label">' + (v ? "avg vs S&amp;P 500 before costs over " + best + " days (longest window graded so far) &middot; " + v.hit_rate_pct + "% hit rate after costs" + (v.ci_low_pct == null ? "" : " (95% range " + v.ci_low_pct + "% to " + v.ci_high_pct + "%, wider still because calls made on the same day move together)") + " &middot; n = " + v.graded + " separate bets (" + v.graded_calls + " graded calls)" : (due5 && !T.graded.length ? "5-day grades land after the " + due5 + " close" : "nothing graded yet")) + " &middot; " + L.calls + " logged</span></div>";
     }
     var rows = T.graded.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).slice(0, 40);
     var tbl = rows.length ? scrollRegion('<table class="cardtbl"><thead><tr><th>Called</th><th>Name</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
       rows.map(function (g) {
-        return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="Name"><a class="tk" href="#/lookup/' + encodeURIComponent(g.ticker) + '">' + esc(g.ticker) + "</a></td><td data-label=\"View\">" + esc(HZNAME[g.lens] || g.lens) + '</td><td data-label="Call">' + esc(g.label) + '</td><td class="num" data-label="Window">' + g.window + 'd</td><td class="num" data-label="Stock">' + pct(g.stock_return) + '</td><td class="num ' + (g.excess >= 0 ? "pos" : "neg") + '" data-label="Vs S&amp;P">' + pct(g.excess) + "</td></tr>";
+        return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="Name"><a class="tk" href="#/lookup/' + encodeURIComponent(g.ticker) + '">' + esc(g.ticker) + "</a></td><td data-label=\"View\">" + esc(HZNAME[g.lens] || g.lens) + '</td><td data-label="Call">' + esc(g.label) + '</td><td class="num" data-label="Window">' + g.window + 'd' + (g.late_entry ? ', late entry' : '') + '</td><td class="num" data-label="Stock">' + pct(g.stock_return) + '</td><td class="num ' + (g.excess != null && g.excess >= 0 ? "pos" : "neg") + '" data-label="Vs S&amp;P">' + (g.excess == null ? "Miss, no price" : pct(g.excess)) + "</td></tr>";
       }).join("") + "</tbody></table>", "Graded calls table", "graded") : emptyState("No graded calls yet", "Graded calls will appear here once the first 5 trading day window closes. The daily scan logs every call; grading runs by itself after each window.");
-    app.innerHTML = '<section class="hero"><h1>Track record</h1>' +
-      '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views. ' + esc(T.note) + ' Not investment advice.</p>' +
-      '<p class="note">Weeks start Monday and group calls by publication date. Each view counts separately. A rate appears only when every call has a five-day grade. A return gap rounded to zero leaves the outcome unclear.</p>' +
+    var C = T.correction, W = ((T.by_lens.swing || {}).windows || {})["20"];
+    var fixed = C && W && W.hit_rate_pct != null ? '<p class="note" id="correction">Corrected on ' + day(C.date) + ", " + C.date.slice(0, 4) + ": repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as " + C.old_hit_rate_pct + "% of " + C.old_graded + " calls, is " + W.hit_rate_pct + "% of " + W.graded + " separate bets as of " + day(T.asof) + ", " + T.asof.slice(0, 4) + ".</p>" : "";
+    app.innerHTML = '<section class="hero"><h1>Track record</h1>' + fixed +
+      '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views, with the same rules as the record below: a hit beat the S&amp;P 500' + costs(T.round_trip_pct) + ', and a repeat call counts once. ' + esc(T.note) + ' Not investment advice.</p>' +
+      '<p class="note">Weeks start Monday and group calls by publication date. Each view counts separately. A rate appears only when every call has a five-day grade.</p>' +
       '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
       '<h2>How calls are graded</h2>' +
-      '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the first close after the signal date on a day when both the stock and the S&amp;P 500 closed, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it.</p>'  +
+      '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the first close after the signal date on a day when both the stock and the S&amp;P 500 closed, over 5, 20 and 60 trading days. A Bullish call counts as a hit if it beats the index' + costs(T.round_trip_pct) + '; a Bearish call if it lags' + (costs(T.round_trip_pct) && ' by more than that') + '. A repeat call on the same name and direction inside the window of a call already counted is the same bet, so the graded count is separate bets. A call on a stock that stops trading is graded at its last real closing price, held flat to the end of the window; if the price source lost the entry price, the first later close we logged is the entry, marked late entry; if no closing price after the call is known, it counts as a miss.' + ungradedNote(T.ungraded_overdue) + '</p>'  +
       '<p class="lede sample" id="sample-size"><strong>Sample size:</strong> ' + T.calls_logged.toLocaleString() + " calls logged, " + (T.calls_logged - T.pending).toLocaleString() + " graded, across " + T.trading_days + " trading day" + (T.trading_days === 1 ? "" : "s") + ". " + (due5 && !T.graded.length ? "Nothing can be graded yet: the shortest window is 5 trading days, so the first grades land after the " + due5 + " close, then 20-day grades after " + day(FG["20"]) + " and 60-day grades after " + day(FG["60"]) + ". " : "") + (noise ? "Day " + T.trading_days + " of " + T.min_days + ": under " + T.min_days + " trading days this is still noise, do not read skill into it." : "Past " + T.min_days + " trading days, but a few months of calls is still a small sample.") +
-      " Calls made on the same day share market conditions.</p>" +
+      " Calls made on the same day move together, so the true ranges are wider than shown" + (noise ? ", and it is too early to tell skill from luck." : ".") + "</p>" +
       trackBars(T, p, noise) +
       '<div class="stats">' + stat("mispricing") + stat("short_term") + stat("swing") + '<div class="stat"><span class="label">Calls logged</span><div class="v">' + T.calls_logged.toLocaleString() + '</div><span class="label">' + T.pending + " pending</span></div>" +
       '<div class="stat"><span class="label">Rule</span><div class="v" style="font-size:18px">Append-only: a check fails if a past row is edited, removed or reordered.</div></div></div></section>' +
@@ -667,7 +677,8 @@
       '<section class="mx"><h2>5. How calls are graded</h2><ul class="mlist">' +
       "<li><b>Entry</b> is the first close after the signal date on a day when both the stock and the S&amp;P 500 closed. Before Dec 29, 2026 a foreign stock could enter on a US holiday; one open call (600276.SS, Dec 24) moved from Dec 25 to Dec 28.</li>" +
       "<li><b>Windows</b> are " + w.join(", ") + " trading days counted from that entry close.</li>" +
-      "<li><b>A win</b> for a Bullish call is beating the S&amp;P 500 over the window. For a Bearish call it is lagging it.</li>" +
+      "<li><b>A hit</b> for a Bullish call is beating the S&amp;P 500 over the window" + costs(G.round_trip_pct) + ". For a Bearish call it is lagging it" + (costs(G.round_trip_pct) && " by more than that") + ". A repeat call on the same name and direction inside the window of a call already counted is the same bet and counts once.</li>" +
+      "<li><b>A stock that stops trading</b> is graded at its last real closing price, held flat to the end of the window. If the price source lost the entry price, the first later close we logged is the entry, marked late entry. If no closing price after the call is known, the call counts as a miss.</li>" +
       "<li><b>Still noise:</b> until the log covers " + G.min_days + " trading days, the whole record is labeled still noise. Even after that, a few weeks of calls is a small sample.</li>" +
       "<li>Rows logged under an older same-day entry rule keep it, so history is not rewritten.</li></ul></section>" +
       '<section class="mx"><h2>6. The Long-term tab</h2><p class="lede">It uses only annual SEC 10-K filings, not Yahoo data, for S&amp;P 500 names, and links each figure to its filing. Six yes or no checks are counted: ' + M.longterm.rules.map(esc).join("; ") + '. They describe past reported numbers.</p></section>' +
@@ -676,7 +687,7 @@
       "<li>There are no earnings estimate revisions, no insider or options data, and no sector-specific models. The analyst gap uses one average analyst estimate only.</li>" +
       "<li>Banks, insurers and other unusual reporters often lack clean multiples and show gaps.</li>" +
       "<li>Technical rules look only at price and volume, so they say nothing about why a stock moved.</li>" +
-      "<li>The track record is short and each lens has few calls, so hit rates swing widely. Calls ignore trading costs and taxes.</li>" +
+      "<li>The track record is short and each lens has few calls, so hit rates swing widely. " + (costs(G.round_trip_pct) && "Hit rates allow " + G.round_trip_pct + " point for a round trip. ") + "Average excess returns are before costs and taxes.</li>" +
       "<li>The global baskets are fixed lists, not full index membership.</li></ul>" +
       '<p class="disc" style="margin-top:24px"><strong>Not investment advice.</strong> Read the <a href="#/track">track record</a> before trusting any lens.</p></section>';
     window.scrollTo(0, 0);

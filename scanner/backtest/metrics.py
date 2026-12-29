@@ -81,6 +81,7 @@ def summary(run) -> dict:
         "costs_paid": sum(t["cost"] for t in run.trades),
         "trades": len(run.trades),
         "round_trips": sum(t["side"] != "buy" for t in run.trades),
+        "exit_days": len({t["filled"] for t in run.trades if t["side"] != "buy"}),  # names leaving together: one decision
         "days_in_market": sum(x > 0 for x in run.invested[1:]) / n,
         "average_invested": sum(run.invested[1:]) / n,
         "by_year": by_year,

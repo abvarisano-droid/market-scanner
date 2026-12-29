@@ -65,7 +65,7 @@
             !Object.hasOwn(LENS, h.lens) || !["Bullish", "Bearish"].includes(h.call)) throw new Error("Invalid call");
         date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
         var monday = date.toISOString().slice(0, 10);
-        if (!weeks.has(monday)) weeks.set(monday, { monday: monday, calls: 0, graded: 0, hits: 0, ties: 0 });
+        if (!weeks.has(monday)) weeks.set(monday, { monday: monday, calls: 0, graded: 0, bets: 0, hits: 0 });
         var week = weeks.get(monday);
         calls.set(key, { week: week, call: h.call });
         week.calls++;
@@ -74,12 +74,15 @@
       stock.graded.forEach(function (g) {
         if (g.window !== 5) return;
         var key = g.date + "/" + g.lens, row = calls.get(key);
-        if (!row || row.call !== g.call || !Number.isFinite(g.excess)) throw new Error("Invalid grade");
+        if (!row || row.call !== g.call || !(Number.isFinite(g.excess) || (g.excess === null && g.hit === false)) || typeof g.hit !== "boolean" ||
+            typeof g.counted !== "boolean") throw new Error("Invalid grade");
         calls.delete(key);
         row.week.graded++;
-        // The tracker already signs excess for direction. Rounded zero cannot establish a win.
-        if (g.excess > 0) row.week.hits++;
-        if (g.excess === 0) row.week.ties++;
+        // The export applies the main record's rules: a repeat inside a counted call's window is not a new bet,
+        // and a hit beat the S&P 500 by more than a round trip. Without those flags there is no rate to show.
+        if (!g.counted) return;
+        row.week.bets++;
+        if (g.hit) row.week.hits++;
       });
     });
     if (total !== expected) throw new Error("Incomplete history");

@@ -110,25 +110,18 @@ def table(summary, key, name, asof_label):
 
 
 def track_snapshot(track):
+    """The record in one short line per view. Ranges, average excess and ungraded calls stand on the track page (site/app.js)."""
     out = []
-    logged = n(track.get("calls_logged"))
-    since = long_date(track.get("first_logged"), weekday=False)
-    if logged:
-        out.append(f"{logged} calls logged" + (f" since {esc(since)}" if since else "") + ".")
     for key, name in HZ:
         w = (((track.get("by_lens") or {}).get(key) or {}).get("windows") or {}).get("20") or {}
-        graded, hit, exc = n(w.get("graded")), g(w.get("hit_rate_pct")), w.get("avg_excess_pct")
-        if graded and hit is not None and w.get("graded"):
-            line = f"{name}, 20 trading days: {hit}% hit rate over {graded} graded calls"
-            if isinstance(exc, (int, float)):
-                line += f", average excess {exc:+g}% vs the S&amp;P 500"
-            out.append(line + ".")
+        hits, bets, rate = n(w.get("hits")), n(w.get("graded")), g(w.get("hit_rate_pct"))
+        if hits and bets and rate is not None and w.get("graded"):
+            # graded is separate bets (repeats count once) and a hit beat SPY by more than a round trip (track.json)
+            out.append(f"{name} calls, 20 trading days: {hits} of {bets} beat the S&amp;P 500 after costs, {rate}%.")
     if not out:
         return ""
-    note = track.get("note")
     return ('<section class="pr-track"><h2>Track record</h2><ul>' + "".join(f"<li>{x}</li>" for x in out) + "</ul>"
-            + (f'<p class="note">{esc(note)}</p>' if note else "")
-            + '<p><a class="btn" href="#/track">See the full track record</a></p></section>')
+            '<p>Too early to tell skill from luck. <a href="#/track">How we count</a></p></section>')
 
 
 def build(summary, track, today=None):

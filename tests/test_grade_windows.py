@@ -20,7 +20,7 @@ def test_holiday_windows():
         for offset, rule in [(0, "next_close"), (-1, "")]:
             call = ledger("BUY", SIGNAL, rule, entry=99, bench_entry=200)
             last = DAYS.get_loc(end) + offset
-            before = tracker.evaluate(call, {"AAA": CLOSE.iloc[:last]}, SPY)
+            before = tracker.evaluate(call, {"AAA": CLOSE.iloc[:last]}, SPY.iloc[:last])  # the scan of the day before
             assert pd.isna(before.at[0, f"hit_{n}d"])
             at = tracker.evaluate(call, {"AAA": CLOSE.iloc[:last + 1]}, SPY)
             assert at.at[0, f"ret_{n}d"] == pytest.approx(CLOSE.iloc[last] / (100 + offset) - 1)
@@ -66,7 +66,8 @@ def test_opposing_grades_by_hand():
 def test_next_evaluation_follows_actual_entry_and_advances():
     for count, expected in [(1, "2026-06-26"), (3, "2026-06-29"), (8, "2026-07-21"),
                             (23, "2026-09-16"), (63, None)]:
-        ev = tracker.evaluate(ledger("Bullish", SIGNAL), {"AAA": CLOSE.iloc[:count]}, SPY.drop(DAYS[1]))
+        spy = SPY.iloc[:count].drop(DAYS[1], errors="ignore")  # both series end on the scan date
+        ev = tracker.evaluate(ledger("Bullish", SIGNAL), {"AAA": CLOSE.iloc[:count]}, spy)
         scan = {"date": str(DAYS[count - 1].date()), "ledger": ev.to_dict("records")}
         item = export_v5.build_v5(scan, {})["stocks"]["AAA"]["history"][0]
         assert item.get("next_evaluation") == expected

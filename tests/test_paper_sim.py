@@ -130,11 +130,15 @@ def test_split_flag_voids_with_basis_returned():
     assert sim.equity(rows, bars, START, ARM, SESS[-1]) == pytest.approx(START)
 
 
-def test_open_to_prior_close_ratio_voids():
-    rows, _ = one([(100, 101, 99.5, 100.5), (40, 41, 39, 40)])
-    assert len(of(rows, "VOID")) == 1
+def test_a_large_gap_is_real_unless_a_split_or_halt_is_confirmed():
+    rows, bars = one([(100, 101, 99.5, 100.5), (40, 41, 39, 40)])
+    assert of(rows, "VOID") == []
+    p = pay(of(rows, "EXIT")[0])
+    assert p["reason"] == "gap_stop" and p["exit_price"] == 40  # the open, not the stop and not the entry price
+    assert sim.equity(rows, bars, START, ARM, SESS[-1]) == pytest.approx(START + p["pnl"])
+    assert p["pnl"] == pytest.approx(p["shares"] * (40 * 0.9995 - 100.05)) and p["pnl"] < -1000
     rows, _ = one([(100, 101, 99.5, 100.5), (230, 231, 229, 230)])
-    assert len(of(rows, "VOID")) == 1
+    assert of(rows, "VOID") == [] and pay(of(rows, "EXIT")[0])["reason"] == "gap_target"
 
 
 def test_halt_voids():
@@ -142,21 +146,58 @@ def test_halt_voids():
     assert pay(of(rows, "VOID")[0])["reason"] == "halt"
 
 
-def test_missing_bar_voids():
-    bars = {"T": [b for b in flat(100, SESS) if b[0] != SESS[2]]}
+def test_missing_bar_exits_at_the_last_close():
+    bars = {"T": [(SESS[0], 100, 100, 100, 100), (SESS[1], 99, 99, 98, 98)]}  # then it stops trading
     rows = run(SESS, bars, {SESS[0]: [cand("T")]})
-    v = of(rows, "VOID")
-    assert len(v) == 1 and pay(v[0])["reason"] == "missing bar"
-    assert v[0]["date"] == SESS[2]
+    ex = of(rows, "EXIT")
+    assert len(ex) == 1 and of(rows, "VOID") == []
+    assert ex[0]["date"] == SESS[2] and pay(ex[0])["reason"] == "no bar" and pay(ex[0])["exit_price"] == 98
+    assert sim.equity(rows, bars, START, ARM, SESS[-1]) < START
+    # a halt on the confirmed list is still refunded
+    rows = run(SESS, bars, {SESS[0]: [cand("T")]}, halts={("T", SESS[2])})
+    assert of(rows, "EXIT") == [] and pay(of(rows, "VOID")[0])["reason"] == "halt"
 
 
-def test_missing_bar_for_as_of_session_is_retried_not_voided():
-    bars = {"T": [b for b in flat(100, SESS) if b[0] != SESS[2]]}
+def test_missing_bar_for_as_of_session_is_retried_not_exited():
+    bars = {"T": flat(100, SESS[:2])}
     rows = run(SESS, bars, {SESS[0]: [cand("T")]}, last=SESS[2])
     assert of(rows, "VOID") == [] and of(rows, "EXIT") == []
     rows = run(SESS, bars, {SESS[0]: [cand("T")]}, rows=rows, last=SESS[3])
-    v = of(rows, "VOID")
-    assert len(v) == 1 and v[0]["date"] == SESS[2] and pay(v[0])["reason"] == "missing bar"
+    ex = of(rows, "EXIT")
+    assert len(ex) == 1 and ex[0]["date"] == SESS[2] and pay(ex[0])["reason"] == "no bar"
+
+
+def test_one_missing_bar_does_not_close_a_stock_that_trades_again():
+    bars = {"T": [b for b in flat(100, SESS) if b[0] != SESS[2]]}
+    ex = of(run(SESS, bars, {SESS[0]: [cand("T")]}), "EXIT")
+    assert [(r["date"], pay(r)["reason"]) for r in ex] == [(SESS[4], "time")]
+    crash = {"T": flat(100, SESS[:2]) + flat(60, SESS[3:])}  # it reopens lower: that loss counts
+    p = pay(of(run(SESS, crash, {SESS[0]: [cand("T")]}), "EXIT")[0])
+    assert p["reason"] == "gap_stop" and p["exit_price"] == 60
+    late = {"T": flat(100, SESS[:4]) + flat(60, SESS[5:])}  # no bar on the last day of the hold: out at the next open
+    entry = run(SESS, late, {SESS[0]: [cand("T")]}, last=SESS[3])
+    ex = sim.settle(ARM, SESS[6], late, SESS, entry)
+    assert len(ex) == 1 and ex[0]["date"] == SESS[5] and pay(ex[0])["exit_price"] == 60
+
+
+def test_a_stock_the_feed_dropped_completely_leaves_with_a_flag():
+    full = {"T": flat(100, SESS[:2])}
+    entry = run(SESS, full, {SESS[0]: [cand("T")]}, last=SESS[1])
+    assert sim.settle(ARM, SESS[3], {}, SESS, entry) == []  # the feed may come back during the hold
+    ex = sim.settle(ARM, SESS[6], {}, SESS, entry)
+    p = pay(ex[0])
+    assert len(ex) == 1 and ex[0]["date"] == SESS[4] and p["reason"] == "no price"
+    assert p["unpriced"] is True and p["exit_price"] == 100 and p["pnl"] < 0  # the entry open, never a made-up price
+    assert sim.open_positions(entry + ex) == []
+
+
+def test_an_exit_after_a_split_sized_gap_is_flagged():
+    for nxt, flagged in ((40, True), (230, True), (96, False)):
+        rows, _ = one([(100, 101, 99.5, 100.5), (nxt, nxt, nxt, nxt)])
+        assert pay(of(rows, "EXIT")[0]).get("split_suspected", False) is flagged, nxt
+    rows, _ = one([(100, 101, 99.5, 100.5), (40, 41, 39, 40)], atr=50.0)  # a wide stop holds on; the later exit says so
+    p = pay(of(rows, "EXIT")[0])
+    assert p["reason"] == "time" and p["split_suspected"] is True
 
 
 def test_open_far_from_prior_close_on_entry_day_is_skipped_as_split():
