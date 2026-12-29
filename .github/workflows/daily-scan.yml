@@ -83,6 +83,8 @@ jobs:
           key: yahoo-info-${{ github.run_id }}
       - name: Export site data
         run: python scripts/export_site.py
+      - name: Re-guard the long-term figures against today's prices (only withholds; site/data is committed below)
+        run: python scripts/build_longterm.py --reguard
       - name: Data health and market trend (site/data/health.json, trend.json; warnings never fail the scan)
         run: python scripts/build_health_trend.py
         continue-on-error: true
