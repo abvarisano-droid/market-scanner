@@ -37,6 +37,7 @@ def test_provenance_names_the_date_and_universe():
 
 def test_browser_captions_and_today_heading():
     pw = pytest.importorskip("playwright.sync_api")
+    asof = json.loads((SITE / "data" / "summary.json").read_text())["asof"]
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(SITE))
     h.log_message = lambda *a, **k: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
@@ -54,7 +55,7 @@ def test_browser_captions_and_today_heading():
                 pg.wait_for_selector("#app:not(.boot) .prov", timeout=15000)
                 assert pg.locator(".prov").count() == 1
                 text = pg.locator(".prov").inner_text()
-                assert "As of 2026-12-18" in text and "stocks across 16 indexes" in text
+                assert f"As of {asof}" in text and "stocks across 16 indexes" in text
                 assert pg.locator(".prov a[href='#/how']").count() == 1
                 assert "excluded:" in pg.locator(".dropped-line").inner_text()
             pg.goto(base + "#/")

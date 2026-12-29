@@ -261,6 +261,25 @@ def test_split_mismatch_withholds_yield_and_multiple():
     assert _val(50.0, 20000.0)["fcf_yield"] is None  # 0.25x the other way
 
 
+@pytest.mark.parametrize("ratio,shown", [(0.504, False), (0.552, False), (0.74, False), (0.76, True), (0.875, True), (1.24, True), (1.34, False)])
+def test_a_deal_or_split_since_the_10k_withholds_the_figures(ratio, shown):
+    """Dec 2026: APH (split), KMB and DVN (mergers) showed yields about twice too high at 0.50 to 0.56 of the scan's cap."""
+    from scripts.build_longterm import reguard
+    ex = _val(50.0, 5000.0 / ratio)
+    assert bool(ex["fcf_yield"]) is shown and bool(ex["ev_ebitda"]) is shown
+    row = {"t": "X", "s": "Technology", "fcf_margin": {"v": 0.1, "f": 100.0}, "fcf_yield": {"v": 0.02}, "ev_ebitda": {"v": 9.0}}
+    out = reguard({"rows": [row]}, latest={"lookup": {"X": {"mc": 5000.0 / ratio}}})["rows"][0]
+    assert ("fcf_yield" in out) is shown and ("ev_ebitda" in out) is shown
+    if not shown:
+        assert "merger" in ex["nr"]["fcf_yield"] and out["nr"]["fcf_yield"] == ex["nr"]["fcf_yield"]
+
+
+def test_committed_file_withholds_the_three_known_stale_share_counts():
+    rows = {r["t"]: r for r in json.loads((SITE / "data/longterm.json").read_text())["rows"]}
+    for t in ("APH", "KMB", "DVN"):
+        assert "fcf_yield" not in rows[t] and "ev_ebitda" not in rows[t] and "disagree" in rows[t]["nr"]["fcf_yield"], t
+
+
 def test_financial_company_has_no_leverage_roic_or_ev():
     ex = _val(50.0, 5000.0, "Financial Services")
     for k in ("debt_ebitda", "ev_ebitda", "roic"):

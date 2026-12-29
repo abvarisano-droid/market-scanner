@@ -334,7 +334,7 @@
     else app.innerHTML = html;
     /* the terminal sits right under the scan figures, in space the static page already reserved; its data comes later */
     var term = document.getElementById("tmhost");
-    if (window.TERM && !term.firstChild) term.innerHTML = TERM.shell();
+    if (term && !term.firstChild) term.innerHTML = window.TERM ? TERM.shell() : '<p class="note" role="status" style="margin:16px">The range terminal could not be opened. Reload to try again. The scan figures above are not affected.</p>';
     requestAnimationFrame(function () { app.classList.remove("boot"); app.removeAttribute("aria-busy"); });
     var host = document.getElementById("lstage"), stocks = {};
     S.rgW = window.innerWidth;

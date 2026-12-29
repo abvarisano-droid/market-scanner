@@ -173,3 +173,10 @@ def test_a_missing_price_file_says_so_and_keeps_the_page_still(open_page):
     pg.wait_for_selector("#tmerr:visible", timeout=20000)
     assert "could not be opened" in pg.locator("#tmerr").inner_text()
     assert pg.evaluate("window.__cls") == 0
+
+
+def test_a_lost_script_leaves_words_not_an_empty_box(open_page):
+    pg = open_page(before=lambda p: p.route("**/terminal.js*", lambda r: r.abort()))
+    pg.wait_for_selector("#landing-live", timeout=20000)
+    assert "could not be opened" in pg.locator("#tmhost").inner_text()
+    assert pg.evaluate("window.__cls") == 0

@@ -1,6 +1,10 @@
+import http.server
 import os
 
 import pytest
+
+# A page opens about 15 files at once. The default queue of 5 drops some on a busy machine, and the page never draws.
+http.server.ThreadingHTTPServer.request_queue_size = 64
 
 
 @pytest.fixture(autouse=True)
