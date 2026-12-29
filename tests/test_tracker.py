@@ -105,6 +105,15 @@ def test_site_states_the_entry_rule_the_code_applies():
     assert "next trading day" not in js
 
 
+def test_every_other_place_a_person_reads_states_the_same_entry_rule():
+    root = Path(__file__).resolve().parent.parent
+    rule = "first close after the signal on a day when both the stock and the S&P 500 closed"
+    for name in ("site/v5.js", "scripts/export_site.py", "scanner/pipeline.py", "README.md", "app.py"):
+        text = (root / name).read_text(encoding="utf-8").replace("&amp;", "&")
+        assert rule in text, name
+        assert "next trading day's close" not in text.replace("\\'", "'") and "next trading day close" not in text, name
+
+
 def test_trading_days_strictly_after_first_signal_and_singular():
     spy = series(0.0)
     assert tracker.trading_days(ledger("Bullish", spy.index[-1]), spy) == 0

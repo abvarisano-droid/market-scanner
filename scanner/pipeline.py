@@ -334,7 +334,7 @@ def write_report(res: dict) -> Path:
     for m in res["movers"][:15]:
         L.append(f"- **{m['ticker']}** {_pct(m['chg_1d'])}: {', '.join(m['flags'])}")
     sc = res["scorecard"]
-    L += ["", "## Track record", "", "Not investment advice. Calls are graded from the next trading day's close.", "", "```", json.dumps(sc, indent=2), "```", ""]
+    L += ["", "## Track record", "", "Not investment advice. Calls are graded from the first close after the signal on a day when both the stock and the S&P 500 closed.", "", "```", json.dumps(sc, indent=2), "```", ""]
     out = ROOT / "reports" / f"{res['date']}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(L))

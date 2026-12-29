@@ -195,7 +195,7 @@ def build_track(scan: dict, sample: bool) -> dict:
         log.update(rows=v["n"], head=v["head"], verified=v["ok"])
     return {"asof": scan["date"], "sample": sample, "banner": SAMPLE_NOTE if sample else "",
             "status": fresh["status"], "trading_days": days, "min_days": tracker.MIN_DAYS,
-            "note": re.sub(r"\b1 trading days\b", "1 trading day", plain(fresh["note"])), "entry_rule": "next trading day close",
+            "note": re.sub(r"\b1 trading days\b", "1 trading day", plain(fresh["note"])), "entry_rule": "first close after the signal on a day when both the stock and the S&P 500 closed",
             "windows": list(tracker.HORIZONS.values()), "by_lens": by_lens,
             "first_logged": first_logged,
             "first_grades": first_grades(first_logged, entry), "interval": "95% Wilson interval", "log": log,

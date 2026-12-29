@@ -27,7 +27,7 @@ A daily scan of global stock indexes that finds stocks that look mispriced, rank
 - **Site data:** about 1KB per stock in `site/data/latest.json`, so roughly 2.5MB with the Russell 2000 (limit in tests is 3MB; the host serves it gzipped).
 
 ## How calls are graded
-- **Entry is the next trading day's close** after the signal date, never the signal's own close. SPY uses the same entry day.
+- **Calls are graded from the first close after the signal on a day when both the stock and the S&P 500 closed**, never the signal's own close. SPY uses the same entry day.
 - **Windows are 5, 20 and 60 trading days** counted from that entry close.
 - A Bullish call wins by beating SPY over the window, a Bearish call by lagging it. Neutral is never graded.
 - **Still noise:** until the log covers 60 trading days (the longest grading window, per the approved backlog item; it was 21 before) the whole record is labeled "still noise", and the Track record page shows progress as "day N of 60".
