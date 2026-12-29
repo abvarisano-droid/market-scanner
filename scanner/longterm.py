@@ -48,11 +48,13 @@ RULES = [
 
 FIN_NR = "Financial company: debt and EBITDA are not meaningful for banks, insurers and lenders"
 FIN_ROIC_NR = "Financial company: invested capital is mostly customer money for banks, insurers and lenders, so ROIC is not meaningful"
-SPLIT_NR = "Share count and price disagree (possible split since the last 10-K)"
+SPLIT_NR = "Share count and price disagree (possible split or merger since the last 10-K)"
 SMALL_EBITDA_NR = "EBITDA too small to be meaningful"
 MIN_CAP_VS_REV = 0.10  # invested capital under 10% of revenue: ROIC proxy is not meaningful
 MAX_EV_EBITDA = 100
-MCAP_RATIO = (0.5, 2.0)  # computed market cap vs the scan's own market cap
+# computed market cap vs the scan's own market cap. Dec 2026: over 363 companies the sound ones ran from 0.875 to 1.237,
+# and the three with a split or merger since the 10-K (APH, KMB, DVN) from 0.504 to 0.555. The limit sits in that gap.
+MCAP_RATIO = (0.75, 4 / 3)
 
 
 def _d(s: str) -> date:
@@ -287,8 +289,8 @@ def extract(facts: dict, sector: str | None = None) -> dict | None:
 def add_valuation(row: dict, price: float | None, mcap_ref: float | None = None) -> None:
     """FCF yield and EV/EBITDA from the latest price and the 10-K cover share count. Needs a price.
 
-    mcap_ref is the scan's own market cap (Yahoo). If price x cover shares is off from it by more than 2x
-    either way, the cover share count is stale (a split since the 10-K), so both figures are withheld.
+    mcap_ref is the scan's own market cap (Yahoo). If price x cover shares is outside MCAP_RATIO,
+    the cover share count is stale (a split or merger since the 10-K), so both figures are withheld.
     """
     cover = row.get("_cover")
     row["fcf_yield"] = row["ev_ebitda"] = None

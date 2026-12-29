@@ -22,6 +22,7 @@ import pandas as pd  # noqa: E402
 
 from scanner import calllog, longterm, pipeline, record, tracker, universe, valuation  # noqa: E402
 from scanner import technical as tech_rules  # noqa: E402
+from scanner.tracker import trading_day_after  # noqa: E402
 from scanner.labels import BANNED, BEARISH, BULLISH, NEUTRAL, normalize, round_price  # noqa: E402
 
 BULL_AT = 35  # mispricing score that counts as Bullish / Bearish (before news adjustment)
@@ -52,7 +53,7 @@ def _tech_rows(scan, hz, table):
     def row(r):
         m = table.get(r["ticker"], {})
         return {"ticker": r["ticker"], "name": _name(r["ticker"], m), "sector": plain(m.get("sector") or ""),
-                "index": m.get("index"), "close": round_price(m.get("price")), "score": r["score"], "bar": r["score"],
+                "index": m.get("index"), "price_date": m.get("price_date"), "close": round_price(m.get("price")), "score": r["score"], "bar": r["score"],
                 "label": r["label"], "reasons": [plain(x) for x in r["reasons"]]}
     return {"counts": h["counts"], "top_bull": [row(r) for r in h["top_bull"]],
             "top_bear": [row(r) for r in h["top_bear"]]}
@@ -67,9 +68,9 @@ def _mispricing_rows(scan, table):
         if not reasons and ok_thesis:
             reasons = [thesis[:200]]
         return {"ticker": p["ticker"], "name": _name(p["ticker"], p), "sector": plain(p.get("sector") or ""),
-                "index": p.get("index"), "close": round_price(p.get("price")), "score": p["mispricing"],
+                "index": p.get("index"), "price_date": p.get("price_date"), "close": round_price(p.get("price")), "score": p["mispricing"],
                 "bar": round((p["mispricing"] + 100) / 2, 1), "label": normalize(p["call"]),
-                "confidence": p.get("confidence"), "reasons": reasons,
+                "confidence": p.get("confidence"), "fund_date": p.get("fund_date"), "reasons": reasons,
                 "thesis": thesis[:400] if ok_thesis and p.get("source") == "ai" else ""}
     rows = [row(p) for p in picks]
     bull = sorted((r for r in rows if r["label"] == BULLISH), key=lambda r: -r["score"])
@@ -125,13 +126,13 @@ def build_latest(scan: dict, sample: bool) -> dict:
         if c is None and spark:  # no usable last close: fall back to the last point of the sparkline
             c = round_price(spark[-1])
         row = {"n": _name(t, m), "s": plain(m.get("sector") or ""), "i": m.get("index"),
-               "c": c, "cur": m.get("currency") or None, "spark": spark}
+               "c": c, "price_date": m.get("price_date"), "cur": m.get("currency") or None, "spark": spark}
         if num(m.get("marketCap"), 0):
             row["mc"] = num(m["marketCap"], 0)
         if len(m.get("indexes") or []) > 1:
             row["ix"] = m["indexes"]
         if m.get("mispricing") is not None:
-            row["mp"] = {"score": m["mispricing"], "label": mp_label(m["mispricing"]),
+            row["mp"] = {"score": m["mispricing"], "label": mp_label(m["mispricing"]), "fund_date": m.get("fund_date"),
                          "reasons": [plain(x) for x in (m.get("valuation_reasons") or [])[:TOP_REASONS]]}
         for key, hz in (("st", "short_term"), ("sw", "swing")):
             r = tech["scores"][hz].get(t)
@@ -153,32 +154,20 @@ def build_latest(scan: dict, sample: bool) -> dict:
             "lookup": lookup, "spy_spark": scan.get("spy_spark", [])}
 
 
-# NYSE full-day closures, so the "first grades expected" dates skip them (weekends are skipped too).
-NYSE_HOLIDAYS = {"2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31",
-                 "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"}
-
-
-def trading_day_after(d: str, n: int) -> str:
-    """The date n NYSE trading days after d (weekends and the closures above skipped)."""
-    t = pd.Timestamp(d)
-    while n > 0:
-        t += pd.Timedelta(days=1)
-        if t.weekday() < 5 and t.strftime("%Y-%m-%d") not in NYSE_HOLIDAYS:
-            n -= 1
-    return t.strftime("%Y-%m-%d")
-
-
-def first_grades(first_logged: str | None) -> dict:
-    """When the first call's windows close: entry is the next trading day's close, then each window counts from there."""
+def first_grades(first_logged: str | None, entry: str | None = None) -> dict:
+    """Expected window ends, counted from the entry close."""
     if not first_logged:
         return {}
-    entry = trading_day_after(first_logged, 1)
+    entry = entry or trading_day_after(first_logged, 1)
     return {str(n): trading_day_after(entry, n) for n in tracker.HORIZONS.values()}
 
 
 def build_track(scan: dict, sample: bool) -> dict:
     sc = scan["scorecard"]
     led = pd.DataFrame(scan["ledger"])
+    first = led.sort_values("date", kind="stable").iloc[0] if len(led) else None
+    first_logged = str(first["date"])[:10] if first is not None else None
+    entry = tracker.expected_entry(first) if first is not None else None
     graded, pending = [], 0
     for r in led.to_dict("records"):
         done = [(h, n) for h, n in tracker.HORIZONS.items() if r.get(f"ret_{h}") is not None and r.get(f"ret_{h}") == r.get(f"ret_{h}")]
@@ -206,10 +195,10 @@ def build_track(scan: dict, sample: bool) -> dict:
         log.update(rows=v["n"], head=v["head"], verified=v["ok"])
     return {"asof": scan["date"], "sample": sample, "banner": SAMPLE_NOTE if sample else "",
             "status": fresh["status"], "trading_days": days, "min_days": tracker.MIN_DAYS,
-            "note": re.sub(r"\b1 trading days\b", "1 trading day", plain(fresh["note"])), "entry_rule": "next trading day close",
+            "note": re.sub(r"\b1 trading days\b", "1 trading day", plain(fresh["note"])), "entry_rule": "first close after the signal on a day when both the stock and the S&P 500 closed",
             "windows": list(tracker.HORIZONS.values()), "by_lens": by_lens,
-            "first_logged": str(led["date"].min())[:10] if len(led) else None,
-            "first_grades": first_grades(str(led["date"].min())[:10] if len(led) else None), "interval": "95% Wilson interval", "log": log,
+            "first_logged": first_logged,
+            "first_grades": first_grades(first_logged, entry), "interval": "95% Wilson interval", "log": log,
             "calls_logged": len(led), "pending": pending, "graded": graded[-300:], "disclaimer": DISCLAIMER}
 
 

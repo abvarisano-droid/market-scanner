@@ -118,16 +118,21 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
             if r:
                 cur[lens] = {"label": r["label"], "score": r.get("score"),
                              "reasons": [_plain(x) for x in r.get("reasons", []) if not BANNED.search(x)]}
+        if "mispricing" in cur:
+            cur["mispricing"]["fund_date"] = rec["mp"].get("fund_date")
         hist, graded = [], []
         for r in g.sort_values(["d", "lens"]).to_dict("records"):
-            hist.append({"date": r["d"], "lens": r["lens"], "call": r["call"], "score": _score(r)})
+            item = {"date": r["d"], "lens": r["lens"], "call": r["call"], "score": _score(r)}
+            hist.append(item)
             for h, n in tracker.HORIZONS.items():
                 if _clean(r.get(f"ret_{h}")) is not None:
                     graded.append({"date": r["d"], "lens": r["lens"], "call": r["call"], "window": n,
                                    "stock_return": round(float(r[f"ret_{h}"]), 4),
                                    "excess": round(float(r[f"alpha_{h}"]), 4)})
+                elif "next_evaluation" not in item and r["call"] in (BULLISH, BEARISH):
+                    item["next_evaluation"] = tracker.trading_day_after(tracker.expected_entry(r), n)
         pages[t] = {"name": _plain(rec.get("n") or t), "index": rec.get("i") or _clean(g["index"].iloc[0]),
-                    "sector": rec.get("s"), "current": cur, "history": hist, "graded": graded,
+                    "sector": rec.get("s"), "price_date": rec.get("price_date"), "current": cur, "history": hist, "graded": graded,
                     "fund": fundamentals((table or {}).get(t))}
     return pages
 

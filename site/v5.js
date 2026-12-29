@@ -313,6 +313,7 @@
   function summary(p, st) {
     var f = p.fan, I = calc(p), n = p.c.length, L = [p.t + " price from " + longDate(p.d0) + " to " + longDate(p.asof) + ", shown as " + (st.mode === "line" ? "a closing price line" : "weekly candles, then daily candles for the last six months") +
       ". Last close " + fmt(p.last) + (p.cur ? " " + p.cur : "") + (p.chg_1y == null ? "" : ", " + sp(p.chg_1y) + " over one year") + "."];
+    L.push(ANSWER.direction(p.c[0], p.last) + " from " + fmt(p.c[0]) + " to " + fmt(p.last) + " over the chart.");
     if (st.has("ma50")) L.push("50-day SMA " + fmt(I.m50[n - 1]) + ".");
     if (st.has("ma200")) L.push("200-day SMA " + fmt(I.m200[n - 1]) + ".");
     if (st.has("bb")) L.push("Bollinger Bands " + fmt(I.bbl[n - 1]) + " to " + fmt(I.bbu[n - 1]) + ".");
@@ -384,7 +385,7 @@
       if (eb && !ev) { eb.disabled = true; eb.title = "No upcoming earnings date published"; }
       var vals = [fmt(p.last) + (p.cur ? " <small>" + esc(p.cur) + "</small>" : ""), sp(p.chg_1y), fmt(p.lo52) + " <small>to</small> " + fmt(p.hi52),
         f ? (f.sigma * 100).toFixed(0) + "%" : "n/a", ev ? esc(longDate(ev.date)) : "None published"];
-      box.querySelector(".cs .label").textContent = "Chart close " + p.asof.slice(5);
+      box.querySelector(".cs .label").textContent = "Chart close " + p.asof.slice(5) + " · " + ANSWER.direction(p.c[0], p.last) + " over chart";
       [].forEach.call(box.querySelectorAll(".cs b"), function (b, i) { b.innerHTML = vals[i]; });
       box.querySelector(".cdata").innerHTML = table(p);
       drawChart(box, p);
@@ -679,20 +680,21 @@
 
   /* ---------- link from lookup results ---------- */
   function link(res, t) {
+    var card = res.querySelector(".card");
     get().then(function (d) {
-      var card = res.querySelector(".card"); if (!card || !d.stocks[t] || card.querySelector(".v5link")) return;
+      if (!card || !card.isConnected || !d.stocks[t] || card.querySelector(".v5link")) return;
       var p = document.createElement("p"); p.className = "v5link";
       p.innerHTML = '<a class="btn" href="#/stock/' + encodeURIComponent(t) + '">See the scanner\'s call history for ' + esc(t) + "</a>";
-      card.insertBefore(p, card.querySelector(".note:last-child") || null);
+      card.insertBefore(p, card.querySelector(":scope > .note:last-child") || null);
     }).catch(function () {});
   }
 
   /* ---------- stock page ---------- */
-  function lensCard(k, c) {
+  function lensCard(k, c, priceDate) {
     if (!c) return '<div class="hz"><span class="label">' + NAMES[k] + '</span><p class="note">Not scored in the latest scan.</p></div>';
     var called = c.label === "Bullish" || c.label === "Bearish";
     return '<div class="hz"><span class="label">' + NAMES[k] + "</span><div class=\"r1\" style=\"margin-top:8px\">" + chip(c.label) +
-      '<span class="label">' + (called ? "Called" : "No call") + "</span></div>" + ANSWER.scoreDate(window.V5.scanDate) +
+      '<span class="label">' + (called ? "Called" : "No call") + "</span></div>" + ANSWER.scoreDate(window.V5.scanDate) + ANSWER.inputDates(priceDate, window.V5.scanDate, k === "mispricing" && c) +
       '<ul class="why" style="margin-left:0">' + c.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
   }
   function stock(root, sym) {
@@ -708,17 +710,19 @@
         root.innerHTML = '<section class="hero"><h1>No call on <em>' + esc(sym) + '.</em></h1><p class="lede">Stock pages exist only for names the scanner has made a Bullish or Bearish call on. You can still <a href="#/lookup/' + encodeURIComponent(sym) + '">look it up</a>. Not investment advice.</p></section>';
         return;
       }
-      var cur = ORDER.map(function (k) { return lensCard(k, s.current[k]); }).join("");
+      var cur = ORDER.map(function (k) { return lensCard(k, s.current[k], s.price_date); }).join("");
       var dates = {}, byLens = {};
       s.history.forEach(function (h) { dates[h.date] = 1; (byLens[h.lens] = byLens[h.lens] || []).push(h); });
       var hist = ORDER.filter(function (k) { return byLens[k]; }).map(function (k) {
         return "<tr><td><b>" + NAMES[k] + '</b></td><td>' + byLens[k].map(function (h) {
-          return ANSWER.scoreDate(h.date) + " " + chip(h.call) + (h.score == null ? "" : ' <span class="label" style="white-space:nowrap">score ' + Math.round(h.score) + "</span>");
+          return ANSWER.scoreDate(h.date) + " " + chip(h.call) + (h.score == null ? "" : ' <span class="label" style="white-space:nowrap">score ' + Math.round(h.score) + "</span>") +
+            (h.next_evaluation ? ' <span class="note">' + (h.next_evaluation > d.asof ? "Next evaluation expected " : "Awaiting data for ") +
+              '<time>' + esc(h.next_evaluation) + '</time></span>' : "");
         }).join("<br>") + "</td></tr>";
       }).join("");
       var gr = s.graded.length ? '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Graded calls"><table class="cardtbl"><thead><tr><th>Called</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
         s.graded.map(function (g) { return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="View">' + esc(NAMES[g.lens]) + '</td><td data-label="Call">' + esc(g.call) + '</td><td class="num" data-label="Window">' + g.window + 'd</td><td class="num" data-label="Stock">' + pctTxt(g.stock_return) + '</td><td class="num" data-label="Vs S&amp;P">' + pctTxt(g.excess) + "</td></tr>"; }).join("") +
-        "</tbody></table></div></div>" : '<p class="note">Not graded yet. A call is graded from the next trading day\'s close, over 5, 20 and 60 trading days.</p>';
+        "</tbody></table></div></div>" : '<p class="note">Not graded yet. A call is graded from the first close after the signal on a day when both the stock and the S&amp;P 500 closed, over 5, 20 and 60 trading days.</p>';
       var n = Object.keys(dates).length;
       root.innerHTML = '<section class="hero"><span class="label">' + esc((s.index ? s.index + " | " : "") + (s.sector || "")) + "</span><h1>" + esc(t) + ' <em style="font-size:.5em">' + esc(s.name) + "</em></h1>" +
         '<p class="lede">What the scanner currently says in each view, how its calls on this name have changed, and how they graded.</p>' +

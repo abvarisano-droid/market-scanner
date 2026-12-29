@@ -47,12 +47,37 @@
     }
   }
   if (window.MutationObserver) new MutationObserver(redrawn).observe(app, { childList: true });
+  // Store the exact occurrence, since a ticker can appear in several rows.
+  function links(href) {
+    return Array.from(app.querySelectorAll("a[href]")).filter(function (a) { return a.getAttribute("href") === href; });
+  }
+  app.addEventListener("click", function (event) {
+    var link = event.target.closest('a[href^="#/lookup/"], a[href^="#/stock/"]');
+    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    var href = link.getAttribute("href"), q = app.querySelector("#q"), table = link.closest(".tw");
+    var returnTo = { href: href, index: links(href).indexOf(link), top: link.getBoundingClientRect().top,
+      left: table && table.scrollLeft, query: q && q.value };
+    history.replaceState(Object.assign({}, history.state, { returnTo: returnTo }), "");
+  });
+
   /* The router draws the new view in the same hashchange event, so wait two frames before moving focus. */
   window.addEventListener("hashchange", function () {
+    var hash = location.hash;
     focused = false; lastSaid = "";
     if (live) live.textContent = ""; /* an old message must not linger into the next view */
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
+        if (hash !== location.hash) return;
+        var back = history.state && history.state.returnTo;
+        var link = back && links(back.href)[back.index];
+        if (link) {
+          var table = link.closest(".tw");
+          if (table) table.scrollLeft = back.left;
+          link.focus({ preventScroll: true });
+          window.scrollBy(0, link.getBoundingClientRect().top - back.top);
+          focused = true;
+          return;
+        }
         app.setAttribute("tabindex", "-1");
         try { app.focus({ preventScroll: true }); } catch (e) { app.focus(); }
         focused = true;

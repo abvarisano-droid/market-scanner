@@ -261,6 +261,43 @@ def test_split_mismatch_withholds_yield_and_multiple():
     assert _val(50.0, 20000.0)["fcf_yield"] is None  # 0.25x the other way
 
 
+@pytest.mark.parametrize("ratio,shown", [(0.504, False), (0.552, False), (0.74, False), (0.76, True), (0.875, True), (1.24, True), (1.34, False)])
+def test_a_deal_or_split_since_the_10k_withholds_the_figures(ratio, shown):
+    """Dec 2026: APH (split), KMB and DVN (mergers) showed yields about twice too high at 0.50 to 0.56 of the scan's cap."""
+    from scripts.build_longterm import reguard
+    ex = _val(50.0, 5000.0 / ratio)
+    assert bool(ex["fcf_yield"]) is shown and bool(ex["ev_ebitda"]) is shown
+    row = {"t": "X", "s": "Technology", "fcf_margin": {"v": 0.1, "f": 100.0}, "fcf_yield": {"v": 0.02}, "ev_ebitda": {"v": 9.0}}
+    out = reguard({"rows": [row]}, latest={"lookup": {"X": {"mc": 5000.0 / ratio}}})["rows"][0]
+    assert ("fcf_yield" in out) is shown and ("ev_ebitda" in out) is shown
+    if not shown:
+        assert "merger" in ex["nr"]["fcf_yield"] and out["nr"]["fcf_yield"] == ex["nr"]["fcf_yield"]
+
+
+def _shipped(t, fcf, shares_cap):
+    """A made-up built row: FCF `fcf` and a yield computed on a market cap of `shares_cap` (price x 10-K share count)."""
+    return {"t": t, "s": "Technology", "fcf_margin": {"v": 0.1, "f": fcf}, "fcf_yield": {"v": fcf / shares_cap}, "ev_ebitda": {"v": 9.0}}
+
+
+def test_reguard_withholds_a_stale_share_count_and_shows_a_right_one():
+    """The APH, KMB and DVN shape: the shipped yield rests on about half the scan's market cap."""
+    from scripts.build_longterm import reguard
+    rows = [_shipped("HALF", 100.0, 2500.0), _shipped("NEAR", 100.0, 2800.0), _shipped("GOOD", 100.0, 5000.0)]
+    latest = {"lookup": {t: {"mc": 5000.0} for t in ("HALF", "NEAR", "GOOD")}}
+    out = {r["t"]: r for r in reguard({"rows": rows}, latest=latest)["rows"]}
+    for t in ("HALF", "NEAR"):
+        assert "fcf_yield" not in out[t] and "ev_ebitda" not in out[t] and "disagree" in out[t]["nr"]["fcf_yield"], t
+    assert out["GOOD"]["fcf_yield"] == {"v": 0.02} and out["GOOD"]["ev_ebitda"] == {"v": 9.0} and not out["GOOD"].get("nr")
+
+
+def test_long_term_note_says_why_a_figure_is_withheld():
+    """The hover title does not reach phones or keyboards, so the visible note carries the reason."""
+    js = (SITE / "app.js").read_text()
+    note = js[js.index("<li><b>FCF yield and EV / EBITDA:</b>"):js.index("<li><b>Checks:</b>")]
+    assert ("Withheld (n/a) when the share count and the scan's market value disagree by more than about a third, "
+            "for example after a split or merger.") in note
+
+
 def test_financial_company_has_no_leverage_roic_or_ev():
     ex = _val(50.0, 5000.0, "Financial Services")
     for k in ("debt_ebitda", "ev_ebitda", "roic"):
@@ -307,26 +344,53 @@ def test_reguard_keeps_high_roic_only_when_capital_is_real():
 
 
 def test_reguard_fixes_shipped_numbers_and_committed_file_is_clean():
-    from scripts.build_longterm import reguard
+    """#115: no figure outside the guard ships. A rule over every row, so right new numbers can never fail it."""
+    from scripts.build_longterm import _capital_ok, reguard
     d = json.loads((SITE / "data/longterm.json").read_text())
-    rows = {r["t"]: r for r in d["rows"]}
-    assert "fcf_yield" not in rows["BKNG"] and "split" in rows["BKNG"]["nr"]["fcf_yield"]
-    assert "ev_ebitda" not in rows["PKG"] and "fcf_yield" not in rows["PKG"]
-    assert all(k not in rows["RF"] for k in ("debt_ebitda", "ev_ebitda", "roic"))
-    for t in ("MCK", "CAH", "OTIS"):  # negative equity: withheld by the exact build and by the offline guard
-        assert "roic" not in rows[t] and rows[t]["nr"]["roic"]
-    # any ROIC over 100% that ships must rest on invested capital of at least 10% of revenue (op margin x (1 - rate) / ROIC)
-    from scripts.build_longterm import _capital_ok
     for r in d["rows"]:
+        if r.get("s") == "Financial Services":
+            assert not {"debt_ebitda", "ev_ebitda", "roic"} & set(r), r["t"]
+        # any ROIC over 100% that ships must rest on invested capital of at least 10% of revenue (op margin x (1 - rate) / ROIC)
         if r.get("roic") and r["roic"]["v"] > 1:
             assert _capital_ok(r["roic"], r.get("op_margin")), r["t"]
-    for t in ("AXON", "TTWO"):
-        assert "ev_ebitda" not in rows[t]
-    assert max(r["ev_ebitda"]["v"] for r in d["rows"] if "ev_ebitda" in r) <= 100
-    assert reguard(json.loads(json.dumps(d)))["rows"] == d["rows"]  # idempotent
-    # negative FCF (utilities, heavy capex) is a valid negative yield, not a share count mismatch
-    for t in ("DUK", "SO", "AEE", "BA", "ORCL"):
-        assert rows[t]["fcf_yield"]["v"] < 0 and "fcf_yield" not in (rows[t].get("nr") or {})
+        if r.get("ev_ebitda"):
+            assert r["ev_ebitda"]["v"] <= 100, r["t"]
+    assert reguard(json.loads(json.dumps(d)))["rows"] == d["rows"]  # share count against market cap, and idempotent
+
+
+def test_reguard_withholds_each_kind_of_bad_figure():
+    """The shapes once found in live names, as made-up rows: split, stale count, lender, negative equity, tiny EBITDA."""
+    from scripts.build_longterm import reguard
+    base = {"s": "Technology"}
+    split = _shipped("SPLIT", 100.0, 25000.0)  # BKNG: the count and price give 5x the scan's cap
+    ev_only = dict(base, t="EVONLY", ev_ebitda={"v": 9.0}, debt_ebitda={"v": 2.0, "debt": 200.0, "ebitda": 100.0})  # PKG: cap 700
+    lender = dict(base, t="BANK", s="Financial Services", debt_ebitda={"v": 2.0, "debt": 1.0, "ebitda": 1.0},
+                  ev_ebitda={"v": 9.0}, roic={"v": 0.1})  # RF
+    negative = dict(base, t="NEGEQ", roic={"v": 1.5, "rate": 0.21, "cr": -0.3})  # MCK, CAH, OTIS
+    thin = dict(base, t="THIN", ev_ebitda={"v": 150.0})  # AXON, TTWO
+    rows = [split, ev_only, lender, negative, thin]
+    latest = {"lookup": {t: {"mc": 5000.0} for t in ("SPLIT", "EVONLY")}}
+    out = {r["t"]: r for r in reguard({"rows": rows}, latest=latest)["rows"]}
+    assert "fcf_yield" not in out["SPLIT"] and "split" in out["SPLIT"]["nr"]["fcf_yield"]
+    assert "ev_ebitda" not in out["EVONLY"] and "split" in out["EVONLY"]["nr"]["ev_ebitda"]
+    for k in ("debt_ebitda", "ev_ebitda", "roic"):
+        assert k not in out["BANK"] and "Financial" in out["BANK"]["nr"][k]
+    assert "roic" not in out["NEGEQ"] and "negative" in out["NEGEQ"]["nr"]["roic"]
+    assert "ev_ebitda" not in out["THIN"] and out["THIN"]["nr"]["ev_ebitda"] == lt.SMALL_EBITDA_NR
+
+
+def test_negative_fcf_is_a_valid_negative_yield_not_a_share_count_mismatch():
+    """Utilities and heavy capex names: the yield is below zero and must still ship, from the build and from the guard."""
+    from scripts.build_longterm import reguard
+    ex = lt.extract(sample_facts())
+    ex["_cover"], ex["_fcf"] = {"val": 100.0, "accn": "0000000000-24-000001"}, (-100.0,) + tuple(ex["_fcf"][1:])
+    lt.add_valuation(ex, 50.0, 5000.0)
+    assert ex["fcf_yield"]["v"] == -0.02 and "fcf_yield" not in (ex.get("nr") or {})
+    latest = {"lookup": {t: {"mc": 5000.0} for t in ("NEG", "OLD")}}
+    rows = [_shipped("NEG", -100.0, 5000.0), _shipped("OLD", -100.0, 2500.0)]
+    out = {r["t"]: r for r in reguard({"rows": rows}, latest=latest)["rows"]}
+    assert out["NEG"]["fcf_yield"] == {"v": -0.02} and "fcf_yield" not in (out["NEG"].get("nr") or {})
+    assert "fcf_yield" not in out["OLD"] and "disagree" in out["OLD"]["nr"]["fcf_yield"]  # a stale count is still caught
 
 
 def test_daily_scan_reguards_longterm_against_the_new_prices_before_tests():

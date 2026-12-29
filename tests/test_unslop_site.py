@@ -20,11 +20,11 @@ def test_not_advice_disclaimers_are_kept():
         assert read(name).lower().count("not investment advice") >= floor, name
 
 
-def test_rotating_regime_badge_uses_title_case():
+def test_terminal_readings_hold_still():
+    # the canvas is the only thing that moves: no label flips through old rounds, no timer
     term = read("terminal.js")
-    assert "rb.textContent = q[0].charAt(0) + q[0].slice(1).toLowerCase()" in term
-    assert "rb.textContent = q[0];" not in term
-    assert 'q[0] === "TRENDING"' in term  # the key comparison stays upper case
+    assert "setInterval" not in term and "setTimeout" not in term
+    assert "reg.label.charAt(0) + reg.label.slice(1).toLowerCase()" in term
 
 
 def test_no_eyebrow_that_repeats_the_heading():

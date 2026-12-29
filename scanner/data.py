@@ -96,15 +96,18 @@ def _cached(ticker: str, max_age: float) -> dict | None:
         raw = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    fetched = raw.pop("_fetched", None) or f.stat().st_mtime
+    fetched = raw.get("_fetched") or f.stat().st_mtime
     row = {k: raw.get(k) for k in FUNDAMENTAL_FIELDS}
     if time.time() - fetched > max_age or _empty(row):
         return None
-    return row
+    # File time is only a cache expiry fallback, never evidence of a fetch date.
+    return {**row, "_fetched": raw.get("_fetched")}
 
 
-def _store(ticker: str, row: dict) -> None:
-    _cache_file(ticker).write_text(json.dumps({**row, "_fetched": time.time()}), encoding="utf-8")
+def _store(ticker: str, row: dict) -> dict:
+    stamped = {**row, "_fetched": time.time()}
+    _cache_file(ticker).write_text(json.dumps(stamped), encoding="utf-8")
+    return stamped
 
 
 _pace_lock = threading.Lock()
@@ -253,7 +256,7 @@ def _info(ticker: str) -> dict:
             row, _ = _ask(ticker)
     if not _empty(row):
         _crumb_streak = 0
-        _store(ticker, row)
+        return _store(ticker, row)
     return row
 
 
@@ -325,7 +328,9 @@ def fundamentals(tickers: list[str], workers: int = 4, retry_rounds=INFO_RETRY_R
     if stale:
         log.warning("fundamentals: %d tickers use a cached row over %dh old (Yahoo did not answer)", stale, FRESH_HOURS)
         todo = [t for t in todo if _empty(rows[t])]
-    df = pd.DataFrame([rows[t] for t in tickers], index=tickers)
+    df = pd.DataFrame([rows[t] for t in tickers], index=tickers, columns=FUNDAMENTAL_FIELDS)
+    df.attrs["fund_dates"] = {t: time.strftime("%Y-%m-%d", time.gmtime(r["_fetched"]))
+                              for t, r in rows.items() if r.get("_fetched")}
     df.attrs["fetch"] = {"requested": len(tickers), "ok": len(tickers) - len(todo),
                          "recovered": recovered, "failed": len(todo), "skipped": skipped, "stale": stale,
                          "crumb_refreshes": _crumb_refreshes - refreshes_before}

@@ -127,7 +127,7 @@ with tabs[4]:
     m[2].metric("Avg alpha (open)", pct(sc.get("open_avg_alpha")))
     m[3].metric("20D hit rate", pct(sc.get("hit_rate_20d")).lstrip("+"), help=f"n={sc.get('n_20d', 0)}")
     m[4].metric("60D hit rate", pct(sc.get("hit_rate_60d")).lstrip("+"), help=f"n={sc.get('n_60d', 0)}")
-    st.caption("A call is 'right' if it beat SPY in its direction: Bullish calls outperform, Bearish calls lag. Entry is the next trading day's close. Under 21 trading days of history the record is still noise. Not investment advice.")
+    st.caption("A call is 'right' if it beat SPY in its direction: Bullish calls outperform, Bearish calls lag. Calls are graded from the first close after the signal on a day when both the stock and the S&P 500 closed. Under 21 trading days of history the record is still noise. Not investment advice.")
     st.info(f"{sc.get('status', 'still noise')}: {sc.get('note', '')}")
     led = pd.DataFrame(scan["ledger"])
     if not led.empty:

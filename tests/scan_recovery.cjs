@@ -19,7 +19,7 @@ const node = () => ({
 
 async function boot({hash="#/scan", asof=old, today=next, files={}}={}) {
   const events = {}, elements = {};
-  for (const id of ["app","asof","asofbadge","wd","hn","cv","pr","lf","lstage"]) elements[id] = node();
+  for (const id of ["app","asof","asofbadge","wd","hn","cv","pr","lf","lstage","q","res","f","lstat"]) elements[id] = node();
   elements.cv.parentNode = node();
   if (files.chart) {
     const box = node(), plot = elements.plot = node(), table = elements.table = node();
@@ -226,4 +226,115 @@ test("direct Track overlaps the summary request but waits for matching dates", a
   assert.equal(requests, 1);
   await boot({hash:"#/scan", files:{track}});
   assert.equal(requests, 1);
+});
+
+test("interrupted or empty input cannot get a fresh badge, but zero picks are valid", async () => {
+  const valid = summary(next), base = valid.funnel.mispricing;
+  for (const input of [()=>Promise.reject(new Error("interrupted")), ()=>({asof:next}),
+      ()=>({...valid, lookup_n:0}), ()=>({...valid, funnel:{...valid.funnel,
+        mispricing:{...base, universe:0, passed_checks:0, scored:0}}}),
+      ()=>({...valid, funnel:{...valid.funnel,mispricing:{...base,with_data:0}}}),
+      ()=>({...valid, funnel:{...valid.funnel,mispricing:{...base,scored:0}}}),
+      ()=>({...valid, horizons:{mispricing:{...valid.horizons.mispricing,top_bull:[{}]}}}),
+      ()=>({...valid, horizons:{mispricing:{}}})]) {
+    const p = await boot({files:{summary:input}});
+    assert.doesNotMatch(p.asofbadge.innerHTML, /Fresh/);
+    assert.match(p.app.innerHTML, /Scan data .*unavailable/);
+  }
+  const p = await boot({asof:next});
+  assert.match(p.asofbadge.innerHTML,/Fresh/);
+  assert.match(p.app.innerHTML,/0 setups out/);
+});
+
+test("dropped and reduced baskets report coverage without inventing missing counts", async () => {
+  const data = {...summary(next), dropped_baskets:[{name:"Small",date:next}],
+    universe_fallbacks:[{name:"Saved",count:12,date:next,source:"cache"},
+      {name:"Backup",date:next,source:"builtin"}]};
+  for (const hash of ["", "#/scan"]) {
+    const p = await boot({hash,files:{summary:()=>data}});
+    assert.match(p.app.innerHTML,/Small list unavailable[^<]*1 stock/);
+    assert.match(p.app.innerHTML,/Saved live list unavailable[^<]*12 stocks/);
+    assert.match(p.app.innerHTML,/Backup live list unavailable[^<]*count unknown/);
+  }
+});
+
+test("an empty ticker file is unavailable and retryable", async () => {
+  for (const lookup of [{}, [], "bad"]) {
+    const p = await boot({hash:"#/lookup",asof:next,files:{latest:()=>({asof:next,lookup})}});
+    assert.match(p.app.innerHTML,/Lookup .*unavailable/);
+  }
+});
+
+test("opposing signals retain their own reasons, input date and expected review", async () => {
+  const d = detail(next), s = d.stocks.TEST;
+  s.price_date = old;
+  s.current = {short_term:{label:"Bullish",reasons:["Above 20-day average"]},
+    swing:{label:"Bearish",reasons:["Below 200-day average"]}};
+  s.history = [{date:old,call:"Bullish",lens:"short_term",next_evaluation:"2026-12-16"}];
+  const p = await boot({hash:stock, asof:next, files:{v5:()=>d}});
+  const cards = p.app.innerHTML.split('<div class="hz">');
+  assert.match(cards[2], /Short-term.*Bullish.*Above 20-day average/);
+  assert.match(cards[3], /Swing.*Bearish.*Below 200-day average/);
+  assert.doesNotMatch(cards[2], /Below 200/);
+  for (const card of cards.slice(2)) assert.match(card, /Price input.*2026-12-08/);
+  assert.match(p.app.innerHTML,/Next evaluation .*2026-12-16/);
+});
+
+test("an export from before input dates existed shows no unknown-date warning", async () => {
+  const d = detail(next);
+  d.stocks.TEST.current = {short_term:{label:"Bullish",reasons:["Above 20-day average"]}};
+  const p = await boot({hash:stock, asof:next, files:{v5:()=>d}});
+  assert.match(p.app.innerHTML, /Above 20-day average/);
+  assert.doesNotMatch(p.app.innerHTML, /date unknown/);
+  const q = await boot({hash:"#/lookup/TEST", asof:next, files:{latest:()=>({asof:next,lookup:{TEST:{n:"Synthetic",c:8}}})}});
+  assert.match(q.res.innerHTML, /Scan close 12-14 8/);
+  const r = await boot({hash:"#/lookup/TEST", asof:next, files:{latest:()=>({asof:next,lookup:{TEST:{n:"Synthetic",c:8,price_date:null}}})}});
+  assert.match(r.res.innerHTML, /Scan close date unknown/);
+});
+
+test("price chart describes moves and supplies a table even with no yearly change", async () => {
+  const d = detail(next);
+  d.stocks.TEST.chart = true;
+  for (const [last,word] of [[9,"Up"],[7,"Down"],[8,"Flat"]]) {
+    const chart = {t:"TEST",asof:next,d0:old,x:[0,6],ix:[0,1],dc:[8,last],last,
+      c:[8,last],o:[7,8],h:[9,10],l:[6,7],v:[1,1],daily_from:0};
+    const p = await boot({hash:stock,asof:next,files:{v5:()=>d,chart:()=>chart}});
+    assert.match(p.plot.innerHTML,new RegExp('role="img" aria-label="TEST price from [^"]*'+word+' from 8'));
+    assert.match(p.table.innerHTML,/TEST month-end.*Dec 2026/);
+  }
+});
+
+test("valuation reasons identify the fundamentals snapshot separately from the close", async () => {
+  const d = detail(next), s = d.stocks.TEST;
+  s.price_date = next;
+  s.current = {mispricing:{label:"Bullish",reasons:["Cheap vs peers"],fund_date:old}};
+  const p = await boot({hash:stock, asof:next, files:{v5:()=>d}});
+  assert.match(p.app.innerHTML,/Fundamentals fetched.*2026-12-08.*Cheap vs peers/);
+});
+
+test("a delayed lookup cannot replace a more recent choice", async () => {
+  let finish, attempts = 0;
+  const late = new Promise(resolve => {finish=resolve;});
+  const latest = () => ++attempts === 1 ? late : {asof:next,lookup:{NEW:{n:"New"}}};
+  const p = await boot({hash:"#/lookup/OLD",asof:next,files:{latest}});
+  await p.go("#/lookup/NEW");
+  assert.match(p.res.innerHTML, /NEW/);
+  finish(undefined);
+  await flush();
+  assert.match(p.app.innerHTML, /id="res"/);
+  assert.match(p.res.innerHTML, /NEW/);
+});
+
+test("a failed first lookup cannot undo a retry for the same symbol", async () => {
+  let finish, attempts = 0;
+  const late = new Promise(resolve => {finish=resolve;});
+  const latest = () => ++attempts === 1 ? late : {asof:next,lookup:{TEST:{n:"Synthetic"}}};
+  const hash = "#/lookup/TEST";
+  const p = await boot({hash,asof:next,files:{latest}});
+  await p.go("#/scan");
+  await p.go(hash);
+  assert.match(p.res.innerHTML, /Synthetic/);
+  finish(undefined);
+  await flush();
+  assert.match(p.app.innerHTML, /id="res"/);
 });

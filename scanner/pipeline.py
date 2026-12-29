@@ -69,7 +69,10 @@ def build_table(price_map: dict[str, pd.DataFrame], fundamentals: pd.DataFrame, 
         rows.append({"ticker": t, "index": uni.get(t), "indexes": (tags or {}).get(t) or [uni.get(t)], **tech})
     table = pd.DataFrame(rows).set_index("ticker")
     table = table.join(fundamentals, how="left")
-    return valuation.score(table)
+    scored = valuation.score(table)
+    dates = fundamentals.attrs.get("fund_dates", {})
+    scored["fund_date"] = [dates.get(t) for t in scored.index]
+    return scored
 
 
 def index_snapshot(price_map: dict[str, pd.DataFrame]) -> list[dict]:
@@ -331,7 +334,7 @@ def write_report(res: dict) -> Path:
     for m in res["movers"][:15]:
         L.append(f"- **{m['ticker']}** {_pct(m['chg_1d'])}: {', '.join(m['flags'])}")
     sc = res["scorecard"]
-    L += ["", "## Track record", "", "Not investment advice. Calls are graded from the next trading day's close.", "", "```", json.dumps(sc, indent=2), "```", ""]
+    L += ["", "## Track record", "", "Not investment advice. Calls are graded from the first close after the signal on a day when both the stock and the S&P 500 closed.", "", "```", json.dumps(sc, indent=2), "```", ""]
     out = ROOT / "reports" / f"{res['date']}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(L))
