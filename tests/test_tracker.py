@@ -96,6 +96,15 @@ def test_site_points_to_full_ledger_and_says_300_shown():
     assert "github.com/abvarisano-droid/market-scanner/blob/main/data/picks.csv" in js and "latest 300 graded" in js
 
 
+def test_site_states_the_entry_rule_the_code_applies():
+    js = (Path(__file__).resolve().parent.parent / "site" / "app.js").read_text()
+    rule = "first close after the signal date on a day when both the stock and the S&amp;P 500 closed"
+    assert ("<b>Entry</b> is the " + rule + ". Before Dec 29, 2026 a foreign stock could enter on a US holiday; "
+            "one open call (600276.SS, Dec 24) moved from Dec 25 to Dec 28.</li>") in js
+    assert ("graded against the S&amp;P 500 from the " + rule + ", over 5, 20 and 60 trading days.") in js
+    assert "next trading day" not in js
+
+
 def test_trading_days_strictly_after_first_signal_and_singular():
     spy = series(0.0)
     assert tracker.trading_days(ledger("Bullish", spy.index[-1]), spy) == 0

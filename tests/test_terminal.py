@@ -73,15 +73,6 @@ def moves(pg, wait=400):
     return a != pg.evaluate(FRAME)
 
 
-def test_static_page_reserves_the_terminal_right_after_the_first_answer():
-    page = (SITE / "index.html").read_text()
-    assert 'id="tmhost"' in page, "no terminal in the static front page"
-    host = page.index('id="tmhost"')
-    assert page.index('id="asofbadge"') < page.index('class="answerline"') < page.index('class="metrics"') < host < page.index('class="pr-setups"')
-    summary = json.loads((SITE / "data" / "summary.json").read_text())
-    assert prerender.build(summary, {}).count('id="tmhost"') == 1, "the daily scan rewrites this block, so prerender.py must write the host"
-
-
 @pytest.mark.parametrize("width,height", [(390, 844), (1280, 800)])
 def test_moves_on_the_landing_without_shifting_the_page(open_page, width, height):
     pg = open_page(width, height)

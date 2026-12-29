@@ -3,8 +3,8 @@
 Every Bullish/Bearish call (from the mispricing score or the short-term and swing
 technical rules, called a "lens") is logged with the signal date. Grading rules:
 
-* Entry is the close of the NEXT trading day after the signal date (no trading at
-  the signal's own close). The benchmark (SPY) uses the same entry day.
+* Entry is the first close after the signal date on a day when both the stock and
+  the benchmark (SPY) closed (no trading at the signal's own close).
 * Windows are 5, 20 and 60 trading days counted from that entry close.
 * A Bullish call wins by beating SPY over the window, a Bearish call by lagging it.
 * Under 60 trading days of history the whole record is "still noise".

@@ -517,7 +517,7 @@
       "<li><b>ROIC proxy:</b> operating income after the company's own tax rate (21% if unusable, capped at 35%), over debt plus equity minus cash at year end. A proxy, not the company's own figure.</li>" +
       "<li><b>Shares, 2y:</b> change in diluted weighted shares over two years, both ends from the newest filing so splits line up.</li>" +
       "<li><b>Debt / EBITDA:</b> tagged debt over operating income plus depreciation and amortization. Shown only when EBITDA is positive. Finance leases count only where a company tags them inside its debt line; operating leases are left out.</li>" +
-      "<li><b>FCF yield and EV / EBITDA:</b> use the last scan price and the 10-K cover share count (share classes added up). A price is a snapshot, so these move daily.</li>" +
+      "<li><b>FCF yield and EV / EBITDA:</b> use the last scan price and the 10-K cover share count (share classes added up). A price is a snapshot, so these move daily. Withheld (n/a) when the share count and the scan's market value disagree by more than about a third, for example after a split or merger.</li>" +
       "<li><b>Checks:</b> six yes or no tests: " + D.rules.map(esc).join("; ") + ". The count is of tests that could be measured. Banks, insurers and others without an operating income line show n/a.</li>" +
       "<li><b>Coverage:</b> revenue CAGR " + c.rev_cagr + ", operating margin " + c.op_margin + ", FCF margin " + c.fcf_margin + ", ROIC proxy " + c.roic + ", share change " + c.shares + ", debt / EBITDA " + c.debt_ebitda + ", FCF yield " + c.fcf_yield + ", EV / EBITDA " + c.ev_ebitda + " of " + D.count + " names. Data built " + esc(D.built) + ".</li></ul></details></section>";
     var q = document.getElementById("ltq"), sel = document.getElementById("lts"), more = document.getElementById("ltmore");
@@ -614,7 +614,7 @@
       '<p class="note">Weeks start Monday and group calls by publication date. Each view counts separately. A rate appears only when every call has a five-day grade. A return gap rounded to zero leaves the outcome unclear.</p>' +
       '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
       '<h2>How calls are graded</h2>' +
-      '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the next trading day\'s close, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it.</p>'  +
+      '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the first close after the signal date on a day when both the stock and the S&amp;P 500 closed, over 5, 20 and 60 trading days. A Bullish call wins by beating the index, a Bearish call by lagging it.</p>'  +
       '<p class="lede sample" id="sample-size"><strong>Sample size:</strong> ' + T.calls_logged.toLocaleString() + " calls logged, " + (T.calls_logged - T.pending).toLocaleString() + " graded, across " + T.trading_days + " trading day" + (T.trading_days === 1 ? "" : "s") + ". " + (due5 && !T.graded.length ? "Nothing can be graded yet: the shortest window is 5 trading days, so the first grades land after the " + due5 + " close, then 20-day grades after " + day(FG["20"]) + " and 60-day grades after " + day(FG["60"]) + ". " : "") + (noise ? "Day " + T.trading_days + " of " + T.min_days + ": under " + T.min_days + " trading days this is still noise, do not read skill into it." : "Past " + T.min_days + " trading days, but a few months of calls is still a small sample.") +
       " Calls made on the same day share market conditions.</p>" +
       trackBars(T, p, noise) +
@@ -665,7 +665,7 @@
       '<p class="lede">Each rule scores from 0 (bearish) to 1 (bullish), and the lens score is 100 times the weighted average. The three strongest pulls become the reasons shown.</p></section>' +
       '<section class="mx"><h2>4. How calls are labeled</h2><p class="lede">Short-term and Swing: <b>Bullish</b> at ' + T.bull_at + ' or more, <b>Bearish</b> at ' + T.bear_at + ' or less, <b>Neutral</b> in between. Mispricing uses the +/-' + P.call_at + ' cut above. Only Bullish and Bearish calls are logged; Neutral is never graded. Older logs used other names, which still load and map to these three.</p></section>' +
       '<section class="mx"><h2>5. How calls are graded</h2><ul class="mlist">' +
-      "<li><b>Entry</b> is the close of the next trading day after the signal date, never the signal\'s own close. The S&amp;P 500 uses the same entry day.</li>" +
+      "<li><b>Entry</b> is the first close after the signal date on a day when both the stock and the S&amp;P 500 closed. Before Dec 29, 2026 a foreign stock could enter on a US holiday; one open call (600276.SS, Dec 24) moved from Dec 25 to Dec 28.</li>" +
       "<li><b>Windows</b> are " + w.join(", ") + " trading days counted from that entry close.</li>" +
       "<li><b>A win</b> for a Bullish call is beating the S&amp;P 500 over the window. For a Bearish call it is lagging it.</li>" +
       "<li><b>Still noise:</b> until the log covers " + G.min_days + " trading days, the whole record is labeled still noise. Even after that, a few weeks of calls is a small sample.</li>" +

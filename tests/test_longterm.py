@@ -274,10 +274,28 @@ def test_a_deal_or_split_since_the_10k_withholds_the_figures(ratio, shown):
         assert "merger" in ex["nr"]["fcf_yield"] and out["nr"]["fcf_yield"] == ex["nr"]["fcf_yield"]
 
 
-def test_committed_file_withholds_the_three_known_stale_share_counts():
-    rows = {r["t"]: r for r in json.loads((SITE / "data/longterm.json").read_text())["rows"]}
-    for t in ("APH", "KMB", "DVN"):
-        assert "fcf_yield" not in rows[t] and "ev_ebitda" not in rows[t] and "disagree" in rows[t]["nr"]["fcf_yield"], t
+def _shipped(t, fcf, shares_cap):
+    """A made-up built row: FCF `fcf` and a yield computed on a market cap of `shares_cap` (price x 10-K share count)."""
+    return {"t": t, "s": "Technology", "fcf_margin": {"v": 0.1, "f": fcf}, "fcf_yield": {"v": fcf / shares_cap}, "ev_ebitda": {"v": 9.0}}
+
+
+def test_reguard_withholds_a_stale_share_count_and_shows_a_right_one():
+    """The APH, KMB and DVN shape: the shipped yield rests on about half the scan's market cap."""
+    from scripts.build_longterm import reguard
+    rows = [_shipped("HALF", 100.0, 2500.0), _shipped("NEAR", 100.0, 2800.0), _shipped("GOOD", 100.0, 5000.0)]
+    latest = {"lookup": {t: {"mc": 5000.0} for t in ("HALF", "NEAR", "GOOD")}}
+    out = {r["t"]: r for r in reguard({"rows": rows}, latest=latest)["rows"]}
+    for t in ("HALF", "NEAR"):
+        assert "fcf_yield" not in out[t] and "ev_ebitda" not in out[t] and "disagree" in out[t]["nr"]["fcf_yield"], t
+    assert out["GOOD"]["fcf_yield"] == {"v": 0.02} and out["GOOD"]["ev_ebitda"] == {"v": 9.0} and not out["GOOD"].get("nr")
+
+
+def test_long_term_note_says_why_a_figure_is_withheld():
+    """The hover title does not reach phones or keyboards, so the visible note carries the reason."""
+    js = (SITE / "app.js").read_text()
+    note = js[js.index("<li><b>FCF yield and EV / EBITDA:</b>"):js.index("<li><b>Checks:</b>")]
+    assert ("Withheld (n/a) when the share count and the scan's market value disagree by more than about a third, "
+            "for example after a split or merger.") in note
 
 
 def test_financial_company_has_no_leverage_roic_or_ev():
@@ -343,9 +361,20 @@ def test_reguard_fixes_shipped_numbers_and_committed_file_is_clean():
         assert "ev_ebitda" not in rows[t]
     assert max(r["ev_ebitda"]["v"] for r in d["rows"] if "ev_ebitda" in r) <= 100
     assert reguard(json.loads(json.dumps(d)))["rows"] == d["rows"]  # idempotent
-    # negative FCF (utilities, heavy capex) is a valid negative yield, not a share count mismatch
-    for t in ("DUK", "SO", "AEE", "BA", "ORCL"):
-        assert rows[t]["fcf_yield"]["v"] < 0 and "fcf_yield" not in (rows[t].get("nr") or {})
+
+
+def test_negative_fcf_is_a_valid_negative_yield_not_a_share_count_mismatch():
+    """Utilities and heavy capex names: the yield is below zero and must still ship, from the build and from the guard."""
+    from scripts.build_longterm import reguard
+    ex = lt.extract(sample_facts())
+    ex["_cover"], ex["_fcf"] = {"val": 100.0, "accn": "0000000000-24-000001"}, (-100.0,) + tuple(ex["_fcf"][1:])
+    lt.add_valuation(ex, 50.0, 5000.0)
+    assert ex["fcf_yield"]["v"] == -0.02 and "fcf_yield" not in (ex.get("nr") or {})
+    latest = {"lookup": {t: {"mc": 5000.0} for t in ("NEG", "OLD")}}
+    rows = [_shipped("NEG", -100.0, 5000.0), _shipped("OLD", -100.0, 2500.0)]
+    out = {r["t"]: r for r in reguard({"rows": rows}, latest=latest)["rows"]}
+    assert out["NEG"]["fcf_yield"] == {"v": -0.02} and "fcf_yield" not in (out["NEG"].get("nr") or {})
+    assert "fcf_yield" not in out["OLD"] and "disagree" in out["OLD"]["nr"]["fcf_yield"]  # a stale count is still caught
 
 
 def test_daily_scan_reguards_longterm_against_the_new_prices_before_tests():
