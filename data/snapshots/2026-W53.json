@@ -1,0 +1,101 @@
+{
+ "by_lens": {
+  "mispricing": {
+   "calls": 472,
+   "windows": {
+    "20": {
+     "avg_excess_pct": -0.15,
+     "ci_high_pct": 56.9,
+     "ci_low_pct": 41.9,
+     "graded": 166,
+     "hit_rate_pct": 49.4,
+     "hits": 82
+    },
+    "5": {
+     "avg_excess_pct": 0.25,
+     "ci_high_pct": 62.3,
+     "ci_low_pct": 52.2,
+     "graded": 363,
+     "hit_rate_pct": 57.3,
+     "hits": 208
+    },
+    "60": {
+     "avg_excess_pct": null,
+     "ci_high_pct": null,
+     "ci_low_pct": null,
+     "graded": 0,
+     "hit_rate_pct": null,
+     "hits": 0
+    }
+   }
+  },
+  "short_term": {
+   "calls": 870,
+   "windows": {
+    "20": {
+     "avg_excess_pct": -0.13,
+     "ci_high_pct": 57.4,
+     "ci_low_pct": 46.6,
+     "graded": 325,
+     "hit_rate_pct": 52.0,
+     "hits": 169
+    },
+    "5": {
+     "avg_excess_pct": 0.51,
+     "ci_high_pct": 57.3,
+     "ci_low_pct": 49.8,
+     "graded": 685,
+     "hit_rate_pct": 53.6,
+     "hits": 367
+    },
+    "60": {
+     "avg_excess_pct": null,
+     "ci_high_pct": null,
+     "ci_low_pct": null,
+     "graded": 0,
+     "hit_rate_pct": null,
+     "hits": 0
+    }
+   }
+  },
+  "swing": {
+   "calls": 870,
+   "windows": {
+    "20": {
+     "avg_excess_pct": 3.82,
+     "ci_high_pct": 67.0,
+     "ci_low_pct": 56.5,
+     "graded": 325,
+     "hit_rate_pct": 61.8,
+     "hits": 201
+    },
+    "5": {
+     "avg_excess_pct": 0.69,
+     "ci_high_pct": 56.0,
+     "ci_low_pct": 48.5,
+     "graded": 685,
+     "hit_rate_pct": 52.3,
+     "hits": 358
+    },
+    "60": {
+     "avg_excess_pct": null,
+     "ci_high_pct": null,
+     "ci_low_pct": null,
+     "graded": 0,
+     "hit_rate_pct": null,
+     "hits": 0
+    }
+   }
+  }
+ },
+ "first_logged": "2026-10-30",
+ "head": "587ad68697e7fef1badf648930aba7ee362111ffd0821632c527171d86b3dd9a",
+ "min_days": 60,
+ "note": "Not investment advice. Calls are mechanical and graded versus SPY; nothing here is edited after the fact.",
+ "rows": 2134,
+ "scan_asof": "2026-12-28",
+ "status": "still noise",
+ "taken": "2026-12-29",
+ "trading_days": 39,
+ "week": "2026-W53"
+}
