@@ -15,12 +15,13 @@ technical rules, called a "lens") is logged with the signal date. Grading rules:
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
 
-from . import calllog
+from . import calllog, watchdog
 from .labels import BEARISH, BULLISH, normalize, sign
 
 LEDGER = Path(__file__).resolve().parent.parent / "data" / "picks.csv"
@@ -89,8 +90,23 @@ def _naive(s: pd.Series) -> pd.Series:
     return s
 
 
-def _after(s: pd.Series, d) -> pd.Series:
-    return s[s.index > d]
+@lru_cache(maxsize=2048)
+def trading_day_after(d: str, n: int) -> str:
+    """Expected NYSE dates only. Actual grades use observed closes."""
+    day = date.fromisoformat(d)
+    while n > 0:
+        day += timedelta(days=1)
+        if watchdog.is_trading_day(day):
+            n -= 1
+    return day.isoformat()
+
+
+def expected_entry(row) -> str:
+    """Use the observed joint entry when available, otherwise the logged convention."""
+    if pd.notna(row.get("entry_date")):
+        return str(row["entry_date"])[:10]
+    signal = str(row["date"])[:10]
+    return trading_day_after(signal, 1) if row.get("entry_rule") == NEXT_CLOSE else signal
 
 
 def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
@@ -107,33 +123,39 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series)
     hist = {t: _naive(s) for t, s in history.items()}
     bench = _naive(bench)
     out = {f"{k}_{h}": [] for h in HORIZONS for k in ("ret", "alpha", "hit")}
-    out.update({"ret_now": [], "alpha_now": []})
+    out.update({"ret_now": [], "alpha_now": [], "entry_date": []})
     for _, r in led.iterrows():
         sg = sign(r["call"])
         s = hist.get(r["ticker"])
         legacy = r.get("entry_rule") != NEXT_CLOSE
-        if s is None or len(s) == 0:
+        if not sg or s is None or len(s) == 0:
             for k in out: out[k].append(None)
             continue
         if legacy:  # old rule: same-day entry price as logged, windows counted from the signal date
             a = s[s.index >= r["date"]]
             b = _align(bench, a.index)
-            e, be, off = r["entry"], r["bench_entry"], 0
+            e, be = r["entry"], r["bench_entry"]
             if len(a) == 0 or len(b) == 0:  # no bars on or after the signal date (stale or delisted): not gradable yet
                 for k in out: out[k].append(None)
                 continue
         else:
-            a = _after(s, r["date"])
-            b = _align(bench, a.index)
-            if len(a) == 0 or len(b) == 0:
+            # Entry requires two actual closes. Carry-forward applies only after entry.
+            common = s.index[s.index > r["date"]].intersection(bench.index)
+            if common.empty:
                 for k in out: out[k].append(None)
                 continue
-            e, be, off = a.iloc[0], b.iloc[0], 0
+            a = s.loc[common[0]:]
+            b = _align(bench, a.index)
+            e, be = a.iloc[0], b.iloc[0]
+        entry_day = r["date"] if legacy else a.index[0]
+        out["entry_date"].append(str(entry_day)[:10])
+        # A legacy entry is already logged even if the replay starts the following day.
+        after = a[a.index > entry_day]
         for h, n in HORIZONS.items():
-            if len(a) <= n + off or len(b) <= n + off:
+            if len(after) < n or after.index[n - 1] not in b.index:
                 out[f"ret_{h}"].append(None); out[f"alpha_{h}"].append(None); out[f"hit_{h}"].append(None)
                 continue
-            ret, bret = a.iloc[n] / e - 1, b.iloc[n] / be - 1
+            ret, bret = after.iloc[n - 1] / e - 1, b.loc[after.index[n - 1]] / be - 1
             rel = sg * (ret - bret)
             out[f"ret_{h}"].append(ret); out[f"alpha_{h}"].append(rel); out[f"hit_{h}"].append(bool(rel > 0))
         if not legacy and len(a) < 2:  # entry bar only, nothing to mark yet

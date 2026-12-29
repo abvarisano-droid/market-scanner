@@ -69,7 +69,10 @@ def build_table(price_map: dict[str, pd.DataFrame], fundamentals: pd.DataFrame, 
         rows.append({"ticker": t, "index": uni.get(t), "indexes": (tags or {}).get(t) or [uni.get(t)], **tech})
     table = pd.DataFrame(rows).set_index("ticker")
     table = table.join(fundamentals, how="left")
-    return valuation.score(table)
+    scored = valuation.score(table)
+    dates = fundamentals.attrs.get("fund_dates", {})
+    scored["fund_date"] = [dates.get(t) for t in scored.index]
+    return scored
 
 
 def index_snapshot(price_map: dict[str, pd.DataFrame]) -> list[dict]:

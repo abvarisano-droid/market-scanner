@@ -94,6 +94,21 @@
       (stale ? "Stale" : "Fresh") + " <time>" + date + "</time></span>";
   }
 
-  var api = { weekly: weekly, scoreDate: scoreDate, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
+  function inputDates(day, scan, valuation) {
+    function stamp(label, date, cutoff) {
+      var valid = root.STALE.validScanDate(date, cutoff);
+      return '<span class="' + (valid && date !== scan ? "note" : "sr") + '"> ' + label + ' ' +
+        (valid ? '<time>' + date + '</time>' : "date unknown") + '</span>';
+    }
+    return stamp("Price input", day, scan) + (valuation ?
+      stamp("Fundamentals fetched", valuation.fund_date, new Date().toISOString().slice(0, 10)) : "");
+  }
+
+  function direction(first, last) {
+    if (!Number.isFinite(first) || !Number.isFinite(last)) return "Direction unknown";
+    return first < last ? "Up" : first > last ? "Down" : "Flat";
+  }
+
+  var api = { inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ANSWER = api;
 })(this);
