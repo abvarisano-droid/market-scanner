@@ -329,6 +329,14 @@ def test_reguard_fixes_shipped_numbers_and_committed_file_is_clean():
         assert rows[t]["fcf_yield"]["v"] < 0 and "fcf_yield" not in (rows[t].get("nr") or {})
 
 
+def test_daily_scan_reguards_longterm_against_the_new_prices_before_tests():
+    """Dec 28: new market caps put APH's shipped yield outside the guard, nothing re-applied it, and every scan failed."""
+    wf = (SITE.parent / ".github/workflows/daily-scan.yml").read_text()
+    export = wf.index("run: python scripts/export_site.py")
+    guard = wf.index("run: python scripts/build_longterm.py --reguard")
+    assert export < guard < wf.index("python -m pytest")
+
+
 
 def test_build_ships_capital_ratio_with_roic():
     ex = lt.extract(sample_facts())
