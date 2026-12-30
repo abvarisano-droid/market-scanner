@@ -142,6 +142,11 @@
       for (var i = 1; i < items.length; i++) if (items[i].y - items[i - 1].y < gap) { var m = (items[i].y + items[i - 1].y) / 2; items[i - 1].y = m - gap / 2; items[i].y = m + gap / 2; }
       items.forEach(function (it) { it.y = Math.max(lo, Math.min(hi, it.y)); });
     }
+    /* Enforce the exact gap after centering, leaving room for labels below. */
+    items.forEach(function (it, i) {
+      it.y = Math.max(lo, Math.min(it.y, hi - (items.length - i - 1) * gap));
+      lo = it.y + gap;
+    });
     return items;
   }
   function hit(a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
@@ -219,7 +224,7 @@
     if (st.has("ma50") && I.m50[n - 1] != null) lt.push({ y: Y(I.m50[n - 1]), t: "50d " + fmt(I.m50[n - 1]), c: COL.m50 });
     if (st.has("ma200") && I.m200[n - 1] != null) lt.push({ y: Y(I.m200[n - 1]), t: "200d " + fmt(I.m200[n - 1]), c: COL.m200 });
     lt.push({ y: yNow, t: fmt(p.last), now: 1 });
-    spread(lt, wide ? 20 : 17, padT + 10, padT + pph - 8).forEach(function (t) {
+    spread(lt, 20, padT + 10, padT + pph - 8).forEach(function (t) {
       t.tw = t.t.length * fs * 0.62 + 10; t.xr = xNow - (wide ? 12 : 9);
       boxes.push({ x0: t.xr - t.tw - 3, x1: xNow + 10, y0: t.y - 10, y1: t.y + 10 });
     });

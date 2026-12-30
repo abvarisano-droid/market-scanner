@@ -225,6 +225,14 @@ input::placeholder{color:var(--faint)}
 .cell b{font:500 14px var(--mono)}
 .bb{display:flex;justify-content:space-between;font:400 12px var(--mono)}
 .cell .label{color:var(--text);opacity:.8}
+@media(min-width:760px){
+  .heatrow,.secgrp{flex-wrap:wrap}
+  .secgrp{flex-basis:100%}
+  .secgrp+.secgrp{margin-left:0}
+  .sec{flex:1 0 144px;padding:8px}
+  .sname{flex:1;white-space:normal}
+  .bb{flex-wrap:wrap;gap:4px}
+}
 
 /* cards, stats, tables */
 .soon{border-style:dashed;padding:48px 24px;text-align:center;margin-top:24px}

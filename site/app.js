@@ -102,17 +102,24 @@
       var padX = 18, padY = 18, gw = W - padX * 2, gh = H - padY * 2;
       for (var n = 0; n < dots.length; n++) {
         var d = dots[n];
-        /* survivors of the current stage gather toward the centre as stages advance */
-        var surv = d.lvl >= stage;
-        var pull = stage === 0 ? 0 : (surv ? 0.0 : 0);
+        var surv = d.lvl >= stage, picked = stage === 3 && surv;
         var bx = padX + d.x * gw, by = padY + d.y * gh;
+        /* Keep the field visible as it narrows toward the picks on the right. */
+        if (stage === 3) {
+          var endX = picked ? 0.9 + d.x * 0.1 : d.x * 0.88;
+          bx += (endX - d.x) * gw * p;
+          by += (H / 2 - by) * (picked ? 0.9 : 0.86 * d.x) * p;
+        }
         var drift = reduce ? 0 : 3;
         var x = bx + Math.sin(time * 0.0006 + d.ph) * drift, y = by + Math.cos(time * 0.0005 + d.ph * 1.3) * drift;
         var a;
         if (stage === 0) a = 0.28 + 0.55 * p;
-        else { var prev = d.lvl >= stage - 1; a = d.lvl >= stage ? 0.85 : (d.lvl === stage - 1 ? 0.85 - 0.77 * p : 0.08); if (!prev) a = 0.08; }
-        var picked = d.lvl === 3 && stage === 3;
-        var r = d.r * (picked ? 1 + 1.2 * p : 1) + pull;
+        else if (surv) a = 0.85;
+        else {
+          var start = d.lvl === stage - 1 ? 0.85 : 0.08;
+          a = start + ((stage === 3 ? 0.55 : 0.08) - start) * p;
+        }
+        var r = d.r * (picked ? 1 + 1.2 * p : 1);
         ctx.fillStyle = picked ? "rgba(230,233,235," + a + ")" : surv ? "rgba(201,211,218," + a * 0.75 + ")" : "rgba(155,162,168," + a + ")";
         ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
       }
