@@ -1,6 +1,6 @@
 # Market Scan, 2026-12-28
 
-> **Universe warning:** Russell 2000 used the cached list from 2026-10-29 (1922 names). live iShares IWM holdings pull failed: iShares returned an HTML page instead of a CSV (no holdings file; HTTP 200, content type text/csv;charset=UTF-8, final URL https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/1467271812596.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund), treating the pull as failed; the cached list is 61 days old (as of 2026-10-29), refresh it with scripts/refresh_russell.py
+> **Universe warning:** Russell 2000 used the cached list from 2026-10-29 (1922 names). live iShares IWM holdings pull failed: iShares returned an HTML page instead of a CSV (no holdings file; HTTP 200, content type text/csv;charset=UTF-8, final URL https://www.ishares.com/us/products/239710/ishares-russell-2000-etf/1467271812596.ajax?fileType=csv&fileName=IWM_holdings&dataType=fund), treating the pull as failed; the cached list is 62 days old (as of 2026-10-29), refresh it with scripts/refresh_russell.py
 
 ## Global indexes
 
@@ -25,21 +25,21 @@
 
 ## Top calls
 
-### MU (Micron Technology, Inc.): **Bullish** (confidence 86, mispricing +68)
+### MU (Micron Technology, Inc.): **Bullish** (confidence 68, mispricing +68)
 *S&P 500, Technology, price 746.26*
 
-Above-peer quality (ROE, margins, growth); Analyst consensus sits +73% from the last close (46 analysts); Down 29% in 3 months; News flow is positive
+Above-peer quality (ROE, margins, growth); Analyst consensus sits +73% from the last close (46 analysts); Down 29% in 3 months; News flow is negative, check whether it is already priced in
+- [Stock market today: Dow, S&P 500, Nasdaq decline as Micron leads chip stocks lower, Treasury yields rise](https://finance.yahoo.com/markets/live/stock-market-today-tuesday-december-29-dow-sp-500-nasdaq-123917494.html)
 - [The biggest stock winners of 2026](https://finance.yahoo.com/video/the-biggest-stock-winners-of-2026-140932806.html)
-- [TrendForce Sees Memory Price Gains Slowing to 3%-8%. Micron Stock Falls](https://finance.yahoo.com/markets/stocks/articles/trendforce-sees-memory-price-gains-203942757.html)
-- [Wall St eases as AI worries, rising yields spur caution](https://finance.yahoo.com/markets/stocks/articles/wall-st-set-muted-open-133414180.html)
+- [Prediction: A $1,000 Investment in Sandisk and Micron Will Be Worth This Much by the End of 2027](https://www.fool.com/investing/2026/12/29/prediction-a-usd1-000-investment-in-sandisk-and-micron-will-be-worth-this-much-by-the-end-of-2027/)
 
-### BLBD (Blue Bird Corporation): **Bullish** (confidence 81, mispricing +66)
+### BLBD (Blue Bird Corporation): **Bullish** (confidence 79, mispricing +66)
 *Russell 2000, Industrials, price 37.40*
 
 forward P/E 8.1x is cheap vs Industrials peers; Above-peer quality (ROE, margins, growth); Analyst consensus sits +71% from the last close (8 analysts); Down 34% in 3 months
+- [Blue Bird (BLBD) Registers a Bigger Fall Than the Market: Important Facts to Note](https://finance.yahoo.com/markets/stocks/articles/blue-bird-blbd-registers-bigger-215004617.html)
 - [Blue Bird (BLBD) Stock Fair Value Falls After Softer FY27 Guidance And Analyst Cuts](https://finance.yahoo.com/markets/stocks/articles/blue-bird-blbd-stock-fair-041550286.html)
 - [Blue Bird (BLBD) Stock Sinks As Market Gains: What You Should Know](https://finance.yahoo.com/markets/stocks/articles/blue-bird-blbd-stock-sinks-215003000.html)
-- [Blue Bird (BLBD) Stock Looks Discounted Against Its Earnings Power](https://finance.yahoo.com/markets/stocks/articles/blue-bird-blbd-stock-looks-151351697.html)
 
 ### DCH (Dauch Corporation): **Bullish** (confidence 77, mispricing +63)
 *Russell 2000, Consumer Cyclical, price 4.25*
@@ -57,13 +57,13 @@ forward P/E 3.9x is cheap vs Energy peers; FCF yield 28.5% is cheap vs Energy pe
 - [Karus Mining Inc. (CSE: KARU) Announces Board and Corporate Secretary Appointments](https://canadianmarkets.news/karus-mining-inc-cse-karu-announces-board-and-corporate-secretary-appointments/)
 - [SM Energy Company (SM) is Attracting Investor Attention: Here is What You Should Know](https://finance.yahoo.com/markets/stocks/articles/sm-energy-company-sm-attracting-130005584.html)
 
-### CRM (Salesforce, Inc.): **Bullish** (confidence 82, mispricing +60)
+### CRM (Salesforce, Inc.): **Bullish** (confidence 88, mispricing +60)
 *S&P 500, Technology, price 156.03*
 
 FCF yield 13.8% is cheap vs Technology peers; Analyst consensus sits +54% from the last close (53 analysts); Down 31% in 3 months; News flow is positive
 - [Some of the wildest stuff tech CEOs said in 2026](https://finance.yahoo.com/technology/article/some-of-the-wildest-stuff-tech-ceos-said-in-2026-130000229.html)
 - [Salesforce CEO Marc Benioff unfollows everyone on X except Elon Musk in dramatic social media purge](https://finance.yahoo.com/markets/article/salesforce-ceo-marc-benioff-unfollows-everyone-on-x-except-elon-musk-in-dramatic-social-media-purge-125844096.html)
-- [All 30 Dow Jones Stocks Ranked: Buy, Sell or Hold?](https://www.kiplinger.com/investing/stocks/blue-chip-stocks/602319/all-30-dow-jones-stocks-ranked-the-pros-weigh-in)
+- [The SaaSpocalypse isn't over. It's just gone into stealth mode](https://finance.yahoo.com/video/the-saaspocalypse-isnt-over-its-just-gone-into-stealth-mode-214633576.html)
 
 ### CENX (Century Aluminum Company): **Bullish** (confidence 88, mispricing +60)
 *Russell 2000, Basic Materials, price 27.69*
@@ -85,17 +85,17 @@ FCF yield 23.0% is cheap vs Real Estate peers; Analyst consensus sits +51% from 
 *S&P 500, Consumer Cyclical, price 37.73*
 
 FCF yield 20.3% is cheap vs Consumer Cyclical peers; Analyst consensus sits +47% from the last close (19 analysts)
+- [Aptiv Is Out of the S&P 500, and It’s Going Straight to the Small-Cap Index](https://247wallst.com/investing/2026/12/29/aptiv-is-out-of-the-sp-500-and-its-going-strait-to-the-small-cap-index/)
 - [Aptiv (APTV) Stock Looks Discounted On Its 73% Five Year Slump](https://finance.yahoo.com/markets/stocks/articles/aptiv-aptv-stock-looks-discounted-110507195.html)
 - [Why Is Aptiv (APTV) Drawing Fresh Attention Now?](https://finance.yahoo.com/markets/stocks/articles/why-aptiv-aptv-drawing-fresh-100531658.html)
-- [Why Is IONQ Stock Up After Hours?](https://stocktwits.com/news-articles/markets/equity/why-is-ionq-stock-up-after-hours/cNduRHERaa1)
 
 ### NVDA (NVIDIA Corporation): **Bullish** (confidence 63, mispricing +59)
 *S&P 500, Technology, price 141.85*
 
 P/B 12.8x is rich vs Technology peers; Above-peer quality (ROE, margins, growth); Analyst consensus sits +65% from the last close (59 analysts); Down 38% in 3 months; News flow is negative, check whether it is already priced in
+- [Google's Gemini breach: Can AI labs protect their most valuable asset?](https://finance.yahoo.com/video/googles-gemini-breach-can-ai-labs-protect-their-most-valuable-asset-221431581.html)
 - [New Year's investing resolutions, OpenAI revenue problems, and Disney's healthcare cuts](https://finance.yahoo.com/video/new-years-investing-resolutions-openai-revenue-problems-and-disneys-healthcare-cuts-184446786.html)
 - [What should your New Year's investing resolutions be?](https://finance.yahoo.com/video/what-should-your-new-years-investing-resolutions-be-182923186.html)
-- [Cracker Barrel stock survived a logo fight, then ran circles around Nvidia in 2026](https://finance.yahoo.com/markets/article/cracker-barrel-stock-survived-a-logo-fight-then-ran-circles-around-nvidia-in-2026-175855992.html)
 
 ### HUBG (Hub Group, Inc.): **Bullish** (confidence 71, mispricing +59)
 *Russell 2000, Industrials, price 18.67*
@@ -223,47 +223,59 @@ Not investment advice. Calls are graded from the first close after the signal on
   "trading_days": 39,
   "status": "still noise",
   "note": "Only 39 trading days of calls so far (need 60). Treat results as noise.",
-  "hit_rate_5d": 0.538,
-  "avg_alpha_5d": 0.0053,
-  "n_5d": 1733,
-  "hit_rate_20d": 0.554,
-  "avg_alpha_20d": 0.0144,
-  "n_20d": 816,
-  "open_win_rate": 0.52,
-  "open_avg_alpha": 0.0077,
+  "hit_rate_5d": 0.52,
+  "avg_alpha_5d": 0.0078,
+  "n_5d": 979,
+  "n_all_5d": 1743,
+  "hit_rate_20d": 0.527,
+  "avg_alpha_20d": 0.0128,
+  "n_20d": 429,
+  "n_all_20d": 823,
+  "open_win_rate": 0.489,
+  "open_avg_alpha": 0.0047,
+  "open_n": 738,
   "by_lens": {
     "mispricing": {
       "calls": 472,
-      "hit_rate_5d": 0.573,
-      "avg_alpha_5d": 0.0025,
-      "n_5d": 363,
-      "hit_rate_20d": 0.494,
-      "avg_alpha_20d": -0.0015,
-      "n_20d": 166,
-      "open_win_rate": 0.586,
-      "open_avg_alpha": 0.0109
+      "hit_rate_5d": 0.516,
+      "avg_alpha_5d": 0.0033,
+      "n_5d": 161,
+      "n_all_5d": 363,
+      "hit_rate_20d": 0.492,
+      "avg_alpha_20d": -0.0017,
+      "n_20d": 65,
+      "n_all_20d": 166,
+      "open_win_rate": 0.512,
+      "open_avg_alpha": 0.0021,
+      "open_n": 86
     },
     "short_term": {
       "calls": 870,
-      "hit_rate_5d": 0.536,
-      "avg_alpha_5d": 0.0051,
-      "n_5d": 685,
-      "hit_rate_20d": 0.52,
-      "avg_alpha_20d": -0.0013,
-      "n_20d": 325,
-      "open_win_rate": 0.487,
-      "open_avg_alpha": -0.003
+      "hit_rate_5d": 0.506,
+      "avg_alpha_5d": 0.0066,
+      "n_5d": 540,
+      "n_all_5d": 690,
+      "hit_rate_20d": 0.521,
+      "avg_alpha_20d": 0.0107,
+      "n_20d": 259,
+      "n_all_20d": 329,
+      "open_win_rate": 0.489,
+      "open_avg_alpha": 0.0033,
+      "open_n": 542
     },
     "swing": {
       "calls": 870,
-      "hit_rate_5d": 0.523,
-      "avg_alpha_5d": 0.0069,
-      "n_5d": 685,
-      "hit_rate_20d": 0.618,
-      "avg_alpha_20d": 0.0382,
-      "n_20d": 325,
-      "open_win_rate": 0.517,
-      "open_avg_alpha": 0.0165
+      "hit_rate_5d": 0.528,
+      "avg_alpha_5d": 0.0073,
+      "n_5d": 324,
+      "n_all_5d": 690,
+      "hit_rate_20d": 0.531,
+      "avg_alpha_20d": 0.0156,
+      "n_20d": 130,
+      "n_all_20d": 328,
+      "open_win_rate": 0.447,
+      "open_avg_alpha": 0.0027,
+      "open_n": 188
     }
   }
 }
