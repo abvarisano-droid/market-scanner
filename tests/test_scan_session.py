@@ -153,3 +153,23 @@ def test_need_scan_hands_the_session_to_the_scan(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(watchdog, "remote_branch_exists", lambda d, run=None: False)
     assert watchdog.main(["--need-scan"]) == 0
     assert out.read_text().splitlines() == ["session=2026-12-23", "need=true"]
+
+
+def test_the_nightly_workflow_pins_the_session_and_checks_the_label_before_anything_is_committed():
+    import yaml
+    doc = yaml.safe_load((pipeline.ROOT / ".github" / "workflows" / "daily-scan.yml").read_text())
+    gate, scan = doc["jobs"]["gate"], doc["jobs"]["scan"]
+    pin = "${{ needs.gate.outputs.session }}"
+    assert gate["outputs"]["session"] == "${{ steps.check.outputs.session }}" and scan["needs"] == "gate"
+    (check,) = [s for s in gate["steps"] if s.get("id") == "check"]
+    forced = check["run"].split("else")[0]
+    assert "need=true" in forced and "'session='" in forced and forced.count('>> "$GITHUB_OUTPUT"') == 2
+    runs = [s.get("run", "").strip() for s in scan["steps"]]
+    at, ok = runs.index("python run_scan.py"), runs.index("python -m scanner.watchdog --accept-scan")
+    assert ok == at + 1 and scan["steps"][at]["env"]["SCAN_SESSION"] == scan["steps"][ok]["env"]["SCAN_SESSION"] == pin
+    assert "continue-on-error" not in scan["steps"][ok] and "if" not in scan["steps"][ok]
+    assert [s["name"] for s in scan["steps"] if "SCAN_SESSION" in (s.get("env") or {})] == [scan["steps"][i]["name"] for i in (at, ok)]
+    (commit,) = [s for s in scan["steps"] if s.get("id") == "commit"]
+    assert " data/published.csv " in commit["run"]
+    waits = (pipeline.FRESH_TRIES - 1) * pipeline.FRESH_WAIT / 60
+    assert scan["timeout-minutes"] >= 45 + waits  # the wait does not eat the time a slow night needs

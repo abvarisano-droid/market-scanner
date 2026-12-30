@@ -22,6 +22,7 @@ jobs:
     permissions: { contents: read }
     outputs:
       need: ${{ steps.check.outputs.need }}
+      session: ${{ steps.check.outputs.session }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with: { fetch-depth: 0 }
@@ -35,6 +36,7 @@ jobs:
         run: |
           if [ "$EVENT" = "workflow_dispatch" ] && [ "$FORCE" = "true" ]; then
             echo "need=true" >> "$GITHUB_OUTPUT"; echo "manual run: forced"
+            python -c "from scanner.watchdog import market_date, _now; print('session=' + market_date(_now()).isoformat())" >> "$GITHUB_OUTPUT"
           else
             python -m scanner.watchdog --need-scan
           fi
@@ -42,7 +44,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.need == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60  # the scan may wait 15 minutes for the closed session's SPY bar (scanner/pipeline.py, FRESH_TRIES)
     # main takes changes by pull request only: this job pushes bot/daily-scan-<date> and opens or updates its PR.
     # arb and kronos-commit add their commits to the same branch.
     permissions:
@@ -75,6 +77,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.MARKET_TEAM_ANTHROPIC_API_KEY }}
           # Optional repo variable; empty or unset means claude-haiku-5-5. The code refuses a model it has no price for.
           SCANNER_MODEL: ${{ vars.SCANNER_MODEL }}
+          # The session the gate asked for: the scan labels that date or stops, even when this job starts hours later.
+          SCAN_SESSION: ${{ needs.gate.outputs.session }}
+      - name: Scan label is the session the gate asked for (else nothing is published)
+        run: python -m scanner.watchdog --accept-scan
+        env:
+          SCAN_SESSION: ${{ needs.gate.outputs.session }}
       - name: Save Yahoo fundamentals cache (even if a later step fails)
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -110,7 +118,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           # add only the paths that exist: data/universe is created only when the iShares Russell 2000 pull works,
           # data/snapshots only once the first weekly snapshot is written
-          for p in reports data/picks.csv data/snapshots data/latest_scan.json data/charts.json data/ai_usage.json data/universe data/health_log.csv data/trend_log.csv site/data site/index.html; do
+          for p in reports data/picks.csv data/published.csv data/snapshots data/latest_scan.json data/charts.json data/ai_usage.json data/universe data/health_log.csv data/trend_log.csv site/data site/index.html; do
             if [ -e "$p" ]; then git add "$p"; else echo "::warning::$p not present, skipped (Russell 2000 pull may have failed, or no snapshot yet)"; fi
           done
           # title with the scan's US market as-of date, not the run date: a late start after midnight UTC must not
