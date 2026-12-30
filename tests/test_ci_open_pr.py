@@ -33,6 +33,11 @@ exit 0
 GH_STUB = """#!/usr/bin/env bash
 echo "gh $*" >> "$STUB_LOG"
 if [ "$1 $2" = "pr list" ]; then
+  if [ -n "${GH_LIST_JSON:-}" ]; then  # like gh: only the fields asked for with --json, then the --jq filter
+    while [ $# -gt 0 ]; do case "$1" in --json) fields="$2"; shift;; --jq) filter="$2"; shift;; esac; shift; done
+    printf '%s' "$GH_LIST_JSON" | jq -c --arg f "$fields" 'map(with_entries(select(.key as $k | $f | split(",") | index($k))))' | jq -r "$filter"
+    exit
+  fi
   if [ -e "$STUB_DIR/created" ]; then printf '%s' "${GH_LIST_AFTER_CREATE:-}"; else printf '%s' "${GH_LIST_OUT:-}"; fi
   exit 0
 fi
@@ -185,3 +190,19 @@ def test_merge_only_mode_still_rejects_a_bad_branch():
 def test_merge_only_failure_is_loud():
     r, _ = run_script(base(GH_LIST_OUT="57", MERGE_ONLY="1", TITLE="", GH_MERGE_FAIL="1"))
     assert r.returncode != 0 and "::error::" in r.stdout + r.stderr
+
+
+OURS = '{"number": 57, "isCrossRepository": false}'
+STRANGER = '{"number": 99, "isCrossRepository": true}'  # a fork's pull request from a branch with the same name
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="jq not available")
+@pytest.mark.parametrize("open_prs, picked", [("", None), (OURS, "57"), (STRANGER, None),
+                                              (f"{STRANGER}, {OURS}", "57"), (f"{OURS}, {STRANGER}", "57")])
+def test_only_a_pull_request_of_our_own_repository_is_merged_or_edited(open_prs, picked):
+    r, calls = run_script(base(GH_LIST_JSON=f"[{open_prs}]", MERGE_ONLY="1"))
+    assert [c.split()[3] for c in merges(calls)] == ([picked] if picked else [])
+    assert (r.returncode == 0) is bool(picked)
+    _, calls = run_script(base(GH_LIST_JSON=f"[{open_prs}]"))
+    assert [c.split()[3] for c in calls if c.startswith("gh pr edit")] == ([picked] if picked else [])
+    assert any(c.startswith("gh pr create") for c in calls) is not bool(picked)

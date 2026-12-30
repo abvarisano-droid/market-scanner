@@ -29,8 +29,10 @@ merge_pr() {
   fi
 }
 
+# --head matches the branch name only, so a fork's pull request can carry it too: take only our own repository's.
 find_pr() {
-  gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty'
+  gh pr list --head "$BRANCH" --base main --state open --limit 100 --json number,isCrossRepository \
+    --jq 'map(select(.isCrossRepository == false))[0].number // empty'
 }
 
 if [ "${MERGE_ONLY:-}" = "1" ]; then

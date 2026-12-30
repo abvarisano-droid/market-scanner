@@ -326,8 +326,10 @@ jobs:
   # The checks of ci.yml on the finished bot branch: GitHub holds the CI run of a pull request opened with GITHUB_TOKEN,
   # so without this job the arb and Kronos commits reach main untested. Read-only token. Runs even when arb or Kronos
   # failed or was skipped. A red check stops the night: nothing lands, the run is red, the bot branch and its PR stay open.
-  # While that branch exists the gate starts no second scan for the date. After a one-off error (a download, say), use
-  # "Re-run failed jobs" on the run: it repeats verify and land, not the scan.
+  # While that branch exists the gate starts no second scan for the date. What to do by hand:
+  # - One-off error (a download, say): "Re-run failed jobs" on the run. It tests the same old branch again, no new scan.
+  # - Real fault: fix it on main, then "Run workflow" with force=true before the next US close. It scans again from the
+  #   fixed main and replaces the branch. After that close it would scan the next session instead.
   verify:
     needs: [scan, arb, kronos-commit]
     if: always() && needs.scan.outputs.branch != ''
