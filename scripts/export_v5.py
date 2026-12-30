@@ -160,7 +160,7 @@ def build_v5(scan: dict, lookup: dict) -> dict:
             "stocks": stock_pages(led, lookup, {r["ticker"]: r for r in scan.get("table") or []})}
 
 
-def write_charts(stocks: dict, store: dict, site_dir) -> list[str]:
+def write_charts(stocks: dict, store: dict, site_dir, asof: str | None = None) -> list[str]:
     """One small file per called ticker: site/data/charts/<TICKER>.json (reserved Windows names get a trailing _ on the stem, see scanner/tickerfile.py). Stale files are removed."""
     d = Path(site_dir) / "data" / "charts"
     d.mkdir(parents=True, exist_ok=True)
@@ -169,6 +169,8 @@ def write_charts(stocks: dict, store: dict, site_dir) -> list[str]:
         p = store.get(t)
         if not p:
             continue
+        if asof and p.get("event") and p["event"]["date"] <= asof:  # a kept older chart: that date is no longer ahead
+            p = {**p, "event": None}
         (d / f"{file_stem(t)}.json").write_text(json.dumps(p, separators=(",", ":"), sort_keys=True))
         done.append(t)
     keep = {file_stem(t) + ".json" for t in done}
@@ -182,7 +184,7 @@ def export(scan: dict, latest: dict, site_dir, store: dict | None = None) -> dic
     v5 = build_v5(scan, latest.get("lookup", {}))
     if store is None:
         store = {} if latest.get("sample") else charts_mod.load()
-    for t in write_charts(v5["stocks"], store, site_dir):
+    for t in write_charts(v5["stocks"], store, site_dir, scan.get("date")):
         v5["stocks"][t]["chart"] = True
     d = Path(site_dir) / "data"
     d.mkdir(parents=True, exist_ok=True)

@@ -72,7 +72,7 @@ def test_app_uses_stale_note():
     assert "may be a day behind" not in app
     assert "STALE.staleNote" in app
     idx = (SITE / "index.html").read_text()
-    assert idx.index("stale.js?v=5") < idx.index("app.js?v=")
+    assert idx.index("stale.js?v=6") < idx.index("app.js?v=")
 
 
 def test_arb_u_flag_links_to_legend():
@@ -94,7 +94,7 @@ def test_arb_u_click_scrolls_to_legend_without_hash():
     assert "preventDefault" in js
     assert "scrollIntoView" in js
     assert "focus(" in js
-    assert 'arb.js?v=6' in (SITE / "arb.html").read_text()
+    assert 'arb.js?v=8' in (SITE / "arb.html").read_text()
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")

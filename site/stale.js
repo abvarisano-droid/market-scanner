@@ -38,6 +38,11 @@
     if (days <= 4) return "";
     return "Latest scan is " + asof + ", " + days + " days old. The scan normally runs every weekday, so newer data is delayed.";
   }
-  var api = { validScanDate: validScanDate, staleNote: staleNote, lagNote: lagNote };
+  /* The scan's own sentence when the price source refused too many tickers (scanner/pipeline.incomplete), else "". */
+  function incompleteNote(incomplete) {
+    var note = incomplete && incomplete.note;
+    return typeof note === "string" ? note : "";
+  }
+  var api = { validScanDate: validScanDate, staleNote: staleNote, lagNote: lagNote, incompleteNote: incompleteNote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.STALE = api;
 })(this);

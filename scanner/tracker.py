@@ -11,10 +11,14 @@ technical rules, called a "lens") is logged with the signal date. Grading rules:
 * Hit rates count each bet once: a repeat call on the same ticker and direction whose entry falls inside the
   window of one already counted is left out of n, the hit rate and the average (record.independent).
 * A stock that stops trading is graded at its last real close, then flat, against SPY to the end of the window. Only
-  when no close after the signal is known does the call count as a miss, with no return (_grade_stopped).
+  when no close after the signal is known does the call count as a miss, with no return (_grade_stopped). One night
+  without a price never means stopped: a stock the price source does not answer for keeps its grades and gets no new
+  one until STOPPED_SCANS complete scans in a row had no price for it.
 * The open-call rate (open_win_rate, calls marked to the latest close) uses the same two rules, with the
   longest window for repeats, since an open mark runs past every shorter window.
 * Under 60 trading days of history the whole record is "still noise".
+* A call published after its own entry close is marked `published_late` (mark_published_late). The record shown
+  counts every call; the scorecard also holds the same figures without the marked calls (`without_published_late`).
 * data/picks.csv is append-only and hash-chained (see calllog.py).
 * Rows logged before this rule existed (entry_rule blank) keep the old same-day
   entry so history is not rewritten. Old BUY/SELL/WATCH values load as
@@ -39,6 +43,7 @@ LENSES = ("mispricing", "short_term", "swing")
 MIN_DAYS = 60  # "still noise" until the log covers 60 trading days (the longest grading window)
 NEXT_CLOSE = "next_close"
 SILENT = 10  # sessions without a close before a stock counts as stopped (the longest exchange holidays are shorter)
+STOPPED_SCANS = 3  # complete scans in a row with no price at all before a stock counts as stopped, on top of SILENT
 DI, TI, LI, RI = (COLS.index(c) for c in ("date", "ticker", "lens", "run_id"))
 
 
@@ -123,19 +128,26 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
     return bench.reindex(bench.index.union(index)).ffill().reindex(index).dropna()
 
 
-def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None) -> None:
+def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None,
+                   incomplete: bool = False) -> None:
     """Fill in `out` the windows that ended after a stock's last close, so a stock that stopped trading stays in the
     record. Its return runs to the last real close and is flat from there; SPY runs to the end of the window.
 
     The price source can forget a delisted stock altogether. Then the last close comes from the last scan's graded
     ledger (`prior`), or else from the closes in the call log itself: the first logged close after the signal is the
     entry, marked `late_entry` when it is not the next session. With no close after the signal in any of them the window is
-    a miss with no return. Rows with the old same-day entry (none in the log) are left alone."""
+    a miss with no return. Rows with the old same-day entry (none in the log) are left alone.
+
+    No price tonight can also be one refused download. So `silent_scans` counts, per row, the complete scans in a row
+    without a price: a price resets it to 0; an incomplete scan (pipeline.MAX_REFUSED_SHARE) or a second run for the
+    date of `prior` leaves it as it was. Below STOPPED_SCANS, and on any incomplete scan, the row keeps exactly the
+    grades the last scan published and gets no new one."""
     def known(v):
         return v is not None and pd.notna(v)
 
     rows = led.to_dict("records")
     old = {(str(p["date"])[:10], p["ticker"], p["lens"]): p for p in (prior.to_dict("records") if prior is not None else [])}
+    again = prior is not None and prior.attrs.get("date") == str(bench.index[-1])[:10]  # set by pipeline._last_grades
     logged = {}
     for r in rows:
         if known(r.get("entry")):
@@ -143,12 +155,18 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
     for i, r in enumerate(rows):
         s, sg = hist.get(r["ticker"]), sign(r["call"])
         gone = s is None or len(s) == 0
+        p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
+        if gone:
+            count = p.get("silent_scans")  # absent in ledgers from before the count existed
+            out["silent_scans"][i] = (int(count) if known(count) else 0) + (not incomplete and not again)
         if not sg or r.get("entry_rule") != NEXT_CLOSE or not gone and (bench.index > s.index[-1]).sum() < SILENT:
             continue
         later = bench.index[bench.index > r["date"]]
         if not len(later):
             continue
-        p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
+        if gone and (incomplete or out["silent_scans"][i] < STOPPED_SCANS):
+            _keep_published(out, i, p, known)
+            continue
         carried = gone and known(p.get("ret_now"))
         start, closes, late = later[0], None, False
         if known(out["entry_date"][i]):
@@ -185,10 +203,24 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
             out["late_entry"][i] = late or None
 
 
+def _keep_published(out: dict, i: int, p: dict, known) -> None:
+    """Row i takes the last scan's grades as they were (hits under the current cost rule), nothing new."""
+    for h in HORIZONS:
+        if known(p.get(f"alpha_{h}")):
+            out[f"ret_{h}"][i], out[f"alpha_{h}"][i] = p.get(f"ret_{h}"), p[f"alpha_{h}"]
+            out[f"hit_{h}"][i] = record.is_hit(float(p[f"alpha_{h}"]))
+        elif known(p.get(f"hit_{h}")):  # a miss with no return a complete scan already decided
+            out[f"hit_{h}"][i] = bool(p[f"hit_{h}"])
+    for k in ("ret_now", "alpha_now", "entry_date", "late_entry"):
+        if known(p.get(k)):
+            out[k][i] = p[k]
+
+
 def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
-             prior: pd.DataFrame | None = None) -> pd.DataFrame:
+             prior: pd.DataFrame | None = None, incomplete: bool = False) -> pd.DataFrame:
     """history: {ticker: close series indexed by date}. prior: the last scan's result of this function, for stocks the
-    price source no longer knows. Returns ledger with outcome columns."""
+    price source no longer knows. incomplete: tonight's scan was refused too many prices, so a stock missing from
+    history is not taken for stopped (_grade_stopped). Returns ledger with outcome columns."""
     if led.empty:
         return led
     led = led.copy()
@@ -236,8 +268,8 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             ret = a.iloc[-1] / e - 1
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
     if len(bench):
-        out["late_entry"] = [None] * len(led)
-        _grade_stopped(led, out, hist, bench, prior)
+        out["late_entry"], out["silent_scans"] = [None] * len(led), [0] * len(led)
+        _grade_stopped(led, out, hist, bench, prior, incomplete)
     for k, v in out.items():
         led[k] = v
     return led
@@ -306,6 +338,105 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
                 o["open_n"] = int(len(marked))
         return o
 
-    out.update(block(ev))
-    out["by_lens"] = {l: {"calls": int((ev["lens"] == l).sum()), **block(ev[ev["lens"] == l])} for l in LENSES}
+    def both(df):
+        return {**block(df), "by_lens": {l: {"calls": int((df["lens"] == l).sum()), **block(df[df["lens"] == l])}
+                                         for l in LENSES}}
+
+    out.update(both(ev))
+    if "published_late" in ev:  # the same figures without the calls published after their entry close
+        late = ev["published_late"]
+        out["published_late"] = {"marked": int((late == True).sum()), "unknown": int(late.isna().sum())}  # noqa: E712
+        out["without_published_late"] = {"total_picks": int((late != True).sum()), **both(ev[late != True])}  # noqa: E712
+    return out
+
+
+# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). Early closes and closing auctions a
+# few minutes past the close are not modelled. B3 (.SA) closes at 17:00 or 18:00 local depending on the season: the
+# later is used, so no call is marked on the earlier guess. A suffix not listed gets no mark (None).
+EXCHANGE_CLOSE = {
+    "": ("America/New_York", 16, 0), "TO": ("America/Toronto", 16, 0), "SA": ("America/Sao_Paulo", 18, 0),
+    "L": ("Europe/London", 16, 30), "DE": ("Europe/Berlin", 17, 30), "PA": ("Europe/Paris", 17, 30),
+    "AS": ("Europe/Amsterdam", 17, 30), "MC": ("Europe/Madrid", 17, 30), "MI": ("Europe/Rome", 17, 30),
+    "HE": ("Europe/Helsinki", 18, 30), "T": ("Asia/Tokyo", 15, 30), "HK": ("Asia/Hong_Kong", 16, 0),
+    "SS": ("Asia/Shanghai", 15, 0), "SZ": ("Asia/Shanghai", 15, 0), "NS": ("Asia/Kolkata", 15, 30),
+    "BO": ("Asia/Kolkata", 15, 30), "KS": ("Asia/Seoul", 15, 30), "AX": ("Australia/Sydney", 16, 0),
+}
+# The run of 2026-12-23 19:54 UTC had no 12-22 close of SPY and of US stocks and used those of 12-21 for the 12-22 calls
+# (stocks in Asia had their own). A run without the session's SPY bar now stops (pipeline.StaleSession), so no date joins.
+OLD_PRICES = {"2026-12-22": "2026-12-21"}  # {signal date: date of the closes its calls were built on}
+SCAN_RUN, MAIN_COMMIT = "scan_run", "main_commit"  # where a publishing time came from (published_path)
+PUB_COLS = ["date", "ticker", "lens", "run_id", "published_at", "source"]
+
+
+def entry_close_utc(ticker: str, entry_date) -> pd.Timestamp | None:
+    """The close of the entry session on the stock's own exchange, in UTC, or None (no entry yet, unknown exchange).
+
+    entry_date is the ledger's own entry: a session on which both the stock and SPY have a bar. A foreign holiday has
+    no bar, so it is never an entry session and needs no calendar here; the entry is the next day both closed."""
+    if entry_date is None or pd.isna(entry_date):
+        return None
+    suffix = ticker.rsplit(".", 1)[1] if "." in ticker else ""
+    if suffix not in EXCHANGE_CLOSE:
+        return None
+    zone, hour, minute = EXCHANGE_CLOSE[suffix]
+    day = pd.Timestamp(str(entry_date)[:10])
+    return day.replace(hour=hour, minute=minute).tz_localize(zone).tz_convert("UTC")
+
+
+def _rid(v) -> str:
+    """run_id as text: blank for none, a float read back from csv without its .0."""
+    if v is None or (isinstance(v, float) and pd.isna(v)) or str(v) in ("", "nan", "None"):
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    s = str(v)
+    return s[:-2] if s.endswith(".0") and s[:-2].isdigit() else s
+
+
+def pub_key(r) -> tuple:
+    return (str(r["date"])[:10], r["ticker"], r.get("lens") or "mispricing", _rid(r.get("run_id")))
+
+
+def published_path() -> Path:
+    """Next to the call log (it follows tracker.LEDGER in tests). One row per logged call: when it was published."""
+    return LEDGER.with_name("published.csv")
+
+
+def load_published() -> dict:
+    """{pub_key: (published_at UTC Timestamp, source)}; empty when the file does not exist."""
+    f = published_path()
+    if not f.exists():
+        return {}
+    df = pd.read_csv(f, dtype=str, keep_default_na=False)
+    return {pub_key(r): (pd.Timestamp(r["published_at"]), r["source"]) for r in df.to_dict("records")}
+
+
+def save_published(pub: dict) -> None:
+    rows = [dict(zip(PUB_COLS, (*k, v[0].tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ"), v[1])))
+            for k, v in sorted(pub.items())]
+    pd.DataFrame(rows, columns=PUB_COLS).to_csv(published_path(), index=False)
+
+
+def record_published(led: pd.DataFrame, when) -> int:
+    """Give every call with no publishing time yet `when` (the scan's own run time, source scan_run): a lower bound,
+    since the scan is merged into main a little later. scripts/published_from_git.py puts the main commit's time in
+    its place. Never touches data/picks.csv. Returns how many were added."""
+    pub = load_published()
+    when = pd.Timestamp(when).tz_convert("UTC") if pd.Timestamp(when).tzinfo else pd.Timestamp(when).tz_localize("UTC")
+    new = {k: (when, SCAN_RUN) for k in map(pub_key, led.to_dict("records")) if k not in pub}
+    if new:
+        save_published({**pub, **new})
+    return len(new)
+
+
+def mark_published_late(ev: pd.DataFrame, pub: dict) -> pd.DataFrame:
+    """Column published_late per call: True when it was published after the close of its own entry session on its
+    own exchange (its entry price was already known), False when before, None when either time is unknown. A
+    scan_run time is a lower bound, so a True from it is certain and a False can still turn True from the git time."""
+    out = ev.copy()
+    marks = []
+    for r in out.to_dict("records"):
+        close, at = entry_close_utc(r["ticker"], r.get("entry_date")), pub.get(pub_key(r))
+        marks.append(None if close is None or at is None else bool(at[0] > close))
+    out["published_late"] = pd.Series(marks, index=out.index, dtype=object)
     return out

@@ -97,6 +97,13 @@
       (stale ? "Stale" : "Fresh") + " <time>" + date + "</time></span>";
   }
 
+  /* The front page panel shows a price and belongs to a scan, and the two days can differ: name both. */
+  function panelDates(scan, prices) {
+    var now = new Date().toISOString().slice(0, 10), old = badge(prices, now).stale;
+    return '<span class="panel-dates"><span>Scan: ' + scoreDate(scan) + '</span> <span' + (old ? ' class="stale"' : "") + '>Prices to ' +
+      (root.STALE.validScanDate(prices, now) ? "<time>" + prices + "</time>" + (old ? ", stale" : "") : "an unknown date") + "</span></span>";
+  }
+
   function inputDates(day, scan, valuation) {
     function stamp(label, date, cutoff) {
       var valid = root.STALE.validScanDate(date, cutoff);
@@ -113,6 +120,6 @@
     return first < last ? "Up" : first > last ? "Down" : "Flat";
   }
 
-  var api = { inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
+  var api = { inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, panelDates: panelDates, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ANSWER = api;
 })(this);

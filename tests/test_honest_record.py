@@ -13,7 +13,7 @@ import pytest
 
 from scanner import pipeline, record, tracker
 from scripts import export_site, export_v5, prerender
-from tests.test_tracker import ledger, series
+from tests.test_tracker import ledger, scans, series
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -154,7 +154,7 @@ def missed_scan():
     st, spy = series(0.01), series(0.0)
     led = pd.concat([ledger("Bullish", st.index[-30], ticker=t, lens="swing") for t in ("AAA", "GONE")], ignore_index=True)
     scan = {"date": str(st.index[-1].date()), "scorecard": {"trading_days": 30},
-            "ledger": pipeline._clean_records(tracker.evaluate(led, {"AAA": st}, spy))}
+            "ledger": pipeline._clean_records(scans(led, {"AAA": st}, spy))}
     return json.loads(json.dumps(scan, default=str))
 
 

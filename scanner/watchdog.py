@@ -119,6 +119,21 @@ def need_scan(scan_dates, now: datetime, branch_exists=None) -> bool:
     return not (branch_exists is not None and branch_exists(md))
 
 
+def accept_scan(label, asked: date) -> bool:
+    """A scan counts only when its label is the session the gate asked for. Dec 2026: runs asked for 12-22, 12-23
+    and 12-24 came back labelled with the session before, and went out as repeat scans (pull requests 98, 99, 103, 108)."""
+    try:
+        return date.fromisoformat(str(label)) == asked
+    except ValueError:
+        return False
+
+
+def asked_session(now: datetime) -> date:
+    """SCAN_SESSION (the gate's answer, handed to the scan) or else the newest closed session."""
+    s = os.environ.get("SCAN_SESSION")
+    return date.fromisoformat(s) if s else market_date(now)
+
+
 def missed_weekdays(scan_dates, now: datetime, lookback_days: int = LOOKBACK_DAYS, since: date | None = None) -> list[date]:
     """Trading weekdays in the last `lookback_days` whose scan is overdue.
 
@@ -158,7 +173,7 @@ def arb_freshness(arb_as_of: str | None, now: datetime) -> dict:
     return {"as_of": arb_as_of, "stale": arb_as_of is None or date.fromisoformat(arb_as_of) < prev}
 
 
-def build_report(scan_dates, now: datetime, arb_as_of: str | None = None) -> dict:
+def build_report(scan_dates, now: datetime, arb_as_of: str | None = None, incomplete: dict | None = None) -> dict:
     """{checked_at, missed, status, market_date, last_scan, catch_up}. The site reads `missed`; the Brain can read
     `status` and `last_scan`. catch_up is true when the newest closed session has no scan, so the workflow asks
     for one (the scan's own gate makes a duplicate request a no-op)."""
@@ -170,7 +185,19 @@ def build_report(scan_dates, now: datetime, arb_as_of: str | None = None) -> dic
            "last_scan": have[-1].isoformat() if have else None, "catch_up": bool(have) and need_scan(have, now)}
     if arb_as_of is not None:
         rep["arb"] = arb_freshness(arb_as_of, now)
+    if incomplete and incomplete.get("note"):  # the newest scan ran, but the price source refused too many tickers
+        rep["incomplete"] = {k: incomplete.get(k) for k in ("date", "refused", "requested", "note")}
     return rep
+
+
+def latest_incomplete(summary_file: Path) -> dict | None:
+    """{date, refused, requested, note, ...} from the site summary when the newest scan is marked incomplete."""
+    try:
+        summary = json.loads(summary_file.read_text())
+    except (OSError, ValueError):
+        return None
+    inc = summary.get("incomplete") if isinstance(summary, dict) else None
+    return {"date": summary.get("asof"), **inc} if isinstance(inc, dict) else None
 
 
 def _gh_output(line: str) -> None:
@@ -189,11 +216,24 @@ def main(argv=None) -> int:
         line = f"need={'true' if need else 'false'}"
         print(f"{line} (market date {market_date(now).isoformat()}, last scan "
               f"{dates[-1].isoformat() if dates else 'none'})")
+        _gh_output(f"session={market_date(now).isoformat()}")  # the scan can pin its label to it (SCAN_SESSION)
         _gh_output(line)
         return 0
+    if "--accept-scan" in args:  # one check, no retry: a wrong label fails the job and nothing is committed
+        asked = asked_session(now)
+        scan = ROOT / "data" / "latest_scan.json"
+        label = json.loads(scan.read_text()).get("date") if scan.exists() else None
+        if accept_scan(label, asked):
+            print(f"scan label {label} is the session asked for")
+            return 0
+        print(f"Scan labelled {label} but the gate asked for {asked.isoformat()}: not publishing a repeat scan.",
+              file=sys.stderr)
+        return 1
     arb_file = ROOT / "site" / "data" / "arb.json"
     arb_as_of = json.loads(arb_file.read_text()).get("as_of") if arb_file.exists() else None
-    rep = build_report(dates, now, arb_as_of)
+    rep = build_report(dates, now, arb_as_of, latest_incomplete(ROOT / "site" / "data" / "summary.json"))
+    if rep.get("incomplete"):  # reported, not fatal: the scan ran, the sentence says what it is missing
+        print(rep["incomplete"]["note"], file=sys.stderr)
     if rep.get("arb", {}).get("stale"):
         # reported, not fatal: the arb refresh step fails its own job when it breaks
         print(f"Arb prices stale: site/data/arb.json as of {rep['arb']['as_of']}.", file=sys.stderr)

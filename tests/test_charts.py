@@ -81,6 +81,17 @@ def test_next_earnings_only_future_dates():
     assert charts.next_earnings("X", date(2026, 10, 1), lambda t: 1 / 0) is None
 
 
+def test_a_chart_ends_at_the_scans_date():
+    """A run during the next session (12-28's scan ran at 20:50 UTC on 12-29) gets that day's unfinished bar from Yahoo.
+    The page would call it "last close", so every bar after the scan's date is left out, as in the scan itself."""
+    idx = pd.bdate_range(end="2026-12-29", periods=300)
+    df = pd.DataFrame({c: np.linspace(50, 60, 300) for c in ("Open", "High", "Low", "Close")} | {"Volume": 1e6}, index=idx)
+    df.iloc[-1, :4] = 99.0
+    for frame in (df, df.tz_localize("America/New_York")):
+        got = charts.collect(["A"], fetch=lambda t, period: {"A": frame}, events=False, until="2026-12-28")["A"]
+        assert got["asof"] == "2026-12-28" and got["last"] < 61 and got["hi52"] < 61 and len(got["dc"]) == 299
+
+
 def test_committed_chart_files():
     d = json.loads((SITE / "data/v5.json").read_text())
     files = {ticker_from_stem(f.stem): f for f in (SITE / "data/charts").glob("*.json")}

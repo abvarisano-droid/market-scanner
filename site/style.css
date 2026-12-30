@@ -225,6 +225,14 @@ input::placeholder{color:var(--faint)}
 .cell b{font:500 14px var(--mono)}
 .bb{display:flex;justify-content:space-between;font:400 12px var(--mono)}
 .cell .label{color:var(--text);opacity:.8}
+@media(min-width:760px){
+  .heatrow,.secgrp{flex-wrap:wrap}
+  .secgrp{flex-basis:100%}
+  .secgrp+.secgrp{margin-left:0}
+  .sec{flex:1 0 144px;padding:8px}
+  .sname{flex:1;white-space:normal}
+  .bb{flex-wrap:wrap;gap:4px}
+}
 
 /* cards, stats, tables */
 .soon{border-style:dashed;padding:48px 24px;text-align:center;margin-top:24px}
@@ -603,3 +611,11 @@ main ul{margin-top:16px;margin-bottom:16px}
   .twrap:has(table.cardtbl) .swipe,.twrap.more:has(table.cardtbl) .swipe{display:none!important}
   .twrap.more:has(table.cardtbl)::after{display:none}
 }
+/* Track record: marks on calls published after their entry price. Text and a rule on the side, never color alone. */
+.latebox{margin:16px 0;padding-left:12px;border-left:2px solid var(--line-strong)}
+.latebox .note{margin:0}
+.latebox .note strong{color:var(--text)}
+.mark summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;color:var(--text);font:400 12px/1.4 var(--sans);text-decoration:underline;text-underline-offset:4px;white-space:normal}
+.mark p{margin:0 0 8px;max-width:44ch;color:var(--muted);font:400 12px/1.5 var(--sans);white-space:normal}
+.mark ul{margin:0;padding:0;list-style:none;max-height:320px;overflow-y:auto}
+.mark li{padding:8px 0;border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.5}

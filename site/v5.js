@@ -126,6 +126,12 @@
   function sp(v) { return v == null ? "n/a" : (v >= 0 ? "+" : "") + v.toFixed(1) + "%"; }
   function day(p, i) { var d = new Date(p.d0 + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + p.x[i]); return d; }
   function longDate(s) { var d = new Date(s + "T00:00:00Z"); return MON[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear(); }
+  /* A kept chart can end before the scan's date: the replay's last round then shows the chart's own date, never "today". */
+  function lastRound(asof, narrow) {
+    var old = asof < window.V5.scanDate, on = old ? longDate(asof) : "";
+    var from = old ? "FROM " + (narrow ? on.replace(/, \d+$/, "") : on).toUpperCase() : "TODAY";
+    return { pill: from + (narrow ? " · 12 MO" : " · 12-MONTH RANGE"), orb: old ? "From here" : "NOW", lead: old ? "From " + on : "Today" };
+  }
   function niceTicks(lo, hi, n) {
     var raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), st = [1, 2, 2.5, 5, 10].map(function (k) { return k * mag; }).filter(function (k) { return k >= raw; })[0];
     var out = []; for (var v = Math.ceil(lo / st) * st; v <= hi; v += st) out.push(+v.toFixed(8)); return out;
@@ -136,6 +142,11 @@
       for (var i = 1; i < items.length; i++) if (items[i].y - items[i - 1].y < gap) { var m = (items[i].y + items[i - 1].y) / 2; items[i - 1].y = m - gap / 2; items[i].y = m + gap / 2; }
       items.forEach(function (it) { it.y = Math.max(lo, Math.min(hi, it.y)); });
     }
+    /* Enforce the exact gap after centering, leaving room for labels below. */
+    items.forEach(function (it, i) {
+      it.y = Math.max(lo, Math.min(it.y, hi - (items.length - i - 1) * gap));
+      lo = it.y + gap;
+    });
     return items;
   }
   function hit(a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
@@ -213,7 +224,7 @@
     if (st.has("ma50") && I.m50[n - 1] != null) lt.push({ y: Y(I.m50[n - 1]), t: "50d " + fmt(I.m50[n - 1]), c: COL.m50 });
     if (st.has("ma200") && I.m200[n - 1] != null) lt.push({ y: Y(I.m200[n - 1]), t: "200d " + fmt(I.m200[n - 1]), c: COL.m200 });
     lt.push({ y: yNow, t: fmt(p.last), now: 1 });
-    spread(lt, wide ? 20 : 17, padT + 10, padT + pph - 8).forEach(function (t) {
+    spread(lt, 20, padT + 10, padT + pph - 8).forEach(function (t) {
       t.tw = t.t.length * fs * 0.62 + 10; t.xr = xNow - (wide ? 12 : 9);
       boxes.push({ x0: t.xr - t.tw - 3, x1: xNow + 10, y0: t.y - 10, y1: t.y + 10 });
     });
@@ -573,17 +584,17 @@
     R.st.querySelector(".rgf").classList.remove("dim");
     rgBase(R, g);
     var ds = d ? MON[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear() : "";
-    var nar = R.cw < 600;
-    R.st.querySelector(".rgpill").textContent = today ? (nar ? "TODAY · 12 MO" : "TODAY · 12-MONTH RANGE") : nar ? (j + 1) + "/" + R.days.length + " · " + ds.replace(/, \d+$/, "") : "Round " + (j + 1) + "/" + R.days.length + " · REPLAY FROM " + ds;
+    var nar = R.cw < 600, last = today ? lastRound(p.asof, nar) : null;
+    R.st.querySelector(".rgpill").textContent = today ? last.pill : nar ? (j + 1) + "/" + R.days.length + " · " + ds.replace(/, \d+$/, "") : "Round " + (j + 1) + "/" + R.days.length + " · REPLAY FROM " + ds;
     R.st.querySelector(".rgnext").textContent = today ? "Replay" : "Next";
     var beam = R.st.querySelector(".rgbeam"), orb = R.st.querySelector(".rgorb"), ring = R.st.querySelector(".rgring");
     beam.style.height = g.y1 + "px"; rgPlace(beam, g.xNow, 0); rgPlace(orb, g.xNow, g.Y(s.start));
-    ring.style.opacity = "0"; orb.querySelector("b").style.opacity = ""; orb.querySelector("b").textContent = today ? "NOW" : "From here";
+    ring.style.opacity = "0"; orb.querySelector("b").style.opacity = ""; orb.querySelector("b").textContent = today ? last.orb : "From here";
     rgPrice(R, s.start, d);
     var rg = s.regime, chip = R.panel.querySelector(".rgchip");
     chip.textContent = rg.label.charAt(0) + rg.label.slice(1).toLowerCase(); chip.className = "rgchip " + (rg.label === "TRENDING" ? "tr" : "ch");
     R.panel.querySelector(".rgrs").textContent = "50-day slope " + sp(rg.slope * 100) + ", efficiency " + rg.eff.toFixed(2);
-    rgLog(R, (today ? "Today, " : "Round " + (j + 1) + ", ") + ds + ": " + s.n + " paths from " + fmt(s.start) + (today ? " over 12 months." : " over 20 trading days, using only moves before this date."));
+    rgLog(R, (today ? last.lead : "Round " + (j + 1) + ", " + ds) + ": " + s.n + " paths from " + fmt(s.start) + (today ? " over 12 months." : " over 20 trading days, using only moves before this date."));
     if (R.rm) { rgFinish(R); return; }
     beam.style.opacity = "1"; orb.style.opacity = "1";
     R.anims = [rgAnim(beam.firstChild, [{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1)", opacity: 1 }], { duration: D_BEAT }),
@@ -609,7 +620,7 @@
     var g = R.g, s = R.sim, live = R.st.querySelector("[role=status]");
     if (g.today) {
       rgLog(R, "12-month range from past daily moves: 10th " + fmt(s.p10) + ", median " + fmt(s.p50) + ", 90th " + fmt(s.p90) + ".");
-      live.textContent = "Today: 12-month range " + fmt(s.p10) + " to " + fmt(s.p90) + ". Replay finished, " + R.hits + " of " + R.days.length + " rounds inside the band.";
+      live.textContent = lastRound(R.p.asof).lead + ": 12-month range " + fmt(s.p10) + " to " + fmt(s.p90) + ". Replay finished, " + R.hits + " of " + R.days.length + " rounds inside the band.";
       return;
     }
     if (s.hit) R.hits++; R.done++;
@@ -777,5 +788,5 @@
     dP.then(function (d) { var t = featured(d); if (o.onTicker) o.onTicker(t, d); }).catch(function () {});
     return R;
   }
-  window.V5 = { hero: hero, unmount: rgUnmount, closeAll: rgCloseAll, data: get, featured: featured, changes: changes, report: report, link: link, stock: stock, chartBox: chartBox, chart: chart };
+  window.V5 = { lastRound: lastRound, hero: hero,unmount: rgUnmount, closeAll: rgCloseAll, data: get, featured: featured, changes: changes, report: report, link: link, stock: stock, chartBox: chartBox, chart: chart };
 })();

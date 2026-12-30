@@ -156,8 +156,10 @@ def next_earnings(ticker: str, asof: date, lookup=None) -> dict | None:
     return {"label": "Earnings", "date": ds[0].isoformat()} if ds else None
 
 
-def collect(tickers: list[str], fetch=None, events: bool = True, currencies: dict | None = None) -> dict:
-    """Fetch 3 years of daily OHLCV for the called tickers and build each payload.
+def collect(tickers: list[str], fetch=None, events: bool = True, currencies: dict | None = None,
+            until: str | None = None) -> dict:
+    """Fetch 3 years of daily OHLCV for the called tickers and build each payload. No bar after `until` (the scan's date) is
+    used: a run during the next session gets that day's unfinished bar, and the page would call its price a close.
 
     One extra batched download (about 70 tickers) on top of the scan's own 2 year download.
     """
@@ -169,6 +171,8 @@ def collect(tickers: list[str], fetch=None, events: bool = True, currencies: dic
     for t in sorted(px):
         try:
             df = px[t]
+            if until:
+                df = df[_naive(df.index).normalize() <= pd.Timestamp(until)]
             asof = _naive(df.index)[-1].date()
             ev = next_earnings(t, asof) if events else None
             p = build(df, t, (currencies or {}).get(t), ev)

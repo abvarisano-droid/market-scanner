@@ -142,6 +142,7 @@ def build_latest(scan: dict, sample: bool) -> dict:
         lookup[t] = row
     return {"asof": scan["date"], "sample": sample, "banner": SAMPLE_NOTE if sample else "",
             "disclaimer": DISCLAIMER, "funnel": scan["funnel"],
+            "incomplete": scan.get("incomplete") or None,  # older scans have no price counts: never marked
             "dropped_baskets": [{"name": d["name"], "date": scan["date"]} for d in scan.get("dropped_baskets") or []], "dropped": scan["funnel"]["dropped"],
             "universe_fallbacks": [{"name": d["name"], "source": d.get("source"), "count": d.get("count"),
                                     "asof": d.get("asof") or None, "stale": bool(d.get("stale")), "date": scan["date"]}
@@ -168,8 +169,8 @@ OVERDUE_SLACK = 5  # sessions past a window's expected close before a missing gr
 
 def overdue_ungraded(scan: dict) -> int:
     """Bullish or Bearish calls whose shortest window closed more than OVERDUE_SLACK sessions ago on the NYSE calendar
-    and still have no grade: a price that is late, or a scan from before stopped stocks were graded
-    (tracker._grade_stopped)."""
+    and still have no grade: a price that is late, or a stock without one that is not yet taken for
+    stopped (tracker._grade_stopped)."""
     asof, n = str(scan.get("date") or "")[:10], 0
     if not asof:
         return 0
@@ -192,8 +193,80 @@ def correction() -> dict | None:
     return {"date": record.RULE_DATE, "old_hit_rate_pct": old["hit_rate_pct"], "old_graded": old["graded"]}
 
 
+def lens_windows(by_lens: dict) -> dict:
+    """The per-lens window figures the Track record page reads, from a scorecard's by_lens."""
+    out = {}
+    for lens, v in by_lens.items():
+        out[lens] = {"calls": v.get("calls", 0),
+                     "windows": {str(n): {"hit_rate_pct": None if f"hit_rate_{h}" not in v else round(100 * v[f"hit_rate_{h}"], 1),
+                                          "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
+                                          "graded": v.get(f"n_{h}", 0),  # separate bets
+                                          "graded_calls": v.get(f"n_all_{h}", 0),
+                                          **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
+                                 for h, n in tracker.HORIZONS.items()}}
+    return out
+
+
+def timing(r: dict, pub: dict) -> dict:
+    """The marks one call carries on the Track record page, {} for none.
+
+    late: published after the close it is graded from, with both times in UTC (published_from "scan_run" is a lower bound).
+    time_unknown: it has an entry, but the publishing time or the close of its exchange is not known.
+    prices_of: it was built on the closes of an earlier day (tracker.OLD_PRICES)."""
+    out, utc = {}, lambda t: t.strftime("%Y-%m-%dT%H:%MZ")
+    late, entry = r.get("published_late"), r.get("entry_date")
+    close, at = tracker.entry_close_utc(r["ticker"], entry), pub.get(tracker.pub_key(r))
+    if late is not None and pd.notna(late) and bool(late):
+        out["late"] = {"published": utc(at[0]) if at else None, "published_from": at[1] if at else None,
+                       "entry_close": utc(close) if close is not None else None}
+    elif (late is None or pd.isna(late)) and entry is not None and pd.notna(entry):
+        out["time_unknown"] = True
+    day = tracker.OLD_PRICES.get(str(r["date"])[:10])
+    if day:
+        out["prices_of"] = day
+    return out
+
+
+def late_block(led: pd.DataFrame, sc: dict, pub: dict) -> dict:
+    """What the page says beside the hit rates: how many calls carry the mark, that they count, and every figure with and
+    without them. Computed from the ledger at each export."""
+    rows = [(r, timing(r, pub)) for r in led.to_dict("records")]
+    clean, late = sc["without_published_late"], [r for r, t in rows if "late" in t]
+
+    def windows(v):  # all three views together
+        return lens_windows({"all": v})["all"]["windows"]
+
+    def graded_late(lens=None):  # {window: marked calls that have a grade}
+        return {str(n): sum(pd.notna(r.get(f"hit_{h}")) for r in late if lens in (None, r.get("lens")))
+                for h, n in tracker.HORIZONS.items()}
+
+    listed = [{"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing", **t}
+              for r, t in rows if "late" in t or "time_unknown" in t]
+    old = {}
+    for r, t in rows:
+        if "prices_of" in t:
+            old.setdefault((str(r["date"])[:10], t["prices_of"]), set()).add((r["ticker"], r.get("lens")))
+    no_entry = sum(r.get("entry_date") is None or pd.isna(r.get("entry_date")) for r, _ in rows)
+    return {"marked": len(late), "time_unknown": sum("time_unknown" in t for _, t in rows), "no_entry_yet": no_entry,
+            "rule": "published after the close of its own entry session on its own exchange",
+            "all_views": {"with": windows(sc), "without": windows(clean)},
+            "graded_marked": {"all": graded_late(), **{k: graded_late(k) for k in tracker.LENSES}},
+            "without": {"calls": clean["total_picks"], "by_lens": lens_windows(clean.get("by_lens", {}))},
+            "old_prices": [{"date": d, "prices_of": p, "calls": len(v), "tickers": sorted({t for t, _ in v})}
+                           for (d, p), v in sorted(old.items())],
+            "calls": sorted(listed, key=lambda c: (c["date"], c["ticker"], c["lens"]), reverse=True)}
+
+
 def build_track(scan: dict, sample: bool) -> dict:
     led = tracker.regrade(pd.DataFrame(scan["ledger"]))
+    pub = {}
+    if len(led) and not sample:  # a time read from git since the scan replaces the scan's own, so mark again when any is known
+        try:
+            pub = tracker.load_published()
+            if pub or "published_late" not in led:
+                led = tracker.mark_published_late(led, pub)
+        except (OSError, ValueError, KeyError) as exc:  # derived data: the record shown never depends on it
+            print(f"published_late marks skipped ({exc})", file=sys.stderr)
     # the record is rebuilt from the ledger's excess returns under the current rules (cost and repeats), not copied
     # from a scorecard stored under older ones; only the day count comes from the scan. With no ledger rows there is
     # nothing to rebuild, so the stored scorecard is passed through as it is.
@@ -212,18 +285,14 @@ def build_track(scan: dict, sample: bool) -> dict:
         h, n = done[-1]
         graded.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
                        "label": normalize(r["call"]), "window": n, "stock_return": num(r[f"ret_{h}"], 4),  # None: a miss with no price
-                       "excess": num(r[f"alpha_{h}"], 4), **({"late_entry": True} if r.get("late_entry") is True else {})})
+                       "excess": num(r[f"alpha_{h}"], 4), **({"late_entry": True} if r.get("late_entry") is True else {}),
+                       **({} if sample else timing(r, pub))})
     graded.sort(key=lambda g: (g["date"], g["ticker"]))
     fresh = tracker.scorecard(pd.DataFrame(), days)  # status and note from the current threshold (tracker.MIN_DAYS)
-    by_lens = {}
-    for lens, v in sc.get("by_lens", {}).items():
-        by_lens[lens] = {"calls": v.get("calls", 0),
-                         "windows": {str(n): {"hit_rate_pct": None if f"hit_rate_{h}" not in v else round(100 * v[f"hit_rate_{h}"], 1),
-                                              "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
-                                              "graded": v.get(f"n_{h}", 0),  # separate bets
-                                              "graded_calls": v.get(f"n_all_{h}", 0),
-                                              **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
-                                     for h, n in tracker.HORIZONS.items()}}
+    by_lens = lens_windows(sc.get("by_lens", {}))
+    # The page shows by_lens, every call. Ashton, 2026-12-29: calls published after their own entry close stay in the score
+    # and are marked, with the figures without them beside it.
+    published_late = None if sample or "without_published_late" not in sc else late_block(led, sc, pub)
     log = {"rows": len(led), "head": None, "verified": None}
     if not sample and tracker.LEDGER.exists():
         v = calllog.verify(tracker.LEDGER.read_text(encoding="utf-8"), tracker.COLS)
@@ -235,7 +304,7 @@ def build_track(scan: dict, sample: bool) -> dict:
             "first_logged": first_logged,
             "first_grades": first_grades(first_logged, entry), "interval": "95% Wilson interval", "log": log,
             "calls_logged": len(led), "pending": pending, "graded": graded[-300:], "disclaimer": DISCLAIMER,
-            "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan),
+            "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan), "published_late": published_late,
             "rule_version": record.RULE_VERSION, "correction": None if sample else correction()}
 
 
@@ -311,6 +380,8 @@ def make_sample(tmp: Path) -> dict:
             mock.patch.object(pipeline, "ROOT", tmp), mock.patch.object(data, "prices", syn.fake_prices), \
             mock.patch.object(data, "fundamentals", syn.fake_fund), mock.patch.object(data, "news", syn.fake_news), \
             mock.patch.object(data, "earnings_dates", lambda t: []), \
+            mock.patch.object(pipeline, "_now", lambda: pd.Timestamp(f"{syn.END} 21:40", tz="UTC").to_pydatetime()), \
+            mock.patch.dict("os.environ", {"SCAN_SESSION": ""}), \
             mock.patch.object(universe, "russell_constituents", lambda live=True: ["AAPL", "MSFT"] + [f"RUT{i:03d}" for i in range(400)]), \
             mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": ""}):
         res = pipeline.run(live_constituents=False)
