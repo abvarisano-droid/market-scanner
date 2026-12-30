@@ -312,6 +312,8 @@ def make_sample(tmp: Path) -> dict:
             mock.patch.object(pipeline, "ROOT", tmp), mock.patch.object(data, "prices", syn.fake_prices), \
             mock.patch.object(data, "fundamentals", syn.fake_fund), mock.patch.object(data, "news", syn.fake_news), \
             mock.patch.object(data, "earnings_dates", lambda t: []), \
+            mock.patch.object(pipeline, "_now", lambda: pd.Timestamp(f"{syn.END} 21:40", tz="UTC").to_pydatetime()), \
+            mock.patch.dict("os.environ", {"SCAN_SESSION": ""}), \
             mock.patch.object(universe, "russell_constituents", lambda live=True: ["AAPL", "MSFT"] + [f"RUT{i:03d}" for i in range(400)]), \
             mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": ""}):
         res = pipeline.run(live_constituents=False)

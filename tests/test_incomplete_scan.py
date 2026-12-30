@@ -11,6 +11,15 @@ from scanner import data, pipeline
 from tests.fixtures.synthetic import fake_prices, patch_engine
 from tests.test_tracker import ledger, scans, series
 
+def pin_clock(m, days_ago):
+    """Run just after the close of the session `days_ago` sessions before the fake data's last bar: a scan stops when
+    the closed session has no bar (pipeline.StaleSession), so a night simulated by cutting bars pins the clock to it."""
+    from datetime import timezone
+    from scanner import universe
+    day = fake_prices([universe.BENCHMARK])[universe.BENCHMARK].index[-1 - days_ago]
+    m.setattr(pipeline, "_now", lambda: day.replace(hour=21, minute=40).tz_localize(timezone.utc).to_pydatetime())
+
+
 FIXTURES = pipeline.ROOT / "tests" / "fixtures"  # frozen: the nightly job rewrites data/ and site/data/ before it runs the tests
 
 
@@ -118,6 +127,8 @@ def test_a_price_that_arrives_in_the_second_download_is_not_refused(tmp_path, mo
     real, calls = data.prices, []
 
     def first_refuses(tickers, **k):
+        if list(tickers) == [universe.BENCHMARK]:  # the session check before the downloads counted here
+            return real(tickers, **k)
         calls.append(list(tickers))
         return {t: df for t, df in real(tickers, **k).items() if t != "GONE" and (len(calls) > 1 or t not in late)}
     monkeypatch.setattr(data, "prices", first_refuses)
@@ -317,6 +328,7 @@ def test_the_count_is_carried_from_scan_to_scan(tmp_path, monkeypatch):
     real, cut = data.prices, 0
     monkeypatch.setattr(data, "prices", lambda tickers, **k: {t: df.iloc[:len(df) - cut] for t, df in real(tickers, **k).items() if t != "GONE"})
     for cut, count, hit in ((2, 1, None), (2, 1, None), (1, 2, None), (0, 3, False)):
+        pin_clock(monkeypatch, cut)
         res = pipeline.run(indexes=["Dow Jones"], live_constituents=False)
         row = next(r for r in json.loads(pipeline.LATEST.read_text())["ledger"] if r["ticker"] == "GONE")
         assert res["incomplete"] is None and (row["silent_scans"], row["hit_20d"]) == (count, hit)
@@ -420,6 +432,7 @@ def night(monkeypatch, days_ago, refused=0):
     with monkeypatch.context() as m:
         m.setattr(data, "prices", lambda tickers, **k: {t: df.iloc[:len(df) - days_ago] for t, df in
                                                         fake_prices(tickers).items() if t not in gone})
+        pin_clock(m, days_ago)
         return pipeline.run(indexes=["Dow Jones"], live_constituents=False)
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,17 +41,83 @@ def _naive_index(idx) -> pd.DatetimeIndex:
     return idx.tz_localize(None) if idx.tz is not None else idx
 
 
-def _asof(price_map: dict[str, pd.DataFrame], now: datetime | None = None) -> pd.Timestamp:
-    """The scan's US market date: SPY's last bar, capped at the newest New York session that has closed.
+FRESH_TRIES = 4      # SPY downloads before giving up on the closed session's bar
+FRESH_WAIT = 5 * 60  # seconds between them: about 15 minutes in all, inside the 45 minute scan job
+_sleep = time.sleep  # module-level hook so tests never really sleep
+
+
+class StaleSession(RuntimeError):
+    """The price source has no benchmark bar for the session this run must label. Nothing is published."""
+
+
+class BenchmarkRefused(RuntimeError):
+    """The price source sent no benchmark prices at all, so the session cannot be checked. Not a stale session (the bar
+    may well exist) and not an incomplete scan (nothing can be graded without SPY). Nothing is published."""
+
+
+def _session(now: datetime | None = None) -> pd.Timestamp:
+    """The session this run labels: SCAN_SESSION (the date the gate asked for) or else the newest closed New York session."""
+    closed = pd.Timestamp(watchdog.market_date(now or _now()))
+    asked = os.getenv("SCAN_SESSION")
+    if not asked:
+        return closed
+    want = pd.Timestamp(asked).normalize()
+    if want > closed:
+        raise StaleSession(f"SCAN_SESSION {want.date()} has not closed yet (newest closed session {closed.date()}); "
+                           "nothing published")
+    return want
+
+
+def _bench_dates(price_map: dict[str, pd.DataFrame]) -> pd.DatetimeIndex:
+    df = price_map.get(universe.BENCHMARK)
+    if df is None or not len(df):
+        return pd.DatetimeIndex([])
+    return _naive_index(df["Close"].dropna().index).normalize()
+
+
+def _stale(price_map: dict[str, pd.DataFrame], session: pd.Timestamp) -> StaleSession:
+    dates = _bench_dates(price_map)
+    have = dates[dates <= session]
+    last = have[-1].date() if len(have) else "none"
+    return StaleSession(f"{universe.BENCHMARK} has no bar for {session.date()} (its last bar on or before it is {last}). "
+                        f"Stopped after {FRESH_TRIES} tries; nothing published, so the day before is not published again.")
+
+
+def _wait_for_session(session: pd.Timestamp) -> dict[str, pd.DataFrame]:
+    """Ask for SPY alone until it has the session's bar: up to FRESH_TRIES times, FRESH_WAIT apart, then StaleSession,
+    or BenchmarkRefused when no try sent SPY at all. Returns that download, 2 years like the scan's own, so a SPY that
+    the big download refuses (its batch failed) is taken from here: that night is incomplete, never stale."""
+    seen = False
+    for attempt in range(1, FRESH_TRIES + 1):
+        got = data.prices([universe.BENCHMARK], period="2y")
+        if session in _bench_dates(got):
+            return got
+        seen = seen or len(_bench_dates(got)) > 0
+        if attempt < FRESH_TRIES:
+            log.warning("%s has no bar for %s yet (try %d of %d); waiting %ds",
+                        universe.BENCHMARK, session.date(), attempt, FRESH_TRIES, FRESH_WAIT)
+            _sleep(FRESH_WAIT)
+    if not seen:
+        raise BenchmarkRefused(f"the price source sent no {universe.BENCHMARK} prices in {FRESH_TRIES} tries, so the "
+                               f"{session.date()} session could not be checked; nothing published")
+    raise _stale(got, session)
+
+
+def _asof(price_map: dict[str, pd.DataFrame], now: datetime | None = None,
+          session: pd.Timestamp | None = None) -> pd.Timestamp:
+    """The scan's US market date: the closed New York session (or SCAN_SESSION), and only when SPY has a bar for it.
 
     The run time never sets the date. A cron that starts hours late (after midnight UTC, when Asian markets
     already show a partial next-day bar) or a hand-run during market hours still gets the session that closed.
     Every series is then cut at this date (_cut), so no call is scored on a bar after it and the next-close
-    entry rule can never use a close that was known when the call was made."""
-    bench = price_map[universe.BENCHMARK]["Close"].dropna()
-    last = _naive_index(bench.index)[-1].normalize()
-    closed = pd.Timestamp(watchdog.market_date(now or _now()))
-    return min(last, closed)
+    entry rule can never use a close that was known when the call was made.
+    Dec 2026: this took the earlier of SPY's last bar and the closed session, so a run Yahoo had not caught up with
+    published the day before again (pull requests 98, 99, 103, 108), and a partial bar for the open session hid a
+    missing closed one (pull request 101). A missing bar now raises StaleSession instead."""
+    session = _session(now) if session is None else session
+    if session not in _bench_dates(price_map):
+        raise _stale(price_map, session)
+    return session
 
 
 def _cut(price_map: dict[str, pd.DataFrame], asof: pd.Timestamp) -> dict[str, pd.DataFrame]:
@@ -100,6 +167,8 @@ def index_snapshot(price_map: dict[str, pd.DataFrame]) -> list[dict]:
 
 def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents: bool = True,
         max_tickers: int | None = None) -> dict:
+    session = _session()
+    spy = _wait_for_session(session)  # before the big download: a stale run stops here and publishes nothing
     tags = universe.universe_tags(indexes, live=live_constituents)
     uni = {t: v[0] for t, v in tags.items()}
     tickers = list(uni)[:max_tickers] if max_tickers else list(uni)
@@ -107,9 +176,11 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
 
     asked = tickers + list(universe.INDEXES.values()) + [universe.BENCHMARK]
     price_map = data.prices(asked, period="2y")
+    if universe.BENCHMARK not in price_map:  # refused in its batch, but the SPY check has the bar: not a stale session
+        price_map[universe.BENCHMARK] = spy[universe.BENCHMARK]
     arrived = set(price_map)
     price_fetch = {**getattr(price_map, "fetch", {}), **price_counts(asked, arrived)}
-    asof = _asof(price_map)
+    asof = _asof(price_map, session=session)
     marked = incomplete(price_fetch, asof.date().isoformat())  # None on a normal night
     price_map = _cut(price_map, asof)
     stock_prices = {t: price_map[t] for t in tickers if t in price_map}

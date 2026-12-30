@@ -119,6 +119,21 @@ def need_scan(scan_dates, now: datetime, branch_exists=None) -> bool:
     return not (branch_exists is not None and branch_exists(md))
 
 
+def accept_scan(label, asked: date) -> bool:
+    """A scan counts only when its label is the session the gate asked for. Dec 2026: runs asked for 12-22, 12-23
+    and 12-24 came back labelled with the session before, and went out as repeat scans (pull requests 98, 99, 103, 108)."""
+    try:
+        return date.fromisoformat(str(label)) == asked
+    except ValueError:
+        return False
+
+
+def asked_session(now: datetime) -> date:
+    """SCAN_SESSION (the gate's answer, handed to the scan) or else the newest closed session."""
+    s = os.environ.get("SCAN_SESSION")
+    return date.fromisoformat(s) if s else market_date(now)
+
+
 def missed_weekdays(scan_dates, now: datetime, lookback_days: int = LOOKBACK_DAYS, since: date | None = None) -> list[date]:
     """Trading weekdays in the last `lookback_days` whose scan is overdue.
 
@@ -201,8 +216,19 @@ def main(argv=None) -> int:
         line = f"need={'true' if need else 'false'}"
         print(f"{line} (market date {market_date(now).isoformat()}, last scan "
               f"{dates[-1].isoformat() if dates else 'none'})")
+        _gh_output(f"session={market_date(now).isoformat()}")  # the scan can pin its label to it (SCAN_SESSION)
         _gh_output(line)
         return 0
+    if "--accept-scan" in args:  # one check, no retry: a wrong label fails the job and nothing is committed
+        asked = asked_session(now)
+        scan = ROOT / "data" / "latest_scan.json"
+        label = json.loads(scan.read_text()).get("date") if scan.exists() else None
+        if accept_scan(label, asked):
+            print(f"scan label {label} is the session asked for")
+            return 0
+        print(f"Scan labelled {label} but the gate asked for {asked.isoformat()}: not publishing a repeat scan.",
+              file=sys.stderr)
+        return 1
     arb_file = ROOT / "site" / "data" / "arb.json"
     arb_as_of = json.loads(arb_file.read_text()).get("as_of") if arb_file.exists() else None
     rep = build_report(dates, now, arb_as_of, latest_incomplete(ROOT / "site" / "data" / "summary.json"))

@@ -100,3 +100,8 @@ def patch_engine(monkeypatch, tmp_path):
     monkeypatch.setattr(data, "news", fake_news)
     monkeypatch.setattr(data, "earnings_dates", lambda t: [])
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # the fake bars end on END: run just after that session's close (a scan stops when the closed session has no bar)
+    from datetime import datetime, timezone
+    monkeypatch.setattr(pipeline, "_now", lambda: datetime.fromisoformat(END).replace(hour=21, minute=40, tzinfo=timezone.utc))
+    monkeypatch.delenv("SCAN_SESSION", raising=False)
+    monkeypatch.setattr(pipeline, "_sleep", lambda s: None)  # the stale-bar retries never really wait in tests

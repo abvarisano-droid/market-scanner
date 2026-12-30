@@ -66,7 +66,10 @@ def test_asof_is_the_us_session_and_skips_relog(tmp_path, monkeypatch):
     led0["thesis"] = "marker"
     led0.to_csv(tracker.LEDGER, index=False)
     n = len(led0)
-    pipeline.run(live_constituents=False)  # same as-of date, already logged by another run: not logged again
+    import pytest
+    # 11-05 has closed but SPY's last bar is 10-30: the run stops instead of publishing 10-30 again (Dec 2026 repeats)
+    with pytest.raises(pipeline.StaleSession):
+        pipeline.run(live_constituents=False)
     assert len(tracker.load()) == n and set(tracker.load()["thesis"]) == {"marker"}  # untouched
 
 
