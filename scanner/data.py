@@ -41,21 +41,33 @@ def _split(raw: pd.DataFrame, chunk: list[str]) -> dict[str, pd.DataFrame]:
     return out
 
 
+class PriceMap(dict):
+    """{ticker: OHLCV frame}, plus `fetch`: how many tickers were asked for, delivered and refused."""
+    fetch: dict = {}
+
+
 def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
-           budget: float = DOWNLOAD_BUDGET) -> dict[str, pd.DataFrame]:
+           budget: float = DOWNLOAD_BUDGET) -> PriceMap:
     """Daily OHLCV per ticker, downloaded in batches with threads, a per-call timeout and one retry.
 
     A failed batch is logged and skipped (those tickers count as "no data"), and no new batch starts
     once the total time budget is spent, so a slow Yahoo day cannot hang the nightly job.
+
+    The result carries .fetch = {requested, delivered, refused, failed_batches, skipped}: refused is every requested
+    ticker with no usable series (an empty or short answer, a batch that failed twice, or one skipped after the
+    budget, which is also counted in skipped). A night when Yahoo refuses most calls then shows in the scan's data.
     """
     import yfinance as yf
 
-    out: dict[str, pd.DataFrame] = {}
+    tickers = list(dict.fromkeys(tickers))
+    out = PriceMap()
+    failed = skipped = 0
     start = time.monotonic()
     for i in range(0, len(tickers), chunk_size):
         chunk = tickers[i:i + chunk_size]
         if time.monotonic() - start > budget:
-            log.warning("download budget spent, skipping %d tickers", len(tickers) - i)
+            skipped = len(tickers) - i
+            log.warning("download budget spent, skipping %d tickers", skipped)
             break
         for attempt in (1, 2):
             try:
@@ -65,6 +77,10 @@ def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
                 break
             except Exception as exc:
                 log.warning("batch %d-%d attempt %d failed: %s", i, i + len(chunk), attempt, exc)
+        else:
+            failed += 1
+    out.fetch = {"requested": len(tickers), "delivered": len(out), "refused": len(tickers) - len(out),
+                 "failed_batches": failed, "skipped": skipped}
     return out
 
 

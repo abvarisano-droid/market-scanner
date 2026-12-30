@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from scanner import tracker
-from tests.test_tracker import ledger, series
+from tests.test_tracker import ledger, scans, series
 
 
 def test_repeat_calls_on_one_name_count_once_per_window():
@@ -43,7 +43,7 @@ def closes(*prices):
 
 def grade(call, history, spy=SPY, prior=None, led=None):
     led = ledger(call, DAYS[0], lens="swing") if led is None else led
-    return tracker.evaluate(led, history, spy, prior).iloc[0]
+    return scans(led, history, spy, prior).iloc[0]
 
 
 def test_a_stock_that_stopped_is_graded_at_its_last_real_close_then_flat():
@@ -70,7 +70,7 @@ def test_no_close_at_all_counts_as_a_miss_without_a_made_up_return():
         assert r["hit_5d"] == 0 and r["hit_20d"] == 0 and pd.isna(r["hit_60d"])
         assert pd.isna(r["ret_5d"]) and pd.isna(r["alpha_5d"]) and pd.isna(r["ret_now"])
     led = pd.concat([ledger("Bullish", DAYS[0], ticker="GONE"), ledger("Bullish", DAYS[0], ticker="UP")], ignore_index=True)
-    ev = tracker.evaluate(led, {"UP": series(0.01)}, SPY)
+    ev = scans(led, {"UP": series(0.01)}, SPY)
     for sc in (tracker.scorecard(ev), tracker.scorecard(tracker.regrade(ev))):
         assert sc["n_5d"] == 2 and sc["hit_rate_5d"] == 0.5
         assert sc["avg_alpha_5d"] == pytest.approx(ev["alpha_5d"].iloc[1], abs=1e-4)
@@ -81,7 +81,10 @@ def test_a_grade_survives_when_the_price_source_forgets_the_stock():
     # Yahoo drops the whole history of a delisted name. The last scan saw it at 40, down 60%, with a finished 5 day grade.
     old = tracker.evaluate(ledger("Bullish", DAYS[0], lens="swing"), {"AAA": closes(99, 100, 90, 90, 90, 90, 80, 40)}, SPY[:DAYS[7]])
     assert old["ret_5d"].iloc[0] == pytest.approx(-0.2) and pd.isna(old["hit_20d"].iloc[0])
-    for _ in range(2):  # and on every later scan
+    for _ in range(2):  # two scans without a price: the 5 day grade stands, nothing new
+        old = tracker.evaluate(ledger("Bullish", DAYS[0], lens="swing"), {}, SPY, old)
+        assert old["ret_5d"].iloc[0] == pytest.approx(-0.2) and pd.isna(old["hit_20d"].iloc[0])
+    for _ in range(2):  # the third grades the rest, and every later scan keeps it
         old = tracker.evaluate(ledger("Bullish", DAYS[0], lens="swing"), {}, SPY, old)
         r = old.iloc[0]
         assert r["ret_5d"] == pytest.approx(-0.2) and r["hit_5d"] == 0
@@ -93,7 +96,7 @@ def test_the_closes_in_the_call_log_are_used_before_a_miss():
     # Never any history, but the log holds the real close of each signal day: 10 on the entry day, 4 a week later.
     led = pd.concat([ledger("Bearish", d, entry=p) for d, p in ((DAYS[0], 11.0), (DAYS[1], 10.0), (DAYS[7], 4.0))],
                     ignore_index=True)
-    ev = tracker.evaluate(led, {}, SPY)
+    ev = scans(led, {}, SPY)
     assert ev["ret_5d"].iloc[0] == 0 and ev["hit_5d"].iloc[0] == 0  # no logged close between entry and day 5
     assert ev["ret_20d"].iloc[0] == pytest.approx(-0.6) and ev["hit_20d"].iloc[0] == 1
     # The second call has no logged close on its next session, but one on DAYS[7]: that later real close is its entry.

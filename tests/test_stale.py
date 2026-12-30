@@ -72,7 +72,7 @@ def test_app_uses_stale_note():
     assert "may be a day behind" not in app
     assert "STALE.staleNote" in app
     idx = (SITE / "index.html").read_text()
-    assert idx.index("stale.js?v=5") < idx.index("app.js?v=")
+    assert idx.index("stale.js?v=6") < idx.index("app.js?v=")
 
 
 def test_arb_u_flag_links_to_legend():

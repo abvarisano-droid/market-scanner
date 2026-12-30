@@ -158,7 +158,7 @@ def arb_freshness(arb_as_of: str | None, now: datetime) -> dict:
     return {"as_of": arb_as_of, "stale": arb_as_of is None or date.fromisoformat(arb_as_of) < prev}
 
 
-def build_report(scan_dates, now: datetime, arb_as_of: str | None = None) -> dict:
+def build_report(scan_dates, now: datetime, arb_as_of: str | None = None, incomplete: dict | None = None) -> dict:
     """{checked_at, missed, status, market_date, last_scan, catch_up}. The site reads `missed`; the Brain can read
     `status` and `last_scan`. catch_up is true when the newest closed session has no scan, so the workflow asks
     for one (the scan's own gate makes a duplicate request a no-op)."""
@@ -170,7 +170,19 @@ def build_report(scan_dates, now: datetime, arb_as_of: str | None = None) -> dic
            "last_scan": have[-1].isoformat() if have else None, "catch_up": bool(have) and need_scan(have, now)}
     if arb_as_of is not None:
         rep["arb"] = arb_freshness(arb_as_of, now)
+    if incomplete and incomplete.get("note"):  # the newest scan ran, but the price source refused too many tickers
+        rep["incomplete"] = {k: incomplete.get(k) for k in ("date", "refused", "requested", "note")}
     return rep
+
+
+def latest_incomplete(summary_file: Path) -> dict | None:
+    """{date, refused, requested, note, ...} from the site summary when the newest scan is marked incomplete."""
+    try:
+        summary = json.loads(summary_file.read_text())
+    except (OSError, ValueError):
+        return None
+    inc = summary.get("incomplete") if isinstance(summary, dict) else None
+    return {"date": summary.get("asof"), **inc} if isinstance(inc, dict) else None
 
 
 def _gh_output(line: str) -> None:
@@ -193,7 +205,9 @@ def main(argv=None) -> int:
         return 0
     arb_file = ROOT / "site" / "data" / "arb.json"
     arb_as_of = json.loads(arb_file.read_text()).get("as_of") if arb_file.exists() else None
-    rep = build_report(dates, now, arb_as_of)
+    rep = build_report(dates, now, arb_as_of, latest_incomplete(ROOT / "site" / "data" / "summary.json"))
+    if rep.get("incomplete"):  # reported, not fatal: the scan ran, the sentence says what it is missing
+        print(rep["incomplete"]["note"], file=sys.stderr)
     if rep.get("arb", {}).get("stale"):
         # reported, not fatal: the arb refresh step fails its own job when it breaks
         print(f"Arb prices stale: site/data/arb.json as of {rep['arb']['as_of']}.", file=sys.stderr)

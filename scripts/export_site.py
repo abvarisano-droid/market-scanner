@@ -142,6 +142,7 @@ def build_latest(scan: dict, sample: bool) -> dict:
         lookup[t] = row
     return {"asof": scan["date"], "sample": sample, "banner": SAMPLE_NOTE if sample else "",
             "disclaimer": DISCLAIMER, "funnel": scan["funnel"],
+            "incomplete": scan.get("incomplete") or None,  # older scans have no price counts: never marked
             "dropped_baskets": [{"name": d["name"], "date": scan["date"]} for d in scan.get("dropped_baskets") or []], "dropped": scan["funnel"]["dropped"],
             "universe_fallbacks": [{"name": d["name"], "source": d.get("source"), "count": d.get("count"),
                                     "asof": d.get("asof") or None, "stale": bool(d.get("stale")), "date": scan["date"]}
@@ -168,8 +169,8 @@ OVERDUE_SLACK = 5  # sessions past a window's expected close before a missing gr
 
 def overdue_ungraded(scan: dict) -> int:
     """Bullish or Bearish calls whose shortest window closed more than OVERDUE_SLACK sessions ago on the NYSE calendar
-    and still have no grade: a price that is late, or a scan from before stopped stocks were graded
-    (tracker._grade_stopped)."""
+    and still have no grade: a price that is late, or a stock without one that is not yet taken for
+    stopped (tracker._grade_stopped)."""
     asof, n = str(scan.get("date") or "")[:10], 0
     if not asof:
         return 0

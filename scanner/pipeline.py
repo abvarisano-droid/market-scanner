@@ -20,6 +20,12 @@ LATEST = ROOT / "data" / "latest_scan.json"
 AI_USAGE = "data/ai_usage.json"  # relative to ROOT: per-run AI token and cost log the Brain reads (no key values)
 MIN_COVERAGE = 0.4  # share of value and quality metrics a stock needs before its Mispricing score is ranked
 TOP_N = 12  # Mispricing picks on the high side; half as many on the low side
+# A scan is marked incomplete when more than this share of the tickers it asked prices for came back with none.
+# Past scans (data/health_log.csv, 29 scans from 2026-10-30 to 2026-12-28): 0.2% to 1.3% of the universe had no price
+# data, the slow rise being names that left their index since the Russell list was saved. 5% is about four times the
+# worst of them, so ordinary delistings stay well under it, while a throttled night that loses one batch of 250 of
+# about 2,600 tickers (9.6%) is caught. It matches health.MIN_PRICE_SHARE (warn below 95% with prices).
+MAX_REFUSED_SHARE = 0.05
 
 
 _RUN_ID = os.getenv("GITHUB_RUN_ID") or uuid.uuid4().hex[:12]
@@ -99,8 +105,12 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
     tickers = list(uni)[:max_tickers] if max_tickers else list(uni)
     log.info("scanning %d stocks", len(tickers))
 
-    price_map = data.prices(tickers + list(universe.INDEXES.values()) + [universe.BENCHMARK], period="2y")
+    asked = tickers + list(universe.INDEXES.values()) + [universe.BENCHMARK]
+    price_map = data.prices(asked, period="2y")
+    arrived = set(price_map)
+    price_fetch = {**getattr(price_map, "fetch", {}), **price_counts(asked, arrived)}
     asof = _asof(price_map)
+    marked = incomplete(price_fetch, asof.date().isoformat())  # None on a normal night
     price_map = _cut(price_map, asof)
     stock_prices = {t: price_map[t] for t in tickers if t in price_map}
 
@@ -152,16 +162,21 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
         bench_at = float(bench_n[bench_n.index <= asof].iloc[-1])  # benchmark close on or before the as-of date
         prior = tracker.load()
         other = prior[(prior["date"] == asof) & (prior["run_id"].astype(str) != str(_RUN_ID))] if not prior.empty else prior
+        # Before logging: the open calls' prices can still change the mark, and an incomplete scan logs no new call.
+        hist = {t: df["Close"] for t, df in price_map.items()}
+        missing = [t for t in prior["ticker"].unique() if t not in hist]
+        if missing:
+            late = data.prices(missing)
+            hist.update({t: d["Close"] for t, d in _cut(late, asof).items()})
+            # a ticker that arrives now was not refused; failed_batches and skipped stay those of the main download
+            price_fetch.update(price_counts(asked + missing, arrived | set(late)))
+            marked = incomplete(price_fetch, asof.date().isoformat())
         if len(other):  # idempotent: a late, backup or catch-up run never adds to a date another run already logged
             log.info("as-of %s is already logged by an earlier run (%d rows): not logging again", asof.date(), len(other))
             led = prior
-        else:
-            led = tracker.log_picks(picks + tech_calls, bench_at, today=asof, run_id=_RUN_ID)
-        hist = {t: df["Close"] for t, df in price_map.items()}
-        missing = [t for t in led["ticker"].unique() if t not in hist]
-        if missing:
-            hist.update({t: d["Close"] for t, d in _cut(data.prices(missing), asof).items()})
-        ev = tracker.evaluate(led, hist, bench, _last_grades())
+        else:  # on an incomplete scan the next complete one logs what still qualifies, with its own date and price
+            led = tracker.log_picks([] if marked else picks + tech_calls, bench_at, today=asof, run_id=_RUN_ID)
+        ev = tracker.evaluate(led, hist, bench, _last_grades(), incomplete=bool(marked))
         scorecard = tracker.scorecard(ev, tracker.trading_days(led, bench))
         ledger_rows = _clean_records(ev)
     except Exception as exc:  # the track record must not take the scan down; the ledger file is already safe
@@ -175,7 +190,11 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
         cur = {t: table.loc[t, "currency"] for t in called if t in table.index and "currency" in table}
         got = charts.collect(called, currencies={k: v for k, v in cur.items() if isinstance(v, str)}) if called else {}
         if got:  # an empty download keeps the previous file instead of wiping every chart
-            charts.save(got, ROOT / "data" / "charts.json")
+            store = ROOT / "data" / "charts.json"
+            # A called stock that did not arrive keeps its last chart, which carries its own date. Every night, not only
+            # an incomplete one: that rule does not count this download, and tests/test_charts.py fails on lost files.
+            got = {t: c for t, c in charts.load(store).items() if t in called} | got
+            charts.save(got, store)
     except Exception as exc:  # charts are optional; the scan and ledger never depend on them
         log.warning("charts step failed (%s); keeping the previous data/charts.json", exc)
 
@@ -192,11 +211,13 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
                          "index_levels": len(universe.INDEXES)}
     result = {
         "date": asof.date().isoformat(),
+        "incomplete": marked,
         "dropped_baskets": dropped,
         # index lists that came from a backup (cached or built-in) list instead of their live source this run
         "universe_fallbacks": universe_fallbacks(listed),
         "funnel": funnel,
-        "fetch": {"fundamentals": fetch},  # read by scanner/health.py: how many Yahoo fundamentals calls worked
+        # read by scanner/health.py: how many Yahoo fundamentals calls worked, and how many tickers' prices came back
+        "fetch": {"fundamentals": fetch, "prices": price_fetch},
         "spy_spark": [round_price(x) for x in bench.tail(60)],
         "technical": {k: tech[k] for k in ("asof", "dropped", "horizons", "scores", "spark")},
         "indexes": index_snapshot(price_map),
@@ -216,6 +237,29 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
     except Exception as exc:
         log.exception("report failed (%s); latest_scan.json is saved", exc)
     return result
+
+
+def price_counts(asked: list[str], arrived: set[str]) -> dict:
+    """{requested, delivered, refused}: how many different tickers were asked for, came back and did not."""
+    want = set(asked)
+    got = len(want & arrived)
+    return {"requested": len(want), "delivered": got, "refused": len(want) - got}
+
+
+def incomplete(price_fetch: dict | None, day: str) -> dict | None:
+    """{requested, refused, share, max_share, note} when the price source refused more than MAX_REFUSED_SHARE of the
+    tickers asked for, else None. `note` is what the watchdog report and the site show."""
+    asked, refused = (price_fetch or {}).get("requested") or 0, (price_fetch or {}).get("refused") or 0
+    if not asked or refused / asked <= MAX_REFUSED_SHARE:
+        return None
+    return {"requested": asked, "refused": refused, "share": round(refused / asked, 3), "max_share": MAX_REFUSED_SHARE,
+            "note": incomplete_note(day, refused, asked)}
+
+
+def incomplete_note(day: str, refused: int, asked: int) -> str:
+    return (f"The {day} scan is incomplete: no usable prices came back for {refused:,} of {asked:,} "
+            f"ticker{'' if asked == 1 else 's'}. A call whose stock still has no price keeps its earlier grades and "
+            "gets no new one until a later scan. No new calls were logged because this scan was incomplete.")
 
 
 def dropped_baskets(names, load_failures: dict[str, str], stages: dict) -> list[dict]:
@@ -285,7 +329,9 @@ def _last_grades() -> pd.DataFrame | None:
     """The graded ledger of the last scan (of the last good one after a failed tracker stage), or None: the only trace of a stock the price source has since dropped."""
     try:
         scan = json.loads(LATEST.read_text())
-        return pd.DataFrame(scan["ledger"] or scan.get("last_ledger"))
+        last = pd.DataFrame(scan["ledger"] or scan.get("last_ledger"))
+        last.attrs["date"] = scan.get("date")  # so a second run for one date is not counted as another night
+        return last
     except (OSError, ValueError, KeyError):
         return None
 
@@ -324,7 +370,10 @@ def write_report(res: dict) -> Path:
         L.append(f"| {i['name']} | {_num(i['level'], ',.0f')} | {_pct(i['chg_1d'])} | {_pct(i['chg_1m'])} | "
                  f"{_pct(i['chg_3m'])} | {_pct(i['pct_from_high'])} |")
     L += ["", "## Top calls", ""]
-    for p in sorted(res["picks"], key=lambda p: -(p.get("mispricing") or 0)):
+    inc = res.get("incomplete")  # nothing was logged: say so instead of listing rankings as calls
+    if inc:
+        L += [inc["note"], ""]
+    for p in sorted([] if inc else res["picks"], key=lambda p: -(p.get("mispricing") or 0)):
         L += [f"### {p['ticker']} ({p.get('shortName') or ''}): **{p['call']}** "
               f"(confidence {p.get('confidence')}, mispricing {_num(p.get('mispricing'), '+.0f')})",
               f"*{p.get('index')}, {p.get('sector') or 'n/a'}, price {_num(p.get('price'), ',.2f')}*", "",
@@ -334,7 +383,7 @@ def write_report(res: dict) -> Path:
         for h in (p.get("headlines") or [])[:3]:
             L.append(f"- [{h['title']}]({h['link']})")
         L.append("")
-    for hz, title in (("short_term", "Short-term"), ("swing", "Swing")):
+    for hz, title in () if inc else (("short_term", "Short-term"), ("swing", "Swing")):
         h = res["technical"]["horizons"][hz]
         L += [f"## {title} technical signals", ""]
         for side, rows in (("Bullish", h["top_bull"][:5]), ("Bearish", h["top_bear"][:5])):
