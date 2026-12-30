@@ -2,6 +2,8 @@
 import copy
 import json
 import re
+import shutil
+import subprocess
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -213,6 +215,107 @@ def test_committed_page_data_matches_deals():
     assert [d["id"] for d in page["deals"]] == [d["id"] for d in BOOK["deals"] if d["id"] not in skipped]
     for d in page["deals"]:
         assert all(d[k] == next(x for x in BOOK["deals"] if x["id"] == d["id"])[k] for k in arb.TERM_FIELDS)
+
+
+# ---------- a failed download is not a delisting ----------
+def _fake_yahoo(monkeypatch, outcomes):
+    """Stands in for yfinance, no network. outcomes[ticker] lists what each successive request gets: an exception, or
+    a close. A ticker not listed always answers. download() hides a failure as an all-NaN column, as the real one does."""
+    import pandas as pd
+    import yfinance as yf
+
+    days = pd.DatetimeIndex(["2026-10-30", "2026-11-02"]).tz_localize("America/New_York")
+    asked, pauses = [], []
+
+    def answer(t):
+        asked.append(t)
+        seq = outcomes.get(t) or [_closes([t])[t][1]]
+        return seq.pop(0) if len(seq) > 1 else seq[0]
+
+    def history(t):
+        got = answer(t)
+        if isinstance(got, Exception):
+            raise got
+        return pd.DataFrame({"Close": [got, got]}, index=days)
+
+    def download(tickers, **kw):
+        cols = {}
+        for t in tickers:
+            got = answer(t)
+            cols[(t, "Close")] = [float("nan")] * 2 if isinstance(got, Exception) else [got, got]
+        return pd.DataFrame(cols, index=days.tz_localize(None))
+
+    monkeypatch.setattr(yf, "download", download)
+    monkeypatch.setattr(yf, "Ticker", lambda t: type("T", (), {"history": lambda self, **kw: history(t)})())
+    monkeypatch.setattr("time.sleep", pauses.append)
+    return asked, pauses
+
+
+def _locked():
+    from peewee import OperationalError  # what yfinance's own cache raised in the Dec 29 scan
+
+    return OperationalError("database is locked")
+
+
+def test_a_locked_download_is_retried_once_and_the_deal_is_priced(tmp_path, monkeypatch):
+    asked, pauses = _fake_yahoo(monkeypatch, {"MKTX": [_locked(), 150.0]})
+    out = tmp_path / "arb.json"
+    assert ra.main(out=out) == 0
+    page = json.loads(out.read_text())
+    assert page["skipped"] == [] and "MKTX" in [d["id"] for d in page["deals"]]
+    assert asked.count("MKTX") == 2 and len(pauses) == 1 and pauses[0] >= 1
+
+
+def test_a_download_that_still_fails_says_why_and_keeps_only_the_last_price_date(tmp_path, monkeypatch, capsys):
+    asked, _ = _fake_yahoo(monkeypatch, {"MKTX": [_locked()]})
+    out = tmp_path / "arb.json"
+    old = {"id": "MKTX", "calc": {"price_date": "2026-10-29", "target_price": 123.45}}
+    out.write_text(json.dumps({"deals": [old], "skipped": []}))
+    for _night in (1, 2):  # the second night reads the date back from the skipped entry
+        assert ra.main(out=out) == 0
+        page = json.loads(out.read_text())
+        [s] = page["skipped"]
+        assert s["id"] == "MKTX" and s["download_failed"] is True and s["last_price_date"] == "2026-10-29"
+        assert "OperationalError('database is locked')" in s["reason"] and "delisted" not in s["reason"]
+        assert s["target_ticker"] == "MKTX" and s["target"]
+        assert "123.45" not in out.read_text() and "MKTX" not in [d["id"] for d in page["deals"]]
+    assert asked.count("MKTX") == 4  # once and one retry, each night
+    assert "database is locked" in capsys.readouterr().out
+
+
+def test_no_price_data_from_yahoo_still_reads_as_closed_or_delisted(tmp_path, monkeypatch):
+    from yfinance.exceptions import YFPricesMissingError
+
+    _fake_yahoo(monkeypatch, {"MKTX": [YFPricesMissingError("MKTX", "(period=10d)")]})
+    out = tmp_path / "arb.json"
+    assert ra.main(out=out) == 0
+    [s] = json.loads(out.read_text())["skipped"]
+    assert s["reason"] == "no recent price for target MKTX (deal closed or delisted?)" and "download_failed" not in s
+
+
+def test_arb_page_lists_a_deal_whose_download_failed(tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    page = {"deals": [], "skipped": [
+        {"id": "HZO", "target_ticker": "HZO", "target": "MarineMax", "download_failed": True,
+         "reason": "price download failed for target HZO: <locked>", "last_price_date": "2026-12-28"},
+        {"id": "GONE", "reason": "no recent price for target GONE (deal closed or delisted?)"}]}
+    run = tmp_path / "run.js"
+    run.write_text("""
+const els = {};
+const el = () => ({ innerHTML: "", textContent: "", addEventListener() {}, querySelectorAll: () => [],
+  classList: { add() {}, remove() {} }, focus() {} });
+global.document = { getElementById: (id) => (els[id] = els[id] || el()) };
+global.window = { matchMedia: () => ({ matches: false }) };
+global.location = { hash: "" };
+global.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(%s) });
+require(%s);
+setTimeout(() => process.stdout.write(els["arb-rows"].innerHTML), 20);
+""" % (json.dumps(page), json.dumps(str(ROOT / "site/arb.js"))))
+    html = subprocess.run([node, str(run)], capture_output=True, text=True, check=True).stdout
+    assert "HZO" in html and "MarineMax" in html and "Not priced" in html and "2026-12-28" in html
+    assert "&lt;locked&gt;" in html and "GONE" not in html
 
 
 # ---------- watchdog ----------

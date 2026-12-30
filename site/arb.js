@@ -5,7 +5,7 @@
   "use strict";
   var rowsEl = document.getElementById("arb-rows"), panel = document.getElementById("arb-panel");
   var table = document.getElementById("arb-table");
-  var S = { deals: [], key: "target", dir: 1, sel: null };
+  var S = { deals: [], unpriced: [], key: "target", dir: 1, sel: null };
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -57,6 +57,10 @@
         '<td class="num" data-label="Implied chance"><span class="arb-ch"><span class="track"><span class="fill" style="transform:scaleX(' + (ch == null ? 0 : ch) + ')"></span></span>' +
           pct(ch, 0) + (unverifiedCalc(d) ? ' <small><a class="arb-u" href="#arb-legend" aria-label="U: uses an unverified input. See the note below the table." title="Uses an unverified input">U</a></small>' : "") + "</span></td>" +
         '<td class="num r" data-label="Open steps">' + esc(c.open_steps) + "</td></tr>";
+    }).join("") + S.unpriced.map(function (s) {
+      // a failed price download is not a closed deal: keep it listed, with no price
+      return '<tr><td colspan="8"><b class="tk">' + esc(s.target_ticker) + "</b> " + esc(s.target) + ". Not priced: " +
+        esc(s.reason) + ". Last price date: " + esc(s.last_price_date || "unknown") + ".</td></tr>";
     }).join("");
     [].forEach.call(table.querySelectorAll("th"), function (th) {
       var b = th.querySelector("button");
@@ -149,6 +153,7 @@
     return r.json();
   }).then(function (data) {
     S.deals = data.deals || [];
+    S.unpriced = (data.skipped || []).filter(function (s) { return s.download_failed; });
     document.getElementById("arb-asof").textContent = S.deals.length + " deals \u00b7 prices as of " + (data.as_of || "unknown") + " \u00b7 terms as of " + (data.deals_as_of || "unknown");
     var bd = document.getElementById("asofbadge");
     if (bd && window.ANSWER && data.as_of) {
