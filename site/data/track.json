@@ -280,6 +280,11 @@
    "date": "2026-12-14",
    "excess": 0.0983,
    "label": "Bearish",
+   "late": {
+    "entry_close": "2026-12-15T05:00Z",
+    "published": "2026-12-15T11:17Z",
+    "published_from": "main_commit"
+   },
    "lens": "mispricing",
    "stock_return": -0.0366,
    "ticker": "CBA.AX",
@@ -2824,6 +2829,628 @@
  "min_days": 60,
  "note": "Only 39 trading days of calls so far (need 60). Treat results as noise.",
  "pending": 479,
+ "published_late": {
+  "all_views": {
+   "with": {
+    "20": {
+     "avg_excess_pct": 1.09,
+     "ci_high_pct": 57.2,
+     "ci_low_pct": 47.7,
+     "graded": 427,
+     "graded_calls": 816,
+     "hit_rate_pct": 52.5,
+     "hits": 224
+    },
+    "5": {
+     "avg_excess_pct": 0.7,
+     "ci_high_pct": 55.0,
+     "ci_low_pct": 48.8,
+     "graded": 973,
+     "graded_calls": 1733,
+     "hit_rate_pct": 51.9,
+     "hits": 505
+    },
+    "60": {
+     "avg_excess_pct": null,
+     "ci_high_pct": null,
+     "ci_low_pct": null,
+     "graded": 0,
+     "graded_calls": 0,
+     "hit_rate_pct": null,
+     "hits": 0
+    }
+   },
+   "without": {
+    "20": {
+     "avg_excess_pct": 1.11,
+     "ci_high_pct": 57.0,
+     "ci_low_pct": 47.5,
+     "graded": 423,
+     "graded_calls": 804,
+     "hit_rate_pct": 52.2,
+     "hits": 221
+    },
+    "5": {
+     "avg_excess_pct": 0.69,
+     "ci_high_pct": 55.0,
+     "ci_low_pct": 48.7,
+     "graded": 963,
+     "graded_calls": 1708,
+     "hit_rate_pct": 51.8,
+     "hits": 499
+    },
+    "60": {
+     "avg_excess_pct": null,
+     "ci_high_pct": null,
+     "ci_low_pct": null,
+     "graded": 0,
+     "graded_calls": 0,
+     "hit_rate_pct": null,
+     "hits": 0
+    }
+   }
+  },
+  "calls": [
+   {
+    "date": "2026-12-23",
+    "late": {
+     "entry_close": "2026-12-24T05:00Z",
+     "published": "2026-12-24T11:17Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-12-23",
+    "late": {
+     "entry_close": "2026-12-24T07:00Z",
+     "published": "2026-12-24T11:17Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "600276.SS"
+   },
+   {
+    "date": "2026-12-23",
+    "late": {
+     "entry_close": "2026-12-24T08:00Z",
+     "published": "2026-12-24T11:17Z",
+     "published_from": "main_commit"
+    },
+    "lens": "swing",
+    "ticker": "1211.HK"
+   },
+   {
+    "date": "2026-12-23",
+    "late": {
+     "entry_close": "2026-12-24T06:30Z",
+     "published": "2026-12-24T11:17Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "005380.KS"
+   },
+   {
+    "date": "2026-12-22",
+    "late": {
+     "entry_close": "2026-12-23T05:00Z",
+     "published": "2026-12-23T19:54Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "prices_of": "2026-12-21",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-12-22",
+    "late": {
+     "entry_close": "2026-12-23T08:00Z",
+     "published": "2026-12-23T19:54Z",
+     "published_from": "main_commit"
+    },
+    "lens": "swing",
+    "prices_of": "2026-12-21",
+    "ticker": "9988.HK"
+   },
+   {
+    "date": "2026-12-22",
+    "late": {
+     "entry_close": "2026-12-23T08:00Z",
+     "published": "2026-12-23T19:54Z",
+     "published_from": "main_commit"
+    },
+    "lens": "swing",
+    "prices_of": "2026-12-21",
+    "ticker": "1211.HK"
+   },
+   {
+    "date": "2026-12-22",
+    "late": {
+     "entry_close": "2026-12-23T08:00Z",
+     "published": "2026-12-23T19:54Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "prices_of": "2026-12-21",
+    "ticker": "0883.HK"
+   },
+   {
+    "date": "2026-12-22",
+    "late": {
+     "entry_close": "2026-12-23T06:30Z",
+     "published": "2026-12-23T19:54Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "prices_of": "2026-12-21",
+    "ticker": "005380.KS"
+   },
+   {
+    "date": "2026-12-14",
+    "late": {
+     "entry_close": "2026-12-15T05:00Z",
+     "published": "2026-12-15T11:17Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-12-14",
+    "late": {
+     "entry_close": "2026-12-15T08:00Z",
+     "published": "2026-12-15T11:17Z",
+     "published_from": "main_commit"
+    },
+    "lens": "swing",
+    "ticker": "1211.HK"
+   },
+   {
+    "date": "2026-12-14",
+    "late": {
+     "entry_close": "2026-12-15T08:00Z",
+     "published": "2026-12-15T11:17Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "0883.HK"
+   },
+   {
+    "date": "2026-12-11",
+    "late": {
+     "entry_close": "2026-12-14T05:00Z",
+     "published": "2026-12-14T06:59Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-12-08",
+    "late": {
+     "entry_close": "2026-12-09T10:00Z",
+     "published": "2026-12-09T19:04Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "INFY.NS"
+   },
+   {
+    "date": "2026-12-08",
+    "late": {
+     "entry_close": "2026-12-09T05:00Z",
+     "published": "2026-12-09T19:04Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-12-08",
+    "late": {
+     "entry_close": "2026-12-09T08:00Z",
+     "published": "2026-12-09T19:04Z",
+     "published_from": "main_commit"
+    },
+    "lens": "swing",
+    "ticker": "9988.HK"
+   },
+   {
+    "date": "2026-12-08",
+    "late": {
+     "entry_close": "2026-12-09T08:00Z",
+     "published": "2026-12-09T19:04Z",
+     "published_from": "main_commit"
+    },
+    "lens": "swing",
+    "ticker": "1211.HK"
+   },
+   {
+    "date": "2026-12-08",
+    "late": {
+     "entry_close": "2026-12-09T08:00Z",
+     "published": "2026-12-09T19:04Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "0883.HK"
+   },
+   {
+    "date": "2026-12-08",
+    "late": {
+     "entry_close": "2026-12-09T08:00Z",
+     "published": "2026-12-09T19:04Z",
+     "published_from": "main_commit"
+    },
+    "lens": "swing",
+    "ticker": "0700.HK"
+   },
+   {
+    "date": "2026-11-30",
+    "late": {
+     "entry_close": "2026-12-01T05:00Z",
+     "published": "2026-12-01T06:47Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-11-30",
+    "late": {
+     "entry_close": "2026-12-01T06:30Z",
+     "published": "2026-12-01T06:47Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "6501.T"
+   },
+   {
+    "date": "2026-11-30",
+    "late": {
+     "entry_close": "2026-12-01T06:30Z",
+     "published": "2026-12-01T06:47Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "000270.KS"
+   },
+   {
+    "date": "2026-11-10",
+    "late": {
+     "entry_close": "2026-11-11T05:00Z",
+     "published": "2026-11-11T11:32Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-11-10",
+    "late": {
+     "entry_close": "2026-11-11T06:30Z",
+     "published": "2026-11-11T11:32Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "000270.KS"
+   },
+   {
+    "date": "2026-11-05",
+    "late": {
+     "entry_close": "2026-11-06T05:00Z",
+     "published": "2026-11-06T11:37Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "CBA.AX"
+   },
+   {
+    "date": "2026-11-05",
+    "late": {
+     "entry_close": "2026-11-06T06:30Z",
+     "published": "2026-11-06T11:37Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "9983.T"
+   },
+   {
+    "date": "2026-11-05",
+    "late": {
+     "entry_close": "2026-11-06T06:30Z",
+     "published": "2026-11-06T11:37Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "7267.T"
+   },
+   {
+    "date": "2026-11-05",
+    "late": {
+     "entry_close": "2026-11-06T06:30Z",
+     "published": "2026-11-06T11:37Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "7203.T"
+   },
+   {
+    "date": "2026-11-05",
+    "late": {
+     "entry_close": "2026-11-06T08:00Z",
+     "published": "2026-11-06T11:37Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "1810.HK"
+   },
+   {
+    "date": "2026-11-05",
+    "late": {
+     "entry_close": "2026-11-06T06:30Z",
+     "published": "2026-11-06T11:37Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "000270.KS"
+   },
+   {
+    "date": "2026-11-04",
+    "late": {
+     "entry_close": "2026-11-05T06:30Z",
+     "published": "2026-11-05T11:38Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "000270.KS"
+   },
+   {
+    "date": "2026-11-03",
+    "late": {
+     "entry_close": "2026-11-04T10:00Z",
+     "published": "2026-11-04T20:29Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "BHARTIARTL.NS"
+   },
+   {
+    "date": "2026-11-03",
+    "late": {
+     "entry_close": "2026-11-04T16:30Z",
+     "published": "2026-11-04T20:29Z",
+     "published_from": "main_commit"
+    },
+    "lens": "short_term",
+    "ticker": "BAYN.DE"
+   },
+   {
+    "date": "2026-11-03",
+    "late": {
+     "entry_close": "2026-11-04T06:30Z",
+     "published": "2026-11-04T20:29Z",
+     "published_from": "main_commit"
+    },
+    "lens": "mispricing",
+    "ticker": "000270.KS"
+   }
+  ],
+  "graded_marked": {
+   "all": {
+    "20": 12,
+    "5": 25,
+    "60": 0
+   },
+   "mispricing": {
+    "20": 6,
+    "5": 13,
+    "60": 0
+   },
+   "short_term": {
+    "20": 6,
+    "5": 8,
+    "60": 0
+   },
+   "swing": {
+    "20": 0,
+    "5": 4,
+    "60": 0
+   }
+  },
+  "marked": 34,
+  "no_entry_yet": 89,
+  "old_prices": [
+   {
+    "calls": 78,
+    "date": "2026-12-22",
+    "prices_of": "2026-12-21",
+    "tickers": [
+     "005380.KS",
+     "0883.HK",
+     "1211.HK",
+     "9988.HK",
+     "AAMI",
+     "ABAT",
+     "ABEO",
+     "ABR",
+     "ACHR",
+     "ADAM",
+     "AEBI",
+     "AESI",
+     "AGNT",
+     "AIOT",
+     "AIRJ",
+     "AIRO",
+     "AKBA",
+     "ALB",
+     "ALLO",
+     "ALXO",
+     "AMSF",
+     "APTV",
+     "ATEN",
+     "AZTA",
+     "BETR",
+     "BLBD",
+     "CARS",
+     "CBA.AX",
+     "CBLL",
+     "CCS",
+     "CDNA",
+     "CENX",
+     "CHPT",
+     "CIX",
+     "CRM",
+     "CTKB",
+     "CVLT",
+     "DAN",
+     "DJT",
+     "ELDN",
+     "EVC",
+     "FENC",
+     "FNRN",
+     "FROG",
+     "GDYN",
+     "GKOS",
+     "GNL",
+     "GTN",
+     "HNGE",
+     "HRMY",
+     "HUBG",
+     "HUT",
+     "IE",
+     "IMRX",
+     "IRWD",
+     "KBH",
+     "KODK",
+     "LEN",
+     "LFST",
+     "LILA",
+     "LODE",
+     "MTH",
+     "MU",
+     "NVDA",
+     "OSPN",
+     "PAYS",
+     "PRCH",
+     "PWP",
+     "RFIL",
+     "SANA",
+     "SM",
+     "SND",
+     "TE",
+     "TLS",
+     "TRTX",
+     "VST",
+     "XERS"
+    ]
+   }
+  ],
+  "rule": "published after the close of its own entry session on its own exchange",
+  "time_unknown": 0,
+  "without": {
+   "by_lens": {
+    "mispricing": {
+     "calls": 456,
+     "windows": {
+      "20": {
+       "avg_excess_pct": -0.02,
+       "ci_high_pct": 62.5,
+       "ci_low_pct": 38.9,
+       "graded": 65,
+       "graded_calls": 160,
+       "hit_rate_pct": 50.8,
+       "hits": 33
+      },
+      "5": {
+       "avg_excess_pct": 0.26,
+       "ci_high_pct": 58.3,
+       "ci_low_pct": 42.9,
+       "graded": 158,
+       "graded_calls": 350,
+       "hit_rate_pct": 50.6,
+       "hits": 80
+      },
+      "60": {
+       "avg_excess_pct": null,
+       "ci_high_pct": null,
+       "ci_low_pct": null,
+       "graded": 0,
+       "graded_calls": 0,
+       "hit_rate_pct": null,
+       "hits": 0
+      }
+     }
+    },
+    "short_term": {
+     "calls": 859,
+     "windows": {
+      "20": {
+       "avg_excess_pct": 0.75,
+       "ci_high_pct": 57.3,
+       "ci_low_pct": 45.1,
+       "graded": 254,
+       "graded_calls": 319,
+       "hit_rate_pct": 51.2,
+       "hits": 130
+      },
+      "5": {
+       "avg_excess_pct": 0.53,
+       "ci_high_pct": 55.0,
+       "ci_low_pct": 46.5,
+       "graded": 530,
+       "graded_calls": 677,
+       "hit_rate_pct": 50.8,
+       "hits": 269
+      },
+      "60": {
+       "avg_excess_pct": null,
+       "ci_high_pct": null,
+       "ci_low_pct": null,
+       "graded": 0,
+       "graded_calls": 0,
+       "hit_rate_pct": null,
+       "hits": 0
+      }
+     }
+    },
+    "swing": {
+     "calls": 863,
+     "windows": {
+      "20": {
+       "avg_excess_pct": 1.56,
+       "ci_high_pct": 61.1,
+       "ci_low_pct": 44.1,
+       "graded": 129,
+       "graded_calls": 325,
+       "hit_rate_pct": 52.7,
+       "hits": 68
+      },
+      "5": {
+       "avg_excess_pct": 0.71,
+       "ci_high_pct": 57.9,
+       "ci_low_pct": 47.0,
+       "graded": 320,
+       "graded_calls": 681,
+       "hit_rate_pct": 52.5,
+       "hits": 168
+      },
+      "60": {
+       "avg_excess_pct": null,
+       "ci_high_pct": null,
+       "ci_low_pct": null,
+       "graded": 0,
+       "graded_calls": 0,
+       "hit_rate_pct": null,
+       "hits": 0
+      }
+     }
+    }
+   },
+   "calls": 2178
+  }
+ },
  "round_trip_pct": 0.3,
  "rule_version": 2,
  "sample": false,

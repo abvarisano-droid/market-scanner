@@ -361,6 +361,9 @@ EXCHANGE_CLOSE = {
     "SS": ("Asia/Shanghai", 15, 0), "SZ": ("Asia/Shanghai", 15, 0), "NS": ("Asia/Kolkata", 15, 30),
     "BO": ("Asia/Kolkata", 15, 30), "KS": ("Asia/Seoul", 15, 30), "AX": ("Australia/Sydney", 16, 0),
 }
+# The run of 2026-12-23 19:54 UTC had no 12-22 close of SPY and of US stocks and used those of 12-21 for the 12-22 calls
+# (stocks in Asia had their own). A run without the session's SPY bar now stops (pipeline.StaleSession), so no date joins.
+OLD_PRICES = {"2026-12-22": "2026-12-21"}  # {signal date: date of the closes its calls were built on}
 SCAN_RUN, MAIN_COMMIT = "scan_run", "main_commit"  # where a publishing time came from (published_path)
 PUB_COLS = ["date", "ticker", "lens", "run_id", "published_at", "source"]
 

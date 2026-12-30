@@ -25,6 +25,6 @@ if __name__ == "__main__":
     scan = json.loads((ROOT / "data" / "latest_scan.json").read_text())
     called = sorted({r["ticker"] for r in scan.get("ledger") or []})
     cur = {r["ticker"]: r.get("currency") for r in scan["table"] if isinstance(r.get("currency"), str)}
-    out = charts.collect(called, currencies=cur)
+    out = charts.collect(called, currencies=cur, until=scan["date"])
     charts.save(out)
     print("charts", len(out), "of", len(called), "called tickers")

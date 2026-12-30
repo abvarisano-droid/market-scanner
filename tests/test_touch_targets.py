@@ -131,3 +131,39 @@ def test_lookup_with_mismatched_date_shows_no_scores(page):
         assert page.locator("#app .score-date").count() == 0
     finally:
         page.unroute("**/data/latest.json")
+
+
+def test_marks_on_calls_published_after_entry(page):
+    """Fixed marks laid over the committed file, so a night with other calls cannot change what is tested here."""
+    late = {"published": "2026-12-24T11:17Z", "published_from": "main_commit", "entry_close": "2026-12-24T06:30Z"}
+    rate = lambda v: {"5": {"hit_rate_pct": v, "graded": 9, "graded_calls": 9}}
+
+    def marked(route):
+        t = route.fetch().json()
+        row = {"label": "Bullish", "window": 5, "stock_return": 0.01, "excess": 0.01, "lens": "swing", "date": "2999-01-01"}
+        t["graded"] = [{**row, "ticker": "7203.T", "late": late}, {**row, "ticker": "LOST", "time_unknown": True},
+                       {**row, "ticker": "MU", "prices_of": "2026-12-21"}]
+        t["published_late"] = {"marked": 1, "time_unknown": 1, "no_entry_yet": 0, "all_views": {"with": rate(51.9), "without": rate(51.8)},
+                               "graded_marked": {k: {"5": 1, "20": 1, "60": 0} for k in ("all", "mispricing", "short_term", "swing")},
+                               "without": {"calls": 2, "by_lens": {}},
+                               "old_prices": [{"date": "2026-12-22", "prices_of": "2026-12-21", "calls": 1, "tickers": ["MU"]}],
+                               "calls": [{"ticker": "7203.T", "date": "2026-12-23", "lens": "swing", "late": late}]}
+        route.fulfill(json=t)
+    page.route("**/data/track.json", marked)
+    try:
+        page.goto(page.base + "index.html#/track")
+        page.reload()
+        page.wait_for_selector("#late-calls")
+        says = page.inner_text("#late-calls .note")  # in view without a tap
+        assert "Includes 1 of " in says and "is 51.8% instead of 51.9%" in says and "For 1 call the time is unknown" in says
+        assert "The 1 call of Dec 22 was built on the S&P 500 and US closing prices of Dec 21" in says
+        names = page.locator("table .mark summary")
+        assert names.all_inner_texts() == ["Published after entry", "Time unknown", "Built on Dec 21 prices"]
+        assert names.first.bounding_box()["height"] >= 44
+        assert not page.get_by_text("Published Dec 24, 11:17 UTC").last.is_visible()
+        names.first.tap()
+        shown = page.locator("table .mark p").first
+        assert shown.is_visible() and shown.inner_text() == "Published Dec 24, 11:17 UTC. Its entry price is the close of Dec 24, 06:30 UTC."
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    finally:
+        page.unroute("**/data/track.json")

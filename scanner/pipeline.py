@@ -42,7 +42,7 @@ def _naive_index(idx) -> pd.DatetimeIndex:
 
 
 FRESH_TRIES = 4      # SPY downloads before giving up on the closed session's bar
-FRESH_WAIT = 5 * 60  # seconds between them: about 15 minutes in all, inside the 45 minute scan job
+FRESH_WAIT = 5 * 60  # seconds between them: about 15 minutes in all, which the 60 minute limit of the scan job allows for
 _sleep = time.sleep  # module-level hook so tests never really sleep
 
 
@@ -268,7 +268,8 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
     try:  # 3 year candles for every called ticker: one extra batched download of about 70 names
         called = sorted(set(led["ticker"])) if ledger_rows else []
         cur = {t: table.loc[t, "currency"] for t in called if t in table.index and "currency" in table}
-        got = charts.collect(called, currencies={k: v for k, v in cur.items() if isinstance(v, str)}) if called else {}
+        got = charts.collect(called, currencies={k: v for k, v in cur.items() if isinstance(v, str)},
+                             until=asof.date().isoformat()) if called else {}
         if got:  # an empty download keeps the previous file instead of wiping every chart
             store = ROOT / "data" / "charts.json"
             # A called stock that did not arrive keeps its last chart, which carries its own date. Every night, not only

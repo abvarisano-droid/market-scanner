@@ -61,7 +61,7 @@
     stop();
     host.innerHTML = shell();
     var me = { dead: false, raf: 0, seen: true, t: 0 }; CUR = me;
-    $("tmt").innerHTML = "<b>" + esc(t) + "</b><span>" + esc(name || "") + "</span>" + ANSWER.scoreDate(ch.asof);
+    $("tmt").innerHTML = "<b>" + esc(t) + "</b><span>" + esc(name || "") + "</span>" + ANSWER.panelDates(L.asof, ch.asof);
     return range().then(function (R) {
       if (me.dead) return;
       var f = L.funnel.mispricing, hz = L.horizons.mispricing, dc = ch.dc, k = dc.length - 1;
@@ -77,7 +77,7 @@
       $("tmhit").textContent = rounds.length ? hits + " of " + rounds.length : "n/a";
       $("tmhitb").style.transform = "scaleX(" + (rounds.length ? hits / rounds.length : 0) + ")";
       $("tmreg").textContent = reg.label.charAt(0) + reg.label.slice(1).toLowerCase();
-      $("tmdesc").textContent = t + " last closed at " + money(sim.start) + " on " + ch.asof + ". " + sim.n + " simulated paths over 20 trading days: 10th percentile " + money(sim.p10) + ", median " + money(sim.p50) + ", 90th percentile " + money(sim.p90) + ". " + sim.upPct + "% of paths end up.";
+      $("tmdesc").textContent = t + " stood at " + money(sim.start) + " on " + ch.asof + ", in the scan of " + L.asof + ". " + sim.n + " simulated paths over 20 trading days: 10th percentile " + money(sim.p10) + ", median " + money(sim.p50) + ", 90th percentile " + money(sim.p90) + ". " + sim.upPct + "% of paths end up.";
       /* log: real scan facts, one per line */
       var lines = [kv({ scan: L.asof, universe: f.universe, passed: f.passed_checks, scored: f.scored, picks: f.picks })];
       lines.push(kv({ range: t, days: 20, paths: sim.n, p10: +sim.p10.toFixed(2), p50: +sim.p50.toFixed(2), p90: +sim.p90.toFixed(2) }));

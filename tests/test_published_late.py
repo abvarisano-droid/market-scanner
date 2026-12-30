@@ -90,20 +90,19 @@ def scan_of(ev):
                                   "ledger": pipeline._clean_records(ev)}, default=str))
 
 
-def test_the_page_shows_exactly_what_it_shows_today(tmp_path, monkeypatch):
+def test_the_mark_changes_no_figure_the_page_already_shows(tmp_path, monkeypatch):
     monkeypatch.setattr(tracker, "LEDGER", tmp_path / "picks.csv")  # no call log, no publishing times
     ev = two_calls()
     marked = export_site.build_track(scan_of(ev), sample=False)
     before = export_site.build_track(scan_of(ev.drop(columns="published_late")), sample=False)
-    assert before["published_late"] is not None and before["published_late"]["unknown"] == 2  # computed, none known
-    assert {k: v for k, v in marked.items() if k != "published_late"} == \
-           {k: v for k, v in before.items() if k != "published_late"}
+    assert before["published_late"] is not None and before["published_late"]["time_unknown"] == 2  # computed, none known
+    strip = lambda t: {**{k: v for k, v in t.items() if k not in ("published_late", "graded")},
+                       "graded": [{k: v for k, v in g.items() if k not in ("late", "time_unknown")} for g in t["graded"]]}
+    assert strip(marked) == strip(before)
     assert marked["by_lens"]["swing"]["windows"]["5"]["graded"] == 2  # the page: every call
     assert marked["published_late"]["without"]["by_lens"]["swing"]["windows"]["5"]["graded"] == 1
     summary = {"asof": "2026-12-29", "funnel": {}}
     assert prerender.build(summary, marked) == prerender.build(summary, before)
-    app = (pipeline.ROOT / "site" / "app.js").read_text()
-    assert "published_late" not in app and "without_published_late" not in app
 
 
 def test_a_scan_records_only_its_own_calls_and_never_touches_the_call_log(tmp_path, monkeypatch):
@@ -144,3 +143,54 @@ def test_publishing_times_come_from_the_first_main_commit_that_holds_the_row(tmp
     seen = published_from_git.first_seen("HEAD", repo=tmp_path)
     assert seen[("2026-12-22", "AAPL", "swing", "41572573799")][0] == ts("2026-12-22 21:59:09")
     assert seen[("2026-12-23", "7203.T", "swing", "")][0] == ts("2026-12-24 11:17:40")
+
+
+def night_ledger(tmp_path, monkeypatch):
+    """Three graded Bullish swing calls with real publishing times: OK in time, LATE after its entry close, LOST with none."""
+    monkeypatch.setattr(tracker, "LEDGER", tmp_path / "picks.csv")
+    spy = series(0.0)
+    led = pd.concat([ledger("Bullish", spy.index[-30], ticker=t, lens="swing") for t in ("OK", "LATE", "LOST")], ignore_index=True)
+    ev = tracker.evaluate(led, {"OK": series(0.01), "LATE": series(-0.01), "LOST": series(0.01)}, spy)
+    close = tracker.entry_close_utc("OK", ev["entry_date"].iloc[0])
+    keys = {r["ticker"]: tracker.pub_key(r) for r in ev.to_dict("records")}
+    tracker.save_published({keys["OK"]: (close - pd.Timedelta(hours=1), tracker.MAIN_COMMIT),
+                            keys["LATE"]: (close + pd.Timedelta(hours=1), tracker.MAIN_COMMIT)})
+    return ev, close
+
+
+def test_the_export_says_how_many_count_and_both_rates(tmp_path, monkeypatch):
+    ev, close = night_ledger(tmp_path, monkeypatch)
+    t = export_site.build_track(scan_of(ev), sample=False)
+    p, fmt = t["published_late"], "%Y-%m-%dT%H:%MZ"
+    assert (p["marked"], p["time_unknown"], p["no_entry_yet"]) == (1, 1, 0) and p["graded_marked"]["all"]["5"] == 1
+    assert p["graded_marked"]["swing"]["5"] == 1 and p["graded_marked"]["short_term"]["5"] == 0
+    assert p["all_views"]["with"]["5"]["hit_rate_pct"] == 66.7 and p["all_views"]["without"]["5"]["hit_rate_pct"] == 100.0
+    assert t["by_lens"]["swing"]["windows"]["5"]["hit_rate_pct"] == 66.7  # the score shown counts it
+    rows = {g["ticker"]: g for g in t["graded"]}
+    assert rows["LATE"]["late"] == {"published": (close + pd.Timedelta(hours=1)).strftime(fmt), "published_from": "main_commit",
+                                    "entry_close": close.strftime(fmt)}
+    assert rows["LOST"]["time_unknown"] is True and "late" not in rows["LOST"]
+    assert "late" not in rows["OK"] and "time_unknown" not in rows["OK"]
+    assert {c["ticker"] for c in p["calls"]} == {"LATE", "LOST"}
+
+
+def test_a_time_read_from_git_after_the_scan_replaces_the_scans_own_mark(tmp_path, monkeypatch):
+    ev, close = night_ledger(tmp_path, monkeypatch)
+    ev["published_late"] = pd.Series([False] * 3, dtype=object)  # what the scan stored that night
+    assert export_site.build_track(scan_of(ev), sample=False)["published_late"]["marked"] == 1
+
+
+def test_the_calls_built_on_older_prices_are_the_ones_the_log_shows():
+    """12-22 is the only date up to 2026-12-28 whose S&P 500 close is the one of the logged day before."""
+    df = pd.read_csv(pipeline.ROOT / "data" / "picks.csv", usecols=["date", "bench_entry"])
+    b = df[df["date"].str[:10] <= "2026-12-28"].groupby(df["date"].str[:10])["bench_entry"].first()
+    same = {d: p for p, d in zip(b.index, b.index[1:]) if b[d] == b[p]}
+    assert same == tracker.OLD_PRICES
+
+
+def test_calls_built_on_older_prices_are_counted_and_marked(tmp_path, monkeypatch):
+    monkeypatch.setattr(tracker, "LEDGER", tmp_path / "picks.csv")
+    monkeypatch.setattr(tracker, "OLD_PRICES", {str(series(0.0).index[-30].date()): "2026-01-02"})
+    t = export_site.build_track(scan_of(two_calls()), sample=False)
+    assert [(o["prices_of"], o["calls"], o["tickers"]) for o in t["published_late"]["old_prices"]] == [("2026-01-02", 2, ["GOOD", "LATE"])]
+    assert all(g["prices_of"] == "2026-01-02" for g in t["graded"])

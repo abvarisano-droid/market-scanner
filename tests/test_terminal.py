@@ -85,7 +85,7 @@ def test_moves_on_the_landing_without_shifting_the_page(open_page, width, height
     assert pg.errors == []
 
 
-@pytest.mark.parametrize("width", [320, 600, 768, 899, 900, 1024, 1600])
+@pytest.mark.parametrize("width", [320, 360, 375, 390, 600, 768, 899, 900, 1024, 1600])
 def test_reserved_height_holds_at_every_width(open_page, width):
     pg = open_page(width, 900)
     drawn(pg)
@@ -102,7 +102,7 @@ def test_real_numbers_and_honest_labels_are_visible(open_page):
     chart = json.loads((SITE / "data" / "charts" / f"{t}.json").read_text())
     assert v5[t]["name"] in pg.locator("#tmt").inner_text()
     assert float(pg.locator("#tmlast").inner_text()) == pytest.approx(chart["dc"][-1], abs=0.006)
-    assert chart["asof"] in pg.locator("#tmt .score-date").inner_text()
+    assert "Prices to " + chart["asof"] in pg.locator("#tmt .panel-dates").inner_text()
     for words in ("Illustrative motion, not market data", "Not investment advice", "simulated range, not a prediction"):
         assert pg.locator("#tm").get_by_text(re.compile(words)).first.is_visible(), words
     desc = pg.locator("#" + pg.locator("#tmc").get_attribute("aria-describedby")).text_content()
@@ -117,6 +117,27 @@ def test_says_when_the_scan_is_stale(open_page, days, word):
     pg = open_page(before=lambda p: p.clock.set_system_time(now))
     drawn(pg)
     assert pg.locator("#tmt .score-date").inner_text() == f"{word} {asof}"
+    t = pg.locator("#tmt b").inner_text()
+    prices = json.loads((SITE / "data" / "charts" / f"{t}.json").read_text())["asof"]
+    says = pg.locator("#tmt .panel-dates").inner_text()
+    assert says.startswith(f"Scan: {word} {asof}") and f"Prices to {prices}" in says
+
+
+def test_a_kept_older_chart_says_its_own_date(open_page):
+    """A chart kept from an earlier night: the scan stays fresh and the panel says how old the price is."""
+    asof = dt.date.fromisoformat(json.loads((SITE / "data" / "summary.json").read_text())["asof"])
+    old = str(asof - dt.timedelta(days=12))
+
+    def older(route):
+        body = route.fetch().json()
+        route.fulfill(json={**body, "asof": old})
+
+    def before(p):
+        p.clock.set_system_time(dt.datetime.fromisoformat(f"{asof}T15:00:00+00:00") + dt.timedelta(days=1))
+        p.route("**/data/charts/*.json", older)
+    pg = open_page(before=before)
+    drawn(pg)
+    assert pg.locator("#tmt .panel-dates").inner_text().split("\n") == [f"Scan: Fresh {asof}", f"Prices to {old}, stale"]
 
 
 def test_reduced_motion_is_one_still_frame(open_page):

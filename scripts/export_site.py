@@ -207,11 +207,64 @@ def lens_windows(by_lens: dict) -> dict:
     return out
 
 
+def timing(r: dict, pub: dict) -> dict:
+    """The marks one call carries on the Track record page, {} for none.
+
+    late: published after the close it is graded from, with both times in UTC (published_from "scan_run" is a lower bound).
+    time_unknown: it has an entry, but the publishing time or the close of its exchange is not known.
+    prices_of: it was built on the closes of an earlier day (tracker.OLD_PRICES)."""
+    out, utc = {}, lambda t: t.strftime("%Y-%m-%dT%H:%MZ")
+    late, entry = r.get("published_late"), r.get("entry_date")
+    close, at = tracker.entry_close_utc(r["ticker"], entry), pub.get(tracker.pub_key(r))
+    if late is not None and pd.notna(late) and bool(late):
+        out["late"] = {"published": utc(at[0]) if at else None, "published_from": at[1] if at else None,
+                       "entry_close": utc(close) if close is not None else None}
+    elif (late is None or pd.isna(late)) and entry is not None and pd.notna(entry):
+        out["time_unknown"] = True
+    day = tracker.OLD_PRICES.get(str(r["date"])[:10])
+    if day:
+        out["prices_of"] = day
+    return out
+
+
+def late_block(led: pd.DataFrame, sc: dict, pub: dict) -> dict:
+    """What the page says beside the hit rates: how many calls carry the mark, that they count, and every figure with and
+    without them. Computed from the ledger at each export."""
+    rows = [(r, timing(r, pub)) for r in led.to_dict("records")]
+    clean, late = sc["without_published_late"], [r for r, t in rows if "late" in t]
+
+    def windows(v):  # all three views together
+        return lens_windows({"all": v})["all"]["windows"]
+
+    def graded_late(lens=None):  # {window: marked calls that have a grade}
+        return {str(n): sum(pd.notna(r.get(f"hit_{h}")) for r in late if lens in (None, r.get("lens")))
+                for h, n in tracker.HORIZONS.items()}
+
+    listed = [{"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing", **t}
+              for r, t in rows if "late" in t or "time_unknown" in t]
+    old = {}
+    for r, t in rows:
+        if "prices_of" in t:
+            old.setdefault((str(r["date"])[:10], t["prices_of"]), set()).add((r["ticker"], r.get("lens")))
+    no_entry = sum(r.get("entry_date") is None or pd.isna(r.get("entry_date")) for r, _ in rows)
+    return {"marked": len(late), "time_unknown": sum("time_unknown" in t for _, t in rows), "no_entry_yet": no_entry,
+            "rule": "published after the close of its own entry session on its own exchange",
+            "all_views": {"with": windows(sc), "without": windows(clean)},
+            "graded_marked": {"all": graded_late(), **{k: graded_late(k) for k in tracker.LENSES}},
+            "without": {"calls": clean["total_picks"], "by_lens": lens_windows(clean.get("by_lens", {}))},
+            "old_prices": [{"date": d, "prices_of": p, "calls": len(v), "tickers": sorted({t for t, _ in v})}
+                           for (d, p), v in sorted(old.items())],
+            "calls": sorted(listed, key=lambda c: (c["date"], c["ticker"], c["lens"]), reverse=True)}
+
+
 def build_track(scan: dict, sample: bool) -> dict:
     led = tracker.regrade(pd.DataFrame(scan["ledger"]))
-    if len(led) and "published_late" not in led and not sample:  # a scan from before the mark: compute it here
+    pub = {}
+    if len(led) and not sample:  # a time read from git since the scan replaces the scan's own, so mark again when any is known
         try:
-            led = tracker.mark_published_late(led, tracker.load_published())
+            pub = tracker.load_published()
+            if pub or "published_late" not in led:
+                led = tracker.mark_published_late(led, pub)
         except (OSError, ValueError, KeyError) as exc:  # derived data: the record shown never depends on it
             print(f"published_late marks skipped ({exc})", file=sys.stderr)
     # the record is rebuilt from the ledger's excess returns under the current rules (cost and repeats), not copied
@@ -232,16 +285,14 @@ def build_track(scan: dict, sample: bool) -> dict:
         h, n = done[-1]
         graded.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
                        "label": normalize(r["call"]), "window": n, "stock_return": num(r[f"ret_{h}"], 4),  # None: a miss with no price
-                       "excess": num(r[f"alpha_{h}"], 4), **({"late_entry": True} if r.get("late_entry") is True else {})})
+                       "excess": num(r[f"alpha_{h}"], 4), **({"late_entry": True} if r.get("late_entry") is True else {}),
+                       **({} if sample else timing(r, pub))})
     graded.sort(key=lambda g: (g["date"], g["ticker"]))
     fresh = tracker.scorecard(pd.DataFrame(), days)  # status and note from the current threshold (tracker.MIN_DAYS)
     by_lens = lens_windows(sc.get("by_lens", {}))
-    # The page shows by_lens, every call. Without the calls published after their own entry close (tracker
-    # .mark_published_late) is computed beside it and not shown: which one the page shows is the owner's decision.
-    clean = sc.get("without_published_late")
-    published_late = None if clean is None else {
-        **sc["published_late"], "rule": "published after the close of its own entry session on its own exchange",
-        "without": {"calls": clean["total_picks"], "by_lens": lens_windows(clean.get("by_lens", {}))}}
+    # The page shows by_lens, every call. Ashton, 2026-12-29: calls published after their own entry close stay in the score
+    # and are marked, with the figures without them beside it.
+    published_late = None if sample or "without_published_late" not in sc else late_block(led, sc, pub)
     log = {"rows": len(led), "head": None, "verified": None}
     if not sample and tracker.LEDGER.exists():
         v = calllog.verify(tracker.LEDGER.read_text(encoding="utf-8"), tracker.COLS)
