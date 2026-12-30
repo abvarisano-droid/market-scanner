@@ -5,7 +5,7 @@
   "use strict";
   var rowsEl = document.getElementById("arb-rows"), panel = document.getElementById("arb-panel");
   var table = document.getElementById("arb-table");
-  var S = { deals: [], unpriced: [], key: "target", dir: 1, sel: null };
+  var S = { deals: [], skipped: [], key: "target", dir: 1, sel: null };
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -42,6 +42,11 @@
     });
   }
 
+  function unpricedText(s) {
+    return '<b class="tk">' + esc(s.target_ticker || s.id) + "</b> " + esc(s.target) + ". Not priced: " +
+      esc(s.reason) + ". Last price date: " + esc(s.last_price_date || "unknown") + ".";
+  }
+
   function drawRows() {
     rowsEl.innerHTML = sorted().map(function (d) {
       var c = d.calc || {}, ch = c.implied_chance, on = d.id === S.sel;
@@ -57,10 +62,9 @@
         '<td class="num" data-label="Implied chance"><span class="arb-ch"><span class="track"><span class="fill" style="transform:scaleX(' + (ch == null ? 0 : ch) + ')"></span></span>' +
           pct(ch, 0) + (unverifiedCalc(d) ? ' <small><a class="arb-u" href="#arb-legend" aria-label="U: uses an unverified input. See the note below the table." title="Uses an unverified input">U</a></small>' : "") + "</span></td>" +
         '<td class="num r" data-label="Open steps">' + esc(c.open_steps) + "</td></tr>";
-    }).join("") + S.unpriced.map(function (s) {
+    }).join("") + S.skipped.filter(function (s) { return s.download_failed; }).map(function (s) {
       // a failed price download is not a closed deal: keep it listed, with no price
-      return '<tr><td colspan="8"><b class="tk">' + esc(s.target_ticker) + "</b> " + esc(s.target) + ". Not priced: " +
-        esc(s.reason) + ". Last price date: " + esc(s.last_price_date || "unknown") + ".</td></tr>";
+      return '<tr><td class="wrap" colspan="8">' + unpricedText(s) + "</td></tr>";
     }).join("");
     [].forEach.call(table.querySelectorAll("th"), function (th) {
       var b = th.querySelector("button");
@@ -84,6 +88,11 @@
 
   function drawPanel(focus) {
     var d = S.deals.filter(function (x) { return x.id === S.sel; })[0];
+    var gone = S.skipped.filter(function (x) { return x.id === S.sel; })[0];
+    if (gone) {
+      panel.innerHTML = '<h2 id="arb-panel-h">Deal detail</h2><p class="arb-note">' + unpricedText(gone) + "</p>";
+      return;
+    }
     if (!d) return;
     var c = d.calc || {}, ec = d.expected_close || {};
     var close = ec.value ? ec.value + (ec.by_date ? " (date used: " + ec.by_date + ")" : "") : "Unknown";
@@ -153,7 +162,7 @@
     return r.json();
   }).then(function (data) {
     S.deals = data.deals || [];
-    S.unpriced = (data.skipped || []).filter(function (s) { return s.download_failed; });
+    S.skipped = data.skipped || [];
     document.getElementById("arb-asof").textContent = S.deals.length + " deals \u00b7 prices as of " + (data.as_of || "unknown") + " \u00b7 terms as of " + (data.deals_as_of || "unknown");
     var bd = document.getElementById("asofbadge");
     if (bd && window.ANSWER && data.as_of) {
@@ -162,7 +171,7 @@
       bd.textContent = "Prices: " + b.text.charAt(0).toLowerCase() + b.text.slice(1);
     }
     var want = decodeURIComponent(location.hash.replace(/^#/, ""));
-    var ids = S.deals.map(function (d) { return d.id; });
+    var ids = S.deals.concat(S.skipped).map(function (d) { return d.id; });
     S.sel = ids.indexOf(want) >= 0 ? want : (sorted()[0] || {}).id;
     drawRows();
     drawPanel(false);

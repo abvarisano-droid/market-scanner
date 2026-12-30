@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from datetime import date, datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -220,7 +221,8 @@ def test_committed_page_data_matches_deals():
 # ---------- a failed download is not a delisting ----------
 def _fake_yahoo(monkeypatch, outcomes):
     """Stands in for yfinance, no network. outcomes[ticker] lists what each successive request gets: an exception, or
-    a close. A ticker not listed always answers. download() hides a failure as an all-NaN column, as the real one does."""
+    a close. A ticker not listed always answers. As in the real library, history() raises only when raise_errors is
+    set and otherwise hands back an empty frame, and download() hides a failure as an all-NaN column."""
     import pandas as pd
     import yfinance as yf
 
@@ -232,10 +234,13 @@ def _fake_yahoo(monkeypatch, outcomes):
         seq = outcomes.get(t) or [_closes([t])[t][1]]
         return seq.pop(0) if len(seq) > 1 else seq[0]
 
-    def history(t):
+    def history(t, raise_errors=False, timeout=None, **kw):
+        assert timeout == 15  # keeps the arb step below its 10 minute limit when Yahoo hangs
         got = answer(t)
         if isinstance(got, Exception):
-            raise got
+            if raise_errors:
+                raise got
+            return pd.DataFrame({"Close": []}, index=days[:0])
         return pd.DataFrame({"Close": [got, got]}, index=days)
 
     def download(tickers, **kw):
@@ -246,7 +251,7 @@ def _fake_yahoo(monkeypatch, outcomes):
         return pd.DataFrame(cols, index=days.tz_localize(None))
 
     monkeypatch.setattr(yf, "download", download)
-    monkeypatch.setattr(yf, "Ticker", lambda t: type("T", (), {"history": lambda self, **kw: history(t)})())
+    monkeypatch.setattr(yf, "Ticker", lambda t: type("T", (), {"history": lambda self, **kw: history(t, **kw)})())
     monkeypatch.setattr("time.sleep", pauses.append)
     return asked, pauses
 
@@ -276,11 +281,12 @@ def test_a_download_that_still_fails_says_why_and_keeps_only_the_last_price_date
         page = json.loads(out.read_text())
         [s] = page["skipped"]
         assert s["id"] == "MKTX" and s["download_failed"] is True and s["last_price_date"] == "2026-10-29"
-        assert "OperationalError('database is locked')" in s["reason"] and "delisted" not in s["reason"]
+        assert s["reason"] == "price download failed for target MKTX (OperationalError)"
         assert s["target_ticker"] == "MKTX" and s["target"]
         assert "123.45" not in out.read_text() and "MKTX" not in [d["id"] for d in page["deals"]]
+        assert "database is locked" not in out.read_text()  # the library's own words stay in the run's log
+        assert "OperationalError('database is locked')" in capsys.readouterr().err
     assert asked.count("MKTX") == 4  # once and one retry, each night
-    assert "database is locked" in capsys.readouterr().out
 
 
 def test_no_price_data_from_yahoo_still_reads_as_closed_or_delisted(tmp_path, monkeypatch):
@@ -290,17 +296,57 @@ def test_no_price_data_from_yahoo_still_reads_as_closed_or_delisted(tmp_path, mo
     out = tmp_path / "arb.json"
     assert ra.main(out=out) == 0
     [s] = json.loads(out.read_text())["skipped"]
-    assert s["reason"] == "no recent price for target MKTX (deal closed or delisted?)" and "download_failed" not in s
+    assert s["reason"] == "target MKTX: no price data from Yahoo (closed or delisted?)" and "download_failed" not in s
 
 
-def test_arb_page_lists_a_deal_whose_download_failed(tmp_path):
+def test_a_night_without_prices_does_not_forget_the_last_price_date(tmp_path, monkeypatch):
+    from yfinance.exceptions import YFPricesMissingError
+
+    out = tmp_path / "arb.json"
+    out.write_text(json.dumps({"deals": [{"id": "MKTX", "calc": {"price_date": "2026-10-29"}}]}))
+    for why in (YFPricesMissingError("MKTX", "(period=10d)"), _locked()):
+        _fake_yahoo(monkeypatch, {"MKTX": [why]})
+        assert ra.main(out=out) == 0
+        [s] = json.loads(out.read_text())["skipped"]
+        assert s["last_price_date"] == "2026-10-29"
+
+
+@pytest.mark.parametrize("old", ['[]', '"text"', '5', '{"deals": null}', '{"deals": [{}]}', '{"skipped": ["x"]}',
+                                 '{"deals": [{"id": "MKTX", "calc": null}]}', '{"deals": [{"id": []}]}'])
+def test_a_previous_page_of_the_wrong_shape_only_loses_the_last_dates(tmp_path, monkeypatch, old):
+    _fake_yahoo(monkeypatch, {"MKTX": [_locked()]})
+    out = tmp_path / "arb.json"
+    out.write_text(old)
+    assert ra.main(out=out) == 0
+    [s] = json.loads(out.read_text())["skipped"]
+    assert s["id"] == "MKTX" and s["last_price_date"] is None
+
+
+def test_a_failed_acquirer_download_holds_back_only_its_stock_deal(tmp_path, monkeypatch):
+    _fake_yahoo(monkeypatch, {"IRT": [_locked()]})
+    out = tmp_path / "arb.json"
+    assert ra.main(out=out) == 0
+    page = json.loads(out.read_text())
+    [s] = page["skipped"]
+    assert s["id"] == "CSR" and s["download_failed"] is True
+    assert s["reason"] == "price download failed for acquirer IRT (OperationalError)"
+    assert len(page["deals"]) == len(BOOK["deals"]) - 1
+
+
+def test_no_new_price_request_starts_once_the_time_budget_is_spent(monkeypatch):
+    # one price request can make several web requests, so the 15 second timeout alone does not bound the step
+    asked, _ = _fake_yahoo(monkeypatch, {})
+    monkeypatch.setattr(ra, "time", SimpleNamespace(monotonic=lambda: 100.0 * len(asked), sleep=lambda s: None))
+    closes = ra.yahoo_closes(["DV", "HZO", "IRT", "ITGR", "MKTX"])
+    assert asked == ["DV", "HZO", "IRT"]  # started at 0, 100 and 200 seconds; the budget is 240
+    assert sorted(closes) == ["DV", "HZO", "IRT"] and closes.failed == {"ITGR": "OutOfTime", "MKTX": "OutOfTime"}
+
+
+def _run_arb_page(tmp_path, page, link=""):
+    """Runs site/arb.js on a stub page and returns (table rows, deal panel)."""
     node = shutil.which("node")
     if not node:
         pytest.skip("node not installed")
-    page = {"deals": [], "skipped": [
-        {"id": "HZO", "target_ticker": "HZO", "target": "MarineMax", "download_failed": True,
-         "reason": "price download failed for target HZO: <locked>", "last_price_date": "2026-12-28"},
-        {"id": "GONE", "reason": "no recent price for target GONE (deal closed or delisted?)"}]}
     run = tmp_path / "run.js"
     run.write_text("""
 const els = {};
@@ -308,14 +354,38 @@ const el = () => ({ innerHTML: "", textContent: "", addEventListener() {}, query
   classList: { add() {}, remove() {} }, focus() {} });
 global.document = { getElementById: (id) => (els[id] = els[id] || el()) };
 global.window = { matchMedia: () => ({ matches: false }) };
-global.location = { hash: "" };
+global.location = { hash: %s };
 global.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(%s) });
 require(%s);
-setTimeout(() => process.stdout.write(els["arb-rows"].innerHTML), 20);
-""" % (json.dumps(page), json.dumps(str(ROOT / "site/arb.js"))))
-    html = subprocess.run([node, str(run)], capture_output=True, text=True, check=True).stdout
-    assert "HZO" in html and "MarineMax" in html and "Not priced" in html and "2026-12-28" in html
-    assert "&lt;locked&gt;" in html and "GONE" not in html
+setTimeout(() => process.stdout.write(JSON.stringify([els["arb-rows"].innerHTML,
+  (els["arb-panel"] || {}).innerHTML || ""])), 20);
+""" % (json.dumps(link), json.dumps(page), json.dumps(str(ROOT / "site/arb.js"))))
+    return json.loads(subprocess.run([node, str(run)], capture_output=True, text=True, check=True).stdout)
+
+
+UNPRICED_PAGE = {
+    "deals": [{"id": "AAA", "target_ticker": {"value": "AAA"}, "target": {"value": "Alpha"}, "calc": {}}],
+    "skipped": [
+        {"id": "HZO", "target_ticker": "HZO", "target": "MarineMax", "download_failed": True,
+         "reason": "price download failed for target HZO (<Locked>)", "last_price_date": "2026-12-28"},
+        {"id": "GONE", "reason": "target GONE: no price data from Yahoo (closed or delisted?)",
+         "last_price_date": None}]}
+
+
+def test_arb_page_lists_a_deal_whose_download_failed(tmp_path):
+    rows, _ = _run_arb_page(tmp_path, UNPRICED_PAGE)
+    assert "HZO" in rows and "MarineMax" in rows and "Not priced" in rows and "2026-12-28" in rows
+    assert "&lt;Locked&gt;" in rows and "GONE" not in rows
+    assert '<td class="wrap" colspan="8">' in rows  # other cells do not wrap, so a long reason would be cut off
+
+
+def test_a_link_to_a_deal_without_a_price_says_so_instead_of_opening_another(tmp_path):
+    _, panel = _run_arb_page(tmp_path, UNPRICED_PAGE, "#HZO")
+    assert "HZO" in panel and "Not priced" in panel and "2026-12-28" in panel and "Alpha" not in panel
+    _, panel = _run_arb_page(tmp_path, UNPRICED_PAGE, "#GONE")
+    assert "GONE" in panel and "closed or delisted?" in panel and "unknown" in panel and "Alpha" not in panel
+    _, panel = _run_arb_page(tmp_path, UNPRICED_PAGE)
+    assert "Alpha" in panel
 
 
 # ---------- watchdog ----------

@@ -30,6 +30,8 @@ from scanner import arb  # noqa: E402
 DEALS = ROOT / "data" / "arb" / "deals.json"
 OUT = ROOT / "site" / "data" / "arb.json"
 RETRY_PAUSE = 3.0  # seconds before the one retry of a failed price request
+FETCH_TIMEOUT = 15  # seconds per web request, so no request hangs for long
+FETCH_BUDGET = 240  # seconds: no new price request starts after this, so the step stays well under its 10 minutes
 DISCLAIMER = ("Not investment advice. Spreads and the implied chance are mechanical arithmetic on public prices and filed "
               "terms, not forecasts or recommendations. Prices can be delayed or wrong.")
 
@@ -48,7 +50,7 @@ def tickers_needed(book: dict) -> list[str]:
 
 
 class Closes(dict):
-    """{ticker: (date, close)}, plus `failed`: {ticker: why} for a request that failed, which is not the same as
+    """{ticker: (date, close)}, plus `failed`: {ticker: kind of error} for a request that failed, which is not the same as
     Yahoo having no prices for it."""
 
     def __init__(self):
@@ -68,24 +70,31 @@ def yahoo_closes(tickers: list[str]) -> Closes:
     from scanner.watchdog import market_date
 
     asof = market_date(datetime.now(timezone.utc))
-    out, pending = Closes(), list(tickers)
+    out, pending, why = Closes(), list(tickers), {}
+    deadline = time.monotonic() + FETCH_BUDGET
     for attempt in (1, 2):
         if attempt == 2 and pending:
             time.sleep(RETRY_PAUSE)
         again = []
         for t in pending:
+            if time.monotonic() >= deadline:
+                why.setdefault(t, "OutOfTime")
+                continue
             try:
-                s = yf.Ticker(t).history(period="10d", interval="1d", auto_adjust=False, timeout=60,
+                s = yf.Ticker(t).history(period="10d", interval="1d", auto_adjust=False, timeout=FETCH_TIMEOUT,
                                          raise_errors=True)["Close"].dropna()
             except Exception as e:
                 again.append(t)
-                if attempt == 2 and not isinstance(e, YFPricesMissingError):
-                    out.failed[t] = " ".join(repr(e).split())[:200]
+                # the library's own words go to the run's log only; the page gets the kind of error
+                print(f"Price request {attempt} for {t} failed: {' '.join(repr(e).split())[:500]}", file=sys.stderr)
+                why[t] = None if isinstance(e, YFPricesMissingError) else type(e).__name__
                 continue
+            why.pop(t, None)
             s = s[[ts.date() <= asof for ts in s.index]]
             if len(s):
                 out[t] = (s.index[-1].date().isoformat(), float(s.iloc[-1]))
         pending = again
+    out.failed = {t: kind for t, kind in why.items() if kind}
     return out
 
 
@@ -96,9 +105,13 @@ def public_deal(d: dict) -> dict:
 
 
 def last_price_dates(page: dict) -> dict[str, str | None]:
-    """{deal id: date of the last close we priced it at}, from the page written last time."""
-    out = {s["id"]: s.get("last_price_date") for s in page.get("skipped", [])}
-    out.update({d["id"]: d.get("calc", {}).get("price_date") for d in page.get("deals", [])})
+    """{deal id: date of the last close we priced it at}, from the page written last time. A page of another shape
+    gives no dates; it never stops the run."""
+    try:
+        out = {s["id"]: s.get("last_price_date") for s in page.get("skipped", [])}
+        out.update({d["id"]: d.get("calc", {}).get("price_date") for d in page.get("deals", [])})
+    except (AttributeError, KeyError, TypeError):
+        return {}
     return out
 
 
@@ -108,7 +121,7 @@ def build(book: dict, closes: dict[str, tuple[str, float]], today: date, now: da
     if errs:
         raise RefreshError("deals.json is invalid: " + "; ".join(errs[:5]))
     rows, dates, skipped = [], [], []
-    failed, last = getattr(closes, "failed", {}), last_price_dates(prev or {})
+    failed, last = getattr(closes, "failed", {}), last_price_dates(prev)
     for d in book["deals"]:
         t = d["target_ticker"]["value"]
         a = d["acquirer_ticker"]["value"] if d["exchange_ratio"]["value"] else None
@@ -117,17 +130,16 @@ def build(book: dict, closes: dict[str, tuple[str, float]], today: date, now: da
         lost = [(role, tk) for role, tk in (("target", t), ("acquirer", a)) if tk in failed]
         if lost:
             role, tk = lost[0]
-            skipped.append({"id": d["id"], "reason": f"price download failed for {role} {tk}: {failed[tk]}",
+            skipped.append({"id": d["id"], "reason": f"price download failed for {role} {tk} ({failed[tk]})",
                             "download_failed": True, "target_ticker": t, "target": d["target"]["value"],
                             "last_price_date": last.get(d["id"])})
             continue
         # A target with no recent close has usually closed and been delisted (BWMN, Nov 2026). Skip that one deal and
         # name it, so one finished deal never freezes the whole desk; the owner removes it from deals.json.
-        if t not in closes:
-            skipped.append({"id": d["id"], "reason": f"no recent price for target {t} (deal closed or delisted?)"})
-            continue
-        if a and a not in closes:
-            skipped.append({"id": d["id"], "reason": f"no recent price for acquirer {a} ({t} is a stock deal)"})
+        gone = f"target {t}" if t not in closes else f"acquirer {a} of stock deal {t}" if a and a not in closes else None
+        if gone:
+            skipped.append({"id": d["id"], "reason": f"{gone}: no price data from Yahoo (closed or delisted?)",
+                            "target_ticker": t, "target": d["target"]["value"], "last_price_date": last.get(d["id"])})
             continue
         for tk in (t, a) if a else (t,):
             px = closes[tk][1]
