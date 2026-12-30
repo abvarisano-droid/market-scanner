@@ -165,4 +165,6 @@ def test_ci_uses_strict_and_daily_scan_uses_nightly():
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
     daily = (ROOT / ".github/workflows/daily-scan.yml").read_text()
     assert "check_call_log.py --base origin/main --strict" in ci
-    assert "check_call_log.py --base HEAD" in daily and "--strict" not in daily
+    scan, verify = daily.split("\n  verify:\n")  # the scan checks its own run; verify checks the branch as CI would
+    assert "check_call_log.py --base HEAD" in scan and "--strict" not in scan
+    assert "--strict" in verify

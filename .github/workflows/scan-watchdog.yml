@@ -10,7 +10,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15  # the tests take 3 to 5 minutes
     permissions:
       contents: write       # push bot/watchdog (main takes changes by pull request only)
       pull-requests: write  # open or update the watchdog.json PR
@@ -20,9 +20,9 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with: { fetch-depth: 0 }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
-        with: { python-version: "3.12" }
+        with: { python-version: "3.12", cache: pip }
       - name: Check recent scans (reads git log only, no secrets, no network)
         id: check
         run: python -m scanner.watchdog
@@ -35,6 +35,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run daily-scan.yml --ref main -f force=false -R "$GITHUB_REPOSITORY"
+      # After the catch-up request, so a red test or a failed download can never hold back a missing scan.
+      - run: pip install -r requirements.txt -r requirements-dev.txt pytest
+      - name: Tests (the merge below gets no CI run of its own)
+        run: python -m pytest -q -rf
       - name: Commit watchdog.json (bot branch and pull request, never main)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,13 +50,16 @@ jobs:
           git diff --cached --quiet && { echo "no change"; exit 0; }
           D="$(date +%F)"
           git commit -m "Watchdog ${D}"
+          # token header only for the push, removed on exit (the checkout kept no credentials)
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          trap 'git config --local --unset-all http.https://github.com/.extraheader || true' EXIT
           # FORCE: the newest report replaces an older unmerged one
           # MERGE: the PR squash-merges itself once opened (the branch is deleted, so the next run starts fresh from main)
           BRANCH="bot/watchdog" TITLE="Watchdog ${D}" FORCE=1 MERGE=1 \
             BODY="Automated by the Scan watchdog workflow: refreshes site/data/watchdog.json." \
             bash scripts/ci_open_pr.sh
       - name: Fail if a scan was missed
-        if: steps.check.outcome == 'failure'
+        if: always() && steps.check.outcome == 'failure'
         run: |
           echo "::error::Nightly scan missed. See site/data/watchdog.json for the dates."
           exit 1
