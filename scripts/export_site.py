@@ -193,8 +193,27 @@ def correction() -> dict | None:
     return {"date": record.RULE_DATE, "old_hit_rate_pct": old["hit_rate_pct"], "old_graded": old["graded"]}
 
 
+def lens_windows(by_lens: dict) -> dict:
+    """The per-lens window figures the Track record page reads, from a scorecard's by_lens."""
+    out = {}
+    for lens, v in by_lens.items():
+        out[lens] = {"calls": v.get("calls", 0),
+                     "windows": {str(n): {"hit_rate_pct": None if f"hit_rate_{h}" not in v else round(100 * v[f"hit_rate_{h}"], 1),
+                                          "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
+                                          "graded": v.get(f"n_{h}", 0),  # separate bets
+                                          "graded_calls": v.get(f"n_all_{h}", 0),
+                                          **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
+                                 for h, n in tracker.HORIZONS.items()}}
+    return out
+
+
 def build_track(scan: dict, sample: bool) -> dict:
     led = tracker.regrade(pd.DataFrame(scan["ledger"]))
+    if len(led) and "published_late" not in led and not sample:  # a scan from before the mark: compute it here
+        try:
+            led = tracker.mark_published_late(led, tracker.load_published())
+        except (OSError, ValueError, KeyError) as exc:  # derived data: the record shown never depends on it
+            print(f"published_late marks skipped ({exc})", file=sys.stderr)
     # the record is rebuilt from the ledger's excess returns under the current rules (cost and repeats), not copied
     # from a scorecard stored under older ones; only the day count comes from the scan. With no ledger rows there is
     # nothing to rebuild, so the stored scorecard is passed through as it is.
@@ -216,15 +235,13 @@ def build_track(scan: dict, sample: bool) -> dict:
                        "excess": num(r[f"alpha_{h}"], 4), **({"late_entry": True} if r.get("late_entry") is True else {})})
     graded.sort(key=lambda g: (g["date"], g["ticker"]))
     fresh = tracker.scorecard(pd.DataFrame(), days)  # status and note from the current threshold (tracker.MIN_DAYS)
-    by_lens = {}
-    for lens, v in sc.get("by_lens", {}).items():
-        by_lens[lens] = {"calls": v.get("calls", 0),
-                         "windows": {str(n): {"hit_rate_pct": None if f"hit_rate_{h}" not in v else round(100 * v[f"hit_rate_{h}"], 1),
-                                              "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
-                                              "graded": v.get(f"n_{h}", 0),  # separate bets
-                                              "graded_calls": v.get(f"n_all_{h}", 0),
-                                              **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
-                                     for h, n in tracker.HORIZONS.items()}}
+    by_lens = lens_windows(sc.get("by_lens", {}))
+    # The page shows by_lens, every call. Without the calls published after their own entry close (tracker
+    # .mark_published_late) is computed beside it and not shown: which one the page shows is the owner's decision.
+    clean = sc.get("without_published_late")
+    published_late = None if clean is None else {
+        **sc["published_late"], "rule": "published after the close of its own entry session on its own exchange",
+        "without": {"calls": clean["total_picks"], "by_lens": lens_windows(clean.get("by_lens", {}))}}
     log = {"rows": len(led), "head": None, "verified": None}
     if not sample and tracker.LEDGER.exists():
         v = calllog.verify(tracker.LEDGER.read_text(encoding="utf-8"), tracker.COLS)
@@ -236,7 +253,7 @@ def build_track(scan: dict, sample: bool) -> dict:
             "first_logged": first_logged,
             "first_grades": first_grades(first_logged, entry), "interval": "95% Wilson interval", "log": log,
             "calls_logged": len(led), "pending": pending, "graded": graded[-300:], "disclaimer": DISCLAIMER,
-            "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan),
+            "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan), "published_late": published_late,
             "rule_version": record.RULE_VERSION, "correction": None if sample else correction()}
 
 

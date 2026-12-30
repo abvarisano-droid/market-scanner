@@ -17,6 +17,8 @@ technical rules, called a "lens") is logged with the signal date. Grading rules:
 * The open-call rate (open_win_rate, calls marked to the latest close) uses the same two rules, with the
   longest window for repeats, since an open mark runs past every shorter window.
 * Under 60 trading days of history the whole record is "still noise".
+* A call published after its own entry close is marked `published_late` (mark_published_late). The record shown
+  counts every call; the scorecard also holds the same figures without the marked calls (`without_published_late`).
 * data/picks.csv is append-only and hash-chained (see calllog.py).
 * Rows logged before this rule existed (entry_rule blank) keep the old same-day
   entry so history is not rewritten. Old BUY/SELL/WATCH values load as
@@ -336,6 +338,102 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
                 o["open_n"] = int(len(marked))
         return o
 
-    out.update(block(ev))
-    out["by_lens"] = {l: {"calls": int((ev["lens"] == l).sum()), **block(ev[ev["lens"] == l])} for l in LENSES}
+    def both(df):
+        return {**block(df), "by_lens": {l: {"calls": int((df["lens"] == l).sum()), **block(df[df["lens"] == l])}
+                                         for l in LENSES}}
+
+    out.update(both(ev))
+    if "published_late" in ev:  # the same figures without the calls published after their entry close
+        late = ev["published_late"]
+        out["published_late"] = {"marked": int((late == True).sum()), "unknown": int(late.isna().sum())}  # noqa: E712
+        out["without_published_late"] = {"total_picks": int((late != True).sum()), **both(ev[late != True])}  # noqa: E712
+    return out
+
+
+# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). Early closes and closing auctions a
+# few minutes past the close are not modelled. B3 (.SA) closes at 17:00 or 18:00 local depending on the season: the
+# later is used, so no call is marked on the earlier guess. A suffix not listed gets no mark (None).
+EXCHANGE_CLOSE = {
+    "": ("America/New_York", 16, 0), "TO": ("America/Toronto", 16, 0), "SA": ("America/Sao_Paulo", 18, 0),
+    "L": ("Europe/London", 16, 30), "DE": ("Europe/Berlin", 17, 30), "PA": ("Europe/Paris", 17, 30),
+    "AS": ("Europe/Amsterdam", 17, 30), "MC": ("Europe/Madrid", 17, 30), "MI": ("Europe/Rome", 17, 30),
+    "HE": ("Europe/Helsinki", 18, 30), "T": ("Asia/Tokyo", 15, 30), "HK": ("Asia/Hong_Kong", 16, 0),
+    "SS": ("Asia/Shanghai", 15, 0), "SZ": ("Asia/Shanghai", 15, 0), "NS": ("Asia/Kolkata", 15, 30),
+    "BO": ("Asia/Kolkata", 15, 30), "KS": ("Asia/Seoul", 15, 30), "AX": ("Australia/Sydney", 16, 0),
+}
+SCAN_RUN, MAIN_COMMIT = "scan_run", "main_commit"  # where a publishing time came from (published_path)
+PUB_COLS = ["date", "ticker", "lens", "run_id", "published_at", "source"]
+
+
+def entry_close_utc(ticker: str, entry_date) -> pd.Timestamp | None:
+    """The close of the entry session on the stock's own exchange, in UTC, or None (no entry yet, unknown exchange).
+
+    entry_date is the ledger's own entry: a session on which both the stock and SPY have a bar. A foreign holiday has
+    no bar, so it is never an entry session and needs no calendar here; the entry is the next day both closed."""
+    if entry_date is None or pd.isna(entry_date):
+        return None
+    suffix = ticker.rsplit(".", 1)[1] if "." in ticker else ""
+    if suffix not in EXCHANGE_CLOSE:
+        return None
+    zone, hour, minute = EXCHANGE_CLOSE[suffix]
+    day = pd.Timestamp(str(entry_date)[:10])
+    return day.replace(hour=hour, minute=minute).tz_localize(zone).tz_convert("UTC")
+
+
+def _rid(v) -> str:
+    """run_id as text: blank for none, a float read back from csv without its .0."""
+    if v is None or (isinstance(v, float) and pd.isna(v)) or str(v) in ("", "nan", "None"):
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    s = str(v)
+    return s[:-2] if s.endswith(".0") and s[:-2].isdigit() else s
+
+
+def pub_key(r) -> tuple:
+    return (str(r["date"])[:10], r["ticker"], r.get("lens") or "mispricing", _rid(r.get("run_id")))
+
+
+def published_path() -> Path:
+    """Next to the call log (it follows tracker.LEDGER in tests). One row per logged call: when it was published."""
+    return LEDGER.with_name("published.csv")
+
+
+def load_published() -> dict:
+    """{pub_key: (published_at UTC Timestamp, source)}; empty when the file does not exist."""
+    f = published_path()
+    if not f.exists():
+        return {}
+    df = pd.read_csv(f, dtype=str, keep_default_na=False)
+    return {pub_key(r): (pd.Timestamp(r["published_at"]), r["source"]) for r in df.to_dict("records")}
+
+
+def save_published(pub: dict) -> None:
+    rows = [dict(zip(PUB_COLS, (*k, v[0].tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ"), v[1])))
+            for k, v in sorted(pub.items())]
+    pd.DataFrame(rows, columns=PUB_COLS).to_csv(published_path(), index=False)
+
+
+def record_published(led: pd.DataFrame, when) -> int:
+    """Give every call with no publishing time yet `when` (the scan's own run time, source scan_run): a lower bound,
+    since the scan is merged into main a little later. scripts/published_from_git.py puts the main commit's time in
+    its place. Never touches data/picks.csv. Returns how many were added."""
+    pub = load_published()
+    when = pd.Timestamp(when).tz_convert("UTC") if pd.Timestamp(when).tzinfo else pd.Timestamp(when).tz_localize("UTC")
+    new = {k: (when, SCAN_RUN) for k in map(pub_key, led.to_dict("records")) if k not in pub}
+    if new:
+        save_published({**pub, **new})
+    return len(new)
+
+
+def mark_published_late(ev: pd.DataFrame, pub: dict) -> pd.DataFrame:
+    """Column published_late per call: True when it was published after the close of its own entry session on its
+    own exchange (its entry price was already known), False when before, None when either time is unknown. A
+    scan_run time is a lower bound, so a True from it is certain and a False can still turn True from the git time."""
+    out = ev.copy()
+    marks = []
+    for r in out.to_dict("records"):
+        close, at = entry_close_utc(r["ticker"], r.get("entry_date")), pub.get(pub_key(r))
+        marks.append(None if close is None or at is None else bool(at[0] > close))
+    out["published_late"] = pd.Series(marks, index=out.index, dtype=object)
     return out

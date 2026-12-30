@@ -247,7 +247,16 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
             led = prior
         else:  # on an incomplete scan the next complete one logs what still qualifies, with its own date and price
             led = tracker.log_picks([] if marked else picks + tech_calls, bench_at, today=asof, run_id=_RUN_ID)
+            ours = led[(led["date"] == asof) & (led["run_id"].map(tracker._rid) == tracker._rid(_RUN_ID))]
+            try:  # only this run's own calls: never stamp an older call with tonight
+                tracker.record_published(ours, _now())
+            except Exception as exc:  # derived data: the call log and the grades never depend on it
+                log.warning("publishing times not recorded (%s)", exc)
         ev = tracker.evaluate(led, hist, bench, _last_grades(), incomplete=bool(marked))
+        try:
+            ev = tracker.mark_published_late(ev, tracker.load_published())
+        except Exception as exc:
+            log.warning("published_late marks skipped (%s)", exc)
         scorecard = tracker.scorecard(ev, tracker.trading_days(led, bench))
         ledger_rows = _clean_records(ev)
     except Exception as exc:  # the track record must not take the scan down; the ledger file is already safe
