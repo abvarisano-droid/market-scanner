@@ -323,11 +323,50 @@ jobs:
           # plain push onto the scan's bot branch (never main); the script also makes sure the PR exists. No MERGE: land merges.
           BODY="Automated by the Daily scan workflow. Squash-merge: the title is read by the scan watchdog and its gate." \
             bash scripts/ci_open_pr.sh
-  # Last job: squash-merges the scan PR once every commit that will land is on its branch. Runs even when arb or Kronos
-  # failed or was skipped, so the scan always lands. --match-head-commit refuses a branch that moved after checkout.
-  land:
-    needs: [scan, arb, kronos-forecast, kronos-commit]
+  # The checks of ci.yml on the finished bot branch: GitHub holds the CI run of a pull request opened with GITHUB_TOKEN,
+  # so without this job the arb and Kronos commits reach main untested. Read-only token. Runs even when arb or Kronos
+  # failed or was skipped. A red check stops the night: nothing lands, the run is red, the bot branch and its PR stay open.
+  # While that branch exists the gate starts no second scan for the date. What to do by hand:
+  # - One-off error (a download, say): "Re-run failed jobs" on the run. It tests the same old branch again, no new scan.
+  # - Real fault: fix it on main, then "Run workflow" with force=true before the next US close. It scans again from the
+  #   fixed main and replaces the branch. After that close it would scan the next session instead.
+  verify:
+    needs: [scan, arb, kronos-commit]
     if: always() && needs.scan.outputs.branch != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read }
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with: { ref: "${{ needs.scan.outputs.branch }}", persist-credentials: false, fetch-depth: 0 }
+      - name: The commit under test (land merges this one or nothing)
+        id: head
+        run: |
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "testing $sha"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt -r requirements-dev.txt pytest
+      - name: Call log and trial log are append-only (versus main where this branch left it)
+        # The merge base, not the tip: a pull request merged to main during the scan must not read as removed rows here.
+        run: |
+          base="$(git merge-base origin/main HEAD)"
+          python scripts/check_call_log.py --base "$base" --strict
+          python scripts/check_trial_log.py --base "$base"
+      - name: Tests
+        run: |
+          set -o pipefail
+          python -m pytest -q -rf 2>&1 | tee "$RUNNER_TEMP/pytest.log" && exit 0
+          grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/pytest.log" | head -20 | sed 's/^/::error title=Test failed::/'
+          exit 1
+  # Last job: squash-merges the scan PR, only at the exact commit verify passed. An arb or Kronos problem does not stop
+  # it; a red, cancelled or timed-out verify does. --match-head-commit refuses a branch that moved after the tests.
+  land:
+    needs: [scan, arb, kronos-forecast, kronos-commit, verify]
+    if: always() && needs.scan.outputs.branch != '' && needs.verify.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -339,7 +378,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-        with: { ref: "${{ needs.scan.outputs.branch }}", persist-credentials: false }
+        with: { ref: "${{ needs.verify.outputs.sha }}", persist-credentials: false }
       - name: Merge the scan pull request (squash, delete the branch)
         env:
           GH_TOKEN: ${{ github.token }}
