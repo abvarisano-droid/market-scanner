@@ -11,7 +11,9 @@ technical rules, called a "lens") is logged with the signal date. Grading rules:
 * Hit rates count each bet once: a repeat call on the same ticker and direction whose entry falls inside the
   window of one already counted is left out of n, the hit rate and the average (record.independent).
 * A stock that stops trading is graded at its last real close, then flat, against SPY to the end of the window. Only
-  when no close after the signal is known does the call count as a miss, with no return (_grade_stopped).
+  when no close after the signal is known does the call count as a miss, with no return (_grade_stopped). One night
+  without a price never means stopped: a stock the price source does not answer for keeps its grades and gets no new
+  one until STOPPED_SCANS complete scans in a row had no price for it.
 * The open-call rate (open_win_rate, calls marked to the latest close) uses the same two rules, with the
   longest window for repeats, since an open mark runs past every shorter window.
 * Under 60 trading days of history the whole record is "still noise".
@@ -39,6 +41,7 @@ LENSES = ("mispricing", "short_term", "swing")
 MIN_DAYS = 60  # "still noise" until the log covers 60 trading days (the longest grading window)
 NEXT_CLOSE = "next_close"
 SILENT = 10  # sessions without a close before a stock counts as stopped (the longest exchange holidays are shorter)
+STOPPED_SCANS = 3  # complete scans in a row with no price at all before a stock counts as stopped, on top of SILENT
 DI, TI, LI, RI = (COLS.index(c) for c in ("date", "ticker", "lens", "run_id"))
 
 
@@ -123,19 +126,26 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
     return bench.reindex(bench.index.union(index)).ffill().reindex(index).dropna()
 
 
-def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None) -> None:
+def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None,
+                   incomplete: bool = False) -> None:
     """Fill in `out` the windows that ended after a stock's last close, so a stock that stopped trading stays in the
     record. Its return runs to the last real close and is flat from there; SPY runs to the end of the window.
 
     The price source can forget a delisted stock altogether. Then the last close comes from the last scan's graded
     ledger (`prior`), or else from the closes in the call log itself: the first logged close after the signal is the
     entry, marked `late_entry` when it is not the next session. With no close after the signal in any of them the window is
-    a miss with no return. Rows with the old same-day entry (none in the log) are left alone."""
+    a miss with no return. Rows with the old same-day entry (none in the log) are left alone.
+
+    No price tonight can also be one refused download. So `silent_scans` counts, per row, the complete scans in a row
+    without a price: a price resets it to 0; an incomplete scan (pipeline.MAX_REFUSED_SHARE) or a second run for the
+    date of `prior` leaves it as it was. Below STOPPED_SCANS, and on any incomplete scan, the row keeps exactly the
+    grades the last scan published and gets no new one."""
     def known(v):
         return v is not None and pd.notna(v)
 
     rows = led.to_dict("records")
     old = {(str(p["date"])[:10], p["ticker"], p["lens"]): p for p in (prior.to_dict("records") if prior is not None else [])}
+    again = prior is not None and prior.attrs.get("date") == str(bench.index[-1])[:10]  # set by pipeline._last_grades
     logged = {}
     for r in rows:
         if known(r.get("entry")):
@@ -143,12 +153,18 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
     for i, r in enumerate(rows):
         s, sg = hist.get(r["ticker"]), sign(r["call"])
         gone = s is None or len(s) == 0
+        p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
+        if gone:
+            count = p.get("silent_scans")  # absent in ledgers from before the count existed
+            out["silent_scans"][i] = (int(count) if known(count) else 0) + (not incomplete and not again)
         if not sg or r.get("entry_rule") != NEXT_CLOSE or not gone and (bench.index > s.index[-1]).sum() < SILENT:
             continue
         later = bench.index[bench.index > r["date"]]
         if not len(later):
             continue
-        p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
+        if gone and (incomplete or out["silent_scans"][i] < STOPPED_SCANS):
+            _keep_published(out, i, p, known)
+            continue
         carried = gone and known(p.get("ret_now"))
         start, closes, late = later[0], None, False
         if known(out["entry_date"][i]):
@@ -185,10 +201,24 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
             out["late_entry"][i] = late or None
 
 
+def _keep_published(out: dict, i: int, p: dict, known) -> None:
+    """Row i takes the last scan's grades as they were (hits under the current cost rule), nothing new."""
+    for h in HORIZONS:
+        if known(p.get(f"alpha_{h}")):
+            out[f"ret_{h}"][i], out[f"alpha_{h}"][i] = p.get(f"ret_{h}"), p[f"alpha_{h}"]
+            out[f"hit_{h}"][i] = record.is_hit(float(p[f"alpha_{h}"]))
+        elif known(p.get(f"hit_{h}")):  # a miss with no return a complete scan already decided
+            out[f"hit_{h}"][i] = bool(p[f"hit_{h}"])
+    for k in ("ret_now", "alpha_now", "entry_date", "late_entry"):
+        if known(p.get(k)):
+            out[k][i] = p[k]
+
+
 def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
-             prior: pd.DataFrame | None = None) -> pd.DataFrame:
+             prior: pd.DataFrame | None = None, incomplete: bool = False) -> pd.DataFrame:
     """history: {ticker: close series indexed by date}. prior: the last scan's result of this function, for stocks the
-    price source no longer knows. Returns ledger with outcome columns."""
+    price source no longer knows. incomplete: tonight's scan was refused too many prices, so a stock missing from
+    history is not taken for stopped (_grade_stopped). Returns ledger with outcome columns."""
     if led.empty:
         return led
     led = led.copy()
@@ -236,8 +266,8 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             ret = a.iloc[-1] / e - 1
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
     if len(bench):
-        out["late_entry"] = [None] * len(led)
-        _grade_stopped(led, out, hist, bench, prior)
+        out["late_entry"], out["silent_scans"] = [None] * len(led), [0] * len(led)
+        _grade_stopped(led, out, hist, bench, prior, incomplete)
     for k, v in out.items():
         led[k] = v
     return led

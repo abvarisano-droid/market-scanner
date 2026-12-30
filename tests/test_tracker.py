@@ -17,6 +17,14 @@ def ledger(call, date, rule="next_close", entry=None, bench_entry=None, ticker="
                           "lens": lens, "score": None, "entry_rule": rule}])
 
 
+def scans(led, history, spy, prior=None, n=3, **k):
+    """The ledger after n scans in a row with the same prices, each reading the one before: a stock the price source
+    does not answer for is taken for stopped only at the third (tracker.STOPPED_SCANS)."""
+    for _ in range(n):
+        prior = tracker.evaluate(led, history, spy, prior, **k)
+    return prior
+
+
 def test_entry_is_next_trading_day_close():
     st, spy = series(0.01), series(0.0)
     d0 = st.index[-30]

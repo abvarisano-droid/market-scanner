@@ -243,7 +243,9 @@
     function count(n) {
       return Number.isInteger(n) && n >= 0 ? n.toLocaleString() + (n === 1 ? " stock" : " stocks") : "count unknown";
     }
-    return d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " list unavailable on " + esc(x.date) + ", this scan ran without it (" + count(S.latest.funnel.mispricing.universe) + " in the scan).</p>"; }).join("") +
+    var inc = STALE.incompleteNote(S.latest && S.latest.incomplete);
+    return (inc ? '<p class="note incnote" role="status">' + esc(inc) + "</p>" : "") +
+      d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " list unavailable on " + esc(x.date) + ", this scan ran without it (" + count(S.latest.funnel.mispricing.universe) + " in the scan).</p>"; }).join("") +
       fb.map(function (x) {
         var what = x.source === "cache" ? "its saved list from " + esc(x.asof || "an earlier date") + (x.stale ? ", which may be out of date" : "") : "a short backup list of its largest names, not the full index";
         return '<p class="note fbnote' + (x.stale ? " stale-note" : "") + '" role="status">' + (x.stale ? "<b>Stale:</b> " : "") + esc(x.name) + " live list unavailable on " + esc(x.date) + ", this scan used " + what + " (" + count(x.count) + ").</p>";

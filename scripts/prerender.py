@@ -77,6 +77,10 @@ def kpis(summary):
 
 def stale_notes(summary):
     out = []
+    inc = summary.get("incomplete")
+    note = inc.get("note") if isinstance(inc, dict) else None
+    if isinstance(note, str) and note:
+        out.append(f'<p class="note incnote" role="status">{esc(note)}</p>')
     for x in summary.get("universe_fallbacks") or []:
         if not x.get("stale") or not x.get("name"):
             continue
