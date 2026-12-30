@@ -265,6 +265,14 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
                      "note": "Track record unavailable for this run."}
         ledger_rows = []
 
+    if marked:  # a forced rerun whose prices were refused: a complete scan of the same date stays as it is
+        try:
+            last = json.loads(LATEST.read_text())
+        except (OSError, ValueError):
+            last = {}
+        if last.get("date") == asof.date().isoformat() and not last.get("incomplete"):
+            raise RuntimeError(f"a complete scan of {last['date']} is already in: this incomplete run publishes nothing")
+
     try:  # 3 year candles for every called ticker: one extra batched download of about 70 names
         called = sorted(set(led["ticker"])) if ledger_rows else []
         cur = {t: table.loc[t, "currency"] for t in called if t in table.index and "currency" in table}

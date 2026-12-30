@@ -3,7 +3,9 @@ against the close of its entry session on its own exchange. The record shown cou
 the scorecard data also holds the figures without the marked calls. The call log is never changed. No network."""
 import json
 import os
+import shutil
 import subprocess
+import sys
 
 import pandas as pd
 import pytest
@@ -194,3 +196,36 @@ def test_calls_built_on_older_prices_are_counted_and_marked(tmp_path, monkeypatc
     t = export_site.build_track(scan_of(two_calls()), sample=False)
     assert [(o["prices_of"], o["calls"], o["tickers"]) for o in t["published_late"]["old_prices"]] == [("2026-01-02", 2, ["GOOD", "LATE"])]
     assert all(g["prices_of"] == "2026-01-02" for g in t["graded"])
+
+
+def test_a_shallow_clone_is_refused(tmp_path):
+    """A shallow clone dates every row with its one commit: that would mark calls late that were not."""
+    full, shallow = tmp_path / "full", tmp_path / "shallow"
+    for part in ("scanner", "scripts"):
+        shutil.copytree(pipeline.ROOT / part, full / part, ignore=shutil.ignore_patterns("__pycache__"))
+    (full / "data").mkdir()
+    (full / "data" / "picks.csv").write_text("date,ticker,lens,run_id\n2026-12-22,AAPL,swing,1\n")
+    git(full, "init", "-q")
+    for msg in ("one", "two"):
+        git(full, "add", "-A"); git(full, "commit", "-qm", msg, "--allow-empty")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", full.as_uri(), str(shallow)], check=True)
+    r = subprocess.run([sys.executable, "-B", "scripts/published_from_git.py"], cwd=shallow, capture_output=True, text=True)
+    assert r.returncode == 1 and "shallow" in r.stderr, r.stdout + r.stderr
+    assert not (shallow / "data" / "published.csv").exists()
+
+
+def test_the_nightly_scan_dates_calls_from_main_before_the_export():
+    import yaml
+    scan = yaml.safe_load((pipeline.ROOT / ".github" / "workflows" / "daily-scan.yml").read_text())["jobs"]["scan"]
+    checkout = scan["steps"][0]
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert checkout["with"] == {"persist-credentials": False, "fetch-depth": 0}
+    runs = [s.get("run", "").strip() for s in scan["steps"]]
+    at = runs.index("python scripts/published_from_git.py --ref HEAD")
+    assert runs.index("python -m scanner.watchdog --accept-scan") < at < runs.index("python scripts/export_site.py")
+    assert "continue-on-error" not in scan["steps"][at] and "if" not in scan["steps"][at]
+
+
+def test_the_weekly_table_note_says_it_groups_by_scan_date():
+    app = (pipeline.ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    assert "group calls by scan date" in app and "group calls by publication date" not in app

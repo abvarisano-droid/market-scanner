@@ -81,6 +81,11 @@ def stale_notes(summary):
     note = inc.get("note") if isinstance(inc, dict) else None
     if isinstance(note, str) and note:
         out.append(f'<p class="note incnote" role="status">{esc(note)}</p>')
+    for x in summary.get("dropped_baskets") or []:  # word for word the sentence of dropNote() in site/app.js
+        uni = (((summary.get("funnel") or {}).get("mispricing")) or {}).get("universe")
+        count = f"{uni:,} stock{'' if uni == 1 else 's'}" if n(uni) else "count unknown"
+        out.append(f'<p class="note dropnote" role="status">{esc(x.get("name"))} had no usable stocks on '
+                   f'{esc(x.get("date"))}, this scan ran without it ({count} in the scan).</p>')
     for x in summary.get("universe_fallbacks") or []:
         if not x.get("stale") or not x.get("name"):
             continue

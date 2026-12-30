@@ -253,7 +253,7 @@
     }
     var inc = STALE.incompleteNote(S.latest && S.latest.incomplete);
     return (inc ? '<p class="note incnote" role="status">' + esc(inc) + "</p>" : "") +
-      d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " list unavailable on " + esc(x.date) + ", this scan ran without it (" + count(S.latest.funnel.mispricing.universe) + " in the scan).</p>"; }).join("") +
+      d.map(function (x) { return '<p class="note dropnote" role="status">' + esc(x.name) + " had no usable stocks on " + esc(x.date) + ", this scan ran without it (" + count(S.latest.funnel.mispricing.universe) + " in the scan).</p>"; }).join("") +
       fb.map(function (x) {
         var what = x.source === "cache" ? "its saved list from " + esc(x.asof || "an earlier date") + (x.stale ? ", which may be out of date" : "") : "a short backup list of its largest names, not the full index";
         return '<p class="note fbnote' + (x.stale ? " stale-note" : "") + '" role="status">' + (x.stale ? "<b>Stale:</b> " : "") + esc(x.name) + " live list unavailable on " + esc(x.date) + ", this scan used " + what + " (" + count(x.count) + ").</p>";
@@ -322,8 +322,8 @@
     var kept = app.querySelector("[data-prerender]"), old = document.getElementById("landing-live");
     if (old) old.remove();
     var notes = kept && kept.querySelector("[data-scan-notes]");
-    /* Keep the first paint when the same fallback is already visible. Repainting it delays LCP. */
-    if (notes && ((L.dropped_baskets || []).length || notes.dataset.scanNotes !== JSON.stringify(L.universe_fallbacks || []))) {
+    /* Keep the first paint when the same notes are already visible. Repainting it delays LCP. */
+    if (notes && (notes.querySelectorAll(".dropnote").length !== (L.dropped_baskets || []).length || notes.dataset.scanNotes !== JSON.stringify(L.universe_fallbacks || []))) {
       notes.innerHTML = dropNote();
     }
     var html =
@@ -671,7 +671,7 @@
     var fixed = C && W && W.hit_rate_pct != null ? '<p class="note" id="correction">Corrected on ' + day(C.date) + ", " + C.date.slice(0, 4) + ": repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as " + C.old_hit_rate_pct + "% of " + C.old_graded + " calls, is " + W.hit_rate_pct + "% of " + W.graded + " separate bets as of " + day(T.asof) + ", " + T.asof.slice(0, 4) + ".</p>" : "";
     app.innerHTML = '<section class="hero"><h1>Track record</h1>' + fixed +
       '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views, with the same rules as the record below: a hit beat the S&amp;P 500' + costs(T.round_trip_pct) + ', and a repeat call counts once. ' + esc(T.note) + ' Not investment advice.</p>' +
-      '<p class="note">Weeks start Monday and group calls by publication date. Each view counts separately. A rate appears only when every call has a five-day grade.</p>' + lateNote(T) +
+      '<p class="note">Weeks start Monday and group calls by scan date. Each view counts separately. A rate appears only when every call has a five-day grade.</p>' + lateNote(T) +
       '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
       '<h2>How calls are graded</h2>' +
       '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the first close after the signal date on a day when both the stock and the S&amp;P 500 closed, over 5, 20 and 60 trading days. A Bullish call counts as a hit if it beats the index' + costs(T.round_trip_pct) + '; a Bearish call if it lags' + (costs(T.round_trip_pct) && ' by more than that') + '. A repeat call on the same name and direction inside the window of a call already counted is the same bet, so the graded count is separate bets. A call on a stock that stops trading is graded at its last real closing price, held flat to the end of the window; if the price source lost the entry price, the first later close we logged is the entry, marked late entry; if no closing price after the call is known, it counts as a miss.' + ungradedNote(T.ungraded_overdue) + '</p>'  +

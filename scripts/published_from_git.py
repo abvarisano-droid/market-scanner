@@ -7,7 +7,8 @@ is derived data: data/picks.csv is only read, never changed.
 
     python scripts/published_from_git.py [--ref HEAD]
 
-Needs the full history (the nightly checkout is shallow): run it in a full clone. Local only, no network.
+Needs the full history, so it refuses a shallow clone; the nightly scan checks out with fetch-depth 0.
+Local only, no network.
 """
 from __future__ import annotations
 
@@ -51,6 +52,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ref", default="HEAD")
     a = ap.parse_args(argv)
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        print("shallow clone: its one commit would date every call, so nothing is written (fetch the full history)",
+              file=sys.stderr)
+        return 1
     seen = first_seen(a.ref)
     pub = tracker.load_published()
     led = tracker.load()

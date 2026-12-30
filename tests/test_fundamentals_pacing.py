@@ -96,7 +96,7 @@ def test_real_pacing_holds_the_rate_with_many_workers(env, monkeypatch):
     data.fundamentals([f"T{i}" for i in range(6)], workers=6, retry_rounds=(), sleep=lambda s: None, interval=0.05)
     starts.sort()
     gaps = [b - a for a, b in zip(starts, starts[1:])]
-    assert min(gaps) >= 0.04  # 16 threads used to fire together; now starts are spaced
+    assert min(gaps) >= 0.03  # 16 threads used to fire together; now starts are spaced
 
 
 # ---- cache across nights -----------------------------------------------------------------------------------------

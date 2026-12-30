@@ -253,7 +253,7 @@ test("dropped and reduced baskets report coverage without inventing missing coun
       {name:"Backup",date:next,source:"builtin"}]};
   for (const hash of ["", "#/scan"]) {
     const p = await boot({hash,files:{summary:()=>data}});
-    assert.match(p.app.innerHTML,/Small list unavailable[^<]*1 stock/);
+    assert.match(p.app.innerHTML,/Small had no usable stocks[^<]*1 stock/);
     assert.match(p.app.innerHTML,/Saved live list unavailable[^<]*12 stocks/);
     assert.match(p.app.innerHTML,/Backup live list unavailable[^<]*count unknown/);
   }

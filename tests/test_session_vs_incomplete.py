@@ -127,8 +127,10 @@ def test_late_and_repeated_runs_for_a_logged_date_add_nothing(tmp_path, monkeypa
     monkeypatch.setenv("SCAN_SESSION", END)
     prices, _ = source(refuse=["GONE", *universe.FALLBACK["Dow Jones"][:20]])
     monkeypatch.setattr(data, "prices", prices)
-    late = pipeline.run(indexes=DOW, live_constituents=False)
-    assert late["date"] == END and late["incomplete"]
+    complete = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    with pytest.raises(RuntimeError, match="complete scan of " + END):  # it never goes over a complete scan of its date
+        pipeline.run(indexes=DOW, live_constituents=False)
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == complete
     assert ledger_rows() == logged and gone()["silent_scans"] == count
 
     # a late run with no SCAN_SESSION labels the newest closed session; the data stops at 10-30, so it stops

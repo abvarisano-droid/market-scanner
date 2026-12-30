@@ -53,7 +53,7 @@ def test_note_only_when_dropped(tmp_path, flag):
                     n = pg.locator(".dropnote").count()
                     assert n == (1 if flag else 0), (w, hash_)
                     if flag:
-                        assert pg.locator(".dropnote").inner_text() == f"Russell 2000 list unavailable on {asof}, this scan ran without it ({universe:,} stocks in the scan)."
+                        assert pg.locator(".dropnote").inner_text() == f"Russell 2000 had no usable stocks on {asof}, this scan ran without it ({universe:,} stocks in the scan)."
                     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (w, hash_)
                 assert errs == [], errs
             br.close()
@@ -125,6 +125,40 @@ def test_today_snapshot_matches_daily_scan(tmp_path, matching):
                 assert pg.locator(".pr-setups").count() == (3 if matching else 0)
                 assert pg.locator("#lf").count() == 1
                 assert pg.locator(".fbnote").count() == 0
+            br.close()
+    finally:
+        srv.shutdown()
+
+
+def test_the_first_paint_already_says_it_and_is_kept(tmp_path):
+    """The built page holds the dropped-stocks sentence, so the script does not repaint the notes and shift the page."""
+    from scripts import prerender
+    root, asof = _site(tmp_path, True)
+    summary = json.loads((root / "data" / "summary.json").read_text())
+    summary["incomplete"] = {"note": "The scan is incomplete."}
+    summary["universe_fallbacks"] = [{"name": "Nasdaq 100", "source": "cache", "count": 100, "asof": "2026-10-01",
+                                      "stale": True, "date": asof}]
+    (root / "data" / "summary.json").write_text(json.dumps(summary))
+    universe = summary["funnel"]["mispricing"]["universe"]
+    sentence = f"Russell 2000 had no usable stocks on {asof}, this scan ran without it ({universe:,} stocks in the scan)."
+    built = prerender.build(summary, {})
+    assert built.count(f'<p class="note dropnote" role="status">{sentence}</p>') == 1
+    assert built.index("incnote") < built.index("dropnote") < built.index("fbnote")
+    assert prerender.run(site_dir=root)
+    index = root / "index.html"
+    index.write_text(index.read_text().replace('class="note dropnote"', 'data-first class="note dropnote"'))
+    srv = _serve(root)
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                br = p.chromium.launch()
+            except Exception as exc:
+                pytest.skip(f"no browser: {exc}")
+            pg = br.new_page(viewport={"width": 390, "height": 844})
+            pg.goto(f"http://127.0.0.1:{srv.server_port}/")
+            pg.wait_for_selector("#lf")
+            assert pg.locator(".dropnote").count() == 1
+            assert pg.locator(".dropnote[data-first]").count() == 1  # the first paint itself, not a repaint
             br.close()
     finally:
         srv.shutdown()
