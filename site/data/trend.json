@@ -9,15 +9,15 @@
   "since": "2026-12-11"
  },
  "us": {
-  "n": 2241,
+  "n": 2239,
   "above_200": 40.4,
-  "near_high": 3.9,
+  "near_high": 3.8,
   "near_low": 1.9,
-  "net_highs": 2.0,
-  "up_1d": 41.6,
-  "up_1m": 46.5,
-  "median_1m": -1.02,
-  "median_3m": -4.54
+  "net_highs": 1.9,
+  "up_1d": 41.7,
+  "up_1m": 46.4,
+  "median_1m": -1.08,
+  "median_3m": -4.6
  },
  "groups": {
   "S&P 500": {
@@ -32,15 +32,15 @@
    "median_3m": 6.3
   },
   "Russell 2000": {
-   "n": 1728,
+   "n": 1726,
    "above_200": 34.4,
    "near_high": 2.8,
    "near_low": 2.4,
    "net_highs": 0.4,
    "up_1d": 39.5,
-   "up_1m": 44.7,
-   "median_1m": -1.94,
-   "median_3m": -8.44
+   "up_1m": 44.6,
+   "median_1m": -1.95,
+   "median_3m": -8.52
   },
   "International": {
    "n": 137,
@@ -99,10 +99,10 @@
   },
   {
    "sector": "Healthcare",
-   "n": 439,
-   "above_200": 48.1,
+   "n": 438,
+   "above_200": 47.9,
    "median_1m": -0.44,
-   "median_3m": -3.58
+   "median_3m": -3.59
   },
   {
    "sector": "Energy",
@@ -113,10 +113,10 @@
   },
   {
    "sector": "Technology",
-   "n": 322,
-   "above_200": 43.5,
-   "median_1m": 5.61,
-   "median_3m": -7.52
+   "n": 321,
+   "above_200": 43.3,
+   "median_1m": 5.63,
+   "median_3m": -7.77
   },
   {
    "sector": "Financial Services",
@@ -664,8 +664,8 @@
    "date": "2026-12-28",
    "regime": "Mixed",
    "us_above_200": 40.4,
-   "us_net_highs": 2.0,
-   "us_up_1m": 46.5,
+   "us_net_highs": 1.9,
+   "us_up_1m": 46.4,
    "sp500_above_200": 61.0,
    "r2k_above_200": 34.4,
    "intl_above_200": 51.1,

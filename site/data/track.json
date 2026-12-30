@@ -38,22 +38,22 @@
    "calls": 870,
    "windows": {
     "20": {
-     "avg_excess_pct": 0.77,
-     "ci_high_pct": 58.0,
-     "ci_low_pct": 45.9,
-     "graded": 258,
-     "graded_calls": 325,
-     "hit_rate_pct": 51.9,
-     "hits": 134
+     "avg_excess_pct": 1.07,
+     "ci_high_pct": 58.1,
+     "ci_low_pct": 46.1,
+     "graded": 259,
+     "graded_calls": 329,
+     "hit_rate_pct": 52.1,
+     "hits": 135
     },
     "5": {
-     "avg_excess_pct": 0.51,
-     "ci_high_pct": 54.9,
-     "ci_low_pct": 46.4,
-     "graded": 537,
-     "graded_calls": 685,
-     "hit_rate_pct": 50.7,
-     "hits": 272
+     "avg_excess_pct": 0.66,
+     "ci_high_pct": 54.8,
+     "ci_low_pct": 46.3,
+     "graded": 540,
+     "graded_calls": 690,
+     "hit_rate_pct": 50.6,
+     "hits": 273
     },
     "60": {
      "avg_excess_pct": null,
@@ -71,21 +71,21 @@
    "windows": {
     "20": {
      "avg_excess_pct": 1.56,
-     "ci_high_pct": 61.1,
-     "ci_low_pct": 44.1,
-     "graded": 129,
-     "graded_calls": 325,
-     "hit_rate_pct": 52.7,
-     "hits": 68
+     "ci_high_pct": 61.4,
+     "ci_low_pct": 44.5,
+     "graded": 130,
+     "graded_calls": 328,
+     "hit_rate_pct": 53.1,
+     "hits": 69
     },
     "5": {
-     "avg_excess_pct": 0.72,
-     "ci_high_pct": 57.7,
-     "ci_low_pct": 46.9,
-     "graded": 321,
-     "graded_calls": 685,
-     "hit_rate_pct": 52.3,
-     "hits": 168
+     "avg_excess_pct": 0.73,
+     "ci_high_pct": 58.1,
+     "ci_low_pct": 47.3,
+     "graded": 324,
+     "graded_calls": 690,
+     "hit_rate_pct": 52.8,
+     "hits": 171
     },
     "60": {
      "avg_excess_pct": null,
@@ -2823,13 +2823,13 @@
  },
  "min_days": 60,
  "note": "Only 39 trading days of calls so far (need 60). Treat results as noise.",
- "pending": 479,
+ "pending": 469,
  "round_trip_pct": 0.3,
  "rule_version": 2,
  "sample": false,
  "status": "still noise",
  "trading_days": 39,
- "ungraded_overdue": 10,
+ "ungraded_overdue": 0,
  "windows": [
   5,
   20,
