@@ -323,7 +323,8 @@
     if (old) old.remove();
     var notes = kept && kept.querySelector("[data-scan-notes]");
     /* Keep the first paint when the same notes are already visible. Repainting it delays LCP. */
-    if (notes && (notes.querySelectorAll(".dropnote").length !== (L.dropped_baskets || []).length || notes.dataset.scanNotes !== JSON.stringify(L.universe_fallbacks || []))) {
+    var drop = L.dropped_baskets || [], shown = notes ? notes.querySelectorAll(".dropnote") : [];
+    if (notes && (shown.length !== drop.length || drop.some(function (x, i) { return shown[i].textContent.indexOf(x.name + " had no usable stocks on " + x.date) !== 0; }) || notes.dataset.scanNotes !== JSON.stringify(L.universe_fallbacks || []))) {
       notes.innerHTML = dropNote();
     }
     var html =

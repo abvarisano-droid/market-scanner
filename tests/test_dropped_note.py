@@ -162,3 +162,27 @@ def test_the_first_paint_already_says_it_and_is_kept(tmp_path):
             br.close()
     finally:
         srv.shutdown()
+
+
+def test_a_built_note_for_another_basket_is_repainted(tmp_path):
+    """The same number of notes is not the same notes: a page built for another basket shows the data's sentence."""
+    from scripts import prerender
+    root, asof = _site(tmp_path, True)
+    summary = json.loads((root / "data" / "summary.json").read_text())
+    index = root / "index.html"
+    index.write_text(prerender.fill(index.read_text(), {**summary, "dropped_baskets": [{"name": "KOSPI (Korea)", "date": asof}]}, {}))
+    srv = _serve(root)
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                br = p.chromium.launch()
+            except Exception as exc:
+                pytest.skip(f"no browser: {exc}")
+            pg = br.new_page(viewport={"width": 390, "height": 844})
+            pg.goto(f"http://127.0.0.1:{srv.server_port}/")
+            pg.wait_for_selector("#lf")
+            assert pg.locator(".dropnote").all_inner_texts()[0].startswith("Russell 2000 had no usable stocks")
+            assert pg.locator(".dropnote").count() == 1
+            br.close()
+    finally:
+        srv.shutdown()
