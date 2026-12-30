@@ -94,6 +94,32 @@ def test_reserved_height_holds_at_every_width(open_page, width):
     assert grew <= 0, f"content is {grew}px taller than the reserved height"
 
 
+def names_by_length():
+    stocks = json.loads((SITE / "data" / "v5.json").read_text())["stocks"]
+    names = sorted((s["name"] for s in stocks.values() if s.get("name")), key=lambda n: (len(n), n))
+    return {"shortest": names[0], "longest": names[-1]}
+
+
+@pytest.mark.parametrize("which", ["shortest", "longest"])
+@pytest.mark.parametrize("width", [320, 360, 375, 390, 600, 768, 899, 900, 1024, 1600])
+def test_reserved_height_holds_for_any_company_name(open_page, width, which):
+    """The featured stock changes with the night's data, so every name in it has to fit the reserved height."""
+    name = names_by_length()[which]
+
+    def rename(route):
+        body = route.fetch().json()
+        for stock in body["stocks"].values():
+            stock["name"] = name
+        route.fulfill(json=body)
+    pg = open_page(width, 900, before=lambda p: p.route("**/data/v5.json*", rename))
+    drawn(pg)
+    assert pg.locator("#tmt > span").first.text_content() == name, "the full name, not a cut one"
+    assert pg.locator("#tmt > span").first.evaluate("e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflow == 'visible'")
+    assert pg.evaluate("window.__cls") == 0
+    grew = pg.evaluate("(() => { const h = document.getElementById('tmhost'); return h.offsetHeight - parseFloat(getComputedStyle(h).minHeight); })()")
+    assert grew <= 0, f"content is {grew}px taller than the reserved height"
+
+
 def test_real_numbers_and_honest_labels_are_visible(open_page):
     pg = open_page()
     drawn(pg)
