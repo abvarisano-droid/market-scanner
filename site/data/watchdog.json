@@ -1,14 +1,12 @@
 {
- "checked_at": "2026-12-29T20:44:12Z",
- "missed": [
-  "2026-12-28"
- ],
- "status": "missed",
- "market_date": "2026-12-28",
- "last_scan": "2026-12-24",
- "catch_up": true,
+ "checked_at": "2026-12-30T20:11:13Z",
+ "missed": [],
+ "status": "ok",
+ "market_date": "2026-12-29",
+ "last_scan": "2026-12-29",
+ "catch_up": false,
  "arb": {
-  "as_of": "2026-12-24",
+  "as_of": "2026-12-29",
   "stale": false
  }
 }
