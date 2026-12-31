@@ -113,18 +113,22 @@ def remote_branch_exists(d: date, run=subprocess.run) -> bool:
 def scan_branch_state(d: date, run=None) -> str:
     """"pending" when bot/daily-scan-<d> exists and has an open pull request into main, "abandoned" when the branch
     exists without one (a run pushed it, then failed before the pull request was opened), "none" when there is no
-    branch. A failed pull request lookup counts as abandoned: a failed lookup must never block a scan. Two scans never
+    branch. Two failed pull request lookups count as abandoned: a failed lookup must never block a scan. Two scans never
     write at once all the same: the whole daily-scan run is one workflow-level concurrency group, so the gate only
     ever sees a branch whose run has ended, and the next scan replaces it (FORCE=1)."""
     run = run or subprocess.run
     if not remote_branch_exists(d, run=run):
         return "none"
-    try:
-        r = run(["gh", "pr", "list", "--head", f"bot/daily-scan-{d.isoformat()}", "--base", "main", "--state", "open",
-                 "--json", "number", "--jq", ".[0].number // empty"], cwd=ROOT, capture_output=True, text=True, timeout=30)
-    except Exception:
-        return "abandoned"
-    return "pending" if r.returncode == 0 and (r.stdout or "").strip() else "abandoned"
+    cmd = ["gh", "pr", "list", "--head", f"bot/daily-scan-{d.isoformat()}", "--base", "main", "--state", "open",
+           "--json", "number,isCrossRepository", "--jq", "map(select(.isCrossRepository == false)) | .[0].number // empty"]
+    for _ in range(2):
+        try:
+            r = run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=30)
+        except Exception:
+            continue
+        if r.returncode == 0:
+            return "pending" if (r.stdout or "").strip() else "abandoned"
+    return "abandoned"
 
 
 def pending_pull_request(d: date, run=None) -> bool:

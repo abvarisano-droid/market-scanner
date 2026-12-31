@@ -185,3 +185,11 @@ def test_merge_only_mode_still_rejects_a_bad_branch():
 def test_merge_only_failure_is_loud():
     r, _ = run_script(base(GH_LIST_OUT="57", MERGE_ONLY="1", TITLE="", GH_MERGE_FAIL="1"))
     assert r.returncode != 0 and "::error::" in r.stdout + r.stderr
+
+
+def test_find_pr_filters_out_forks_before_picking_a_number():
+    r, calls = run_script(base(GH_LIST_OUT="57"))
+    assert r.returncode == 0
+    query = next(c for c in calls if c.startswith("gh pr list"))
+    assert "--json number,isCrossRepository" in query
+    assert "map(select(.isCrossRepository == false)) | .[0].number" in query

@@ -113,3 +113,34 @@ def test_good_or_missing_arb_file_is_unchanged(tmp_path, monkeypatch):
     assert rep["arb"] == {"as_of": "2026-10-29", "stale": False}
     _, rep, _ = _cli_report(tmp_path / "b", monkeypatch, None)
     assert "arb" not in rep
+
+
+def test_fork_pr_with_same_head_is_not_pending():
+    run, calls = fake(True, "")
+    assert watchdog.scan_branch_state(D, run=run) == "abandoned"
+    assert len(calls) == 2
+    cmd = calls[1]
+    assert "isCrossRepository" in cmd[cmd.index("--json") + 1].split(",")
+    assert "map(select(.isCrossRepository == false)) | .[0].number" in cmd[cmd.index("--jq") + 1]
+
+
+def test_transient_lookup_failure_retries_once():
+    for error in (TimeoutError(), Done(1)):
+        run, calls = fake(True, "17")
+
+        def lookup(cmd, **kwargs):
+            result = run(cmd, **kwargs)
+            if len(calls) == 2:
+                if isinstance(error, Exception):
+                    raise error
+                return error
+            return result
+
+        assert watchdog.scan_branch_state(D, run=lookup) == "pending"
+        assert len(calls) == 3 and calls[1] == calls[2]
+
+
+def test_two_lookup_failures_allow_backup():
+    run, calls = fake(True, None)
+    assert watchdog.scan_branch_state(D, run=run) == "abandoned"
+    assert len(calls) == 3 and calls[1] == calls[2]
