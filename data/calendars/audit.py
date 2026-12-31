@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 MARKET = {
     "TO": "tsx", "SA": "b3", "L": "lse", "DE": "xetra", "PA": "paris",
     "AS": "amsterdam", "MC": "madrid", "MI": "milan", "HE": "helsinki",
-    "T": "tokyo", "HK": "hkex", "SS": "shanghai", "NS": "nse", "AX": "asx", "KS": "krx",
+    "T": "tokyo", "HK": "hkex", "SS": "shanghai", "NS": "nse", "AX": "asx", "KS": "krx", "KQ": "krx",
 }
 
 
