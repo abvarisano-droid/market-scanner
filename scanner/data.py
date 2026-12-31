@@ -27,7 +27,7 @@ DOWNLOAD_TIMEOUT = 60  # seconds per call (passed to yfinance)
 DOWNLOAD_BUDGET = 25 * 60  # stop starting new chunks after this many seconds in total
 
 
-def _split(raw: pd.DataFrame, chunk: list[str]) -> dict[str, pd.DataFrame]:
+def _split(raw: pd.DataFrame, chunk: list[str], bad_values: set[str]) -> dict[str, pd.DataFrame]:
     out = {}
     multi = isinstance(raw.columns, pd.MultiIndex)
     if not multi and len(chunk) != 1:
@@ -39,8 +39,10 @@ def _split(raw: pd.DataFrame, chunk: list[str]) -> dict[str, pd.DataFrame]:
         except KeyError:
             continue
         close = df["Close"]
-        if (len(df) > 30 and pd.api.types.is_numeric_dtype(close)
-                and (close > 0).all() and (close < float("inf")).all()):
+        if len(close) and not (pd.api.types.is_numeric_dtype(close)
+                               and (close > 0).all() and (close < float("inf")).all()):
+            bad_values.add(t)
+        elif len(df) > 30:
             out[t] = df
     return out
 
@@ -48,6 +50,10 @@ def _split(raw: pd.DataFrame, chunk: list[str]) -> dict[str, pd.DataFrame]:
 class PriceMap(dict):
     """{ticker: OHLCV frame}, plus `fetch`: how many tickers were asked for, delivered and refused."""
     fetch: dict = {}
+
+    def __init__(self):
+        super().__init__()
+        self.bad_values: set[str] = set()  # a rejected close is not evidence that trading stopped
 
 
 def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
@@ -77,7 +83,7 @@ def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
             try:
                 raw = yf.download(chunk, period=period, interval="1d", group_by="ticker", auto_adjust=True,
                                   progress=False, threads=True, timeout=DOWNLOAD_TIMEOUT)
-                out.update(_split(raw, chunk))
+                out.update(_split(raw, chunk, out.bad_values))
                 break
             except Exception as exc:
                 log.warning("batch %d-%d attempt %d failed: %s", i, i + len(chunk), attempt, exc)

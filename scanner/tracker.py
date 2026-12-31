@@ -129,7 +129,7 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
 
 
 def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None,
-                   incomplete: bool = False) -> None:
+                   incomplete: bool = False, bad_values: set[str] | None = None) -> None:
     """Fill in `out` the windows that ended after a stock's last close, so a stock that stopped trading stays in the
     record. Its return runs to the last real close and is flat from there; SPY runs to the end of the window.
 
@@ -158,7 +158,12 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
         p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
         if gone:
             count = p.get("silent_scans")  # absent in ledgers from before the count existed
-            out["silent_scans"][i] = (int(count) if known(count) else 0) + (not incomplete and not again)
+            out["silent_scans"][i] = int(count) if known(count) else 0
+            if bad_values and r["ticker"] in bad_values:
+                _keep_published(out, i, p, known)
+                continue
+            if not incomplete and not again:
+                out["silent_scans"][i] += 1
         if not sg or r.get("entry_rule") != NEXT_CLOSE or not gone and (bench.index > s.index[-1]).sum() < SILENT:
             continue
         later = bench.index[bench.index > r["date"]]
@@ -217,7 +222,7 @@ def _keep_published(out: dict, i: int, p: dict, known) -> None:
 
 
 def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
-             prior: pd.DataFrame | None = None, incomplete: bool = False) -> pd.DataFrame:
+             prior: pd.DataFrame | None = None, incomplete: bool = False, bad_values: set[str] | None = None) -> pd.DataFrame:
     """history: {ticker: close series indexed by date}. prior: the last scan's result of this function, for stocks the
     price source no longer knows. incomplete: tonight's scan was refused too many prices, so a stock missing from
     history is not taken for stopped (_grade_stopped). Returns ledger with outcome columns."""
@@ -269,7 +274,7 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
     if len(bench):
         out["late_entry"], out["silent_scans"] = [None] * len(led), [0] * len(led)
-        _grade_stopped(led, out, hist, bench, prior, incomplete)
+        _grade_stopped(led, out, hist, bench, prior, incomplete, bad_values)
     for k, v in out.items():
         led[k] = v
     return led

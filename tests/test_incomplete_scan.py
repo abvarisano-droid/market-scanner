@@ -568,3 +568,46 @@ def test_unusable_closes_do_not_count_as_delivered(monkeypatch, bad):
     got = data.prices(["AAA", "SPY"])
     assert set(got) == {"SPY"}
     assert got.fetch["refused"] == 1
+
+
+@pytest.mark.parametrize("bad,source", [(0, "main"), (-1, "late"), (float("inf"), "both")])
+def test_bad_close_holds_grade_beside_stopped_stock(tmp_path, monkeypatch, bad, source):
+    import yfinance
+    from scanner import tracker, universe
+
+    prices = data.prices
+    patch_engine(monkeypatch, tmp_path)
+    monkeypatch.setattr(data, "prices", prices)
+    live = universe.FALLBACK["Dow Jones"][0]
+    led = tracker.log_picks([{"ticker": t, "call": "Bullish", "price": 10., "lens": "swing"}
+                             for t in (live, "GONE")], 100., today="2026-08-03")
+    bars = fake_prices([live, "SPY"])
+    prior = tracker.evaluate(led, {live: bars[live].Close.loc[:"2026-08-17"]}, bars["SPY"].Close.loc[:"2026-08-17"])
+    published = pipeline._clean_records(prior[prior.ticker == live])[0]
+    assert published["hit_5d"] is not None and published["hit_20d"] is None
+    pipeline.LATEST.write_text(json.dumps({"ledger": [published]}, default=str))
+
+    def download(chunk, period, **kwargs):
+        frames = fake_prices(chunk)
+        if "GONE" in frames:
+            frames["GONE"][:] = float("nan")
+        if live in frames:
+            if source in ("both", "main" if period == "2y" else "late"):
+                frames[live].loc[frames[live].index[40], "Close"] = bad
+            else:
+                frames[live][:] = float("nan")
+        return pd.concat(frames, axis=1)
+
+    monkeypatch.setattr(yfinance, "download", download)
+    nights = []
+    for cut in (3, 2, 1, 0):
+        pin_clock(monkeypatch, cut)
+        result = pipeline.run(indexes=["Dow Jones"], live_constituents=False)
+        assert result["incomplete"] is None
+        nights.append({r["ticker"]: r for r in result["ledger"] if str(r["date"]).startswith("2026-08-03")})
+    assert [n["GONE"]["silent_scans"] for n in nights] == [1, 2, 3, 4]
+    assert [n["GONE"]["hit_20d"] for n in nights] == [None, None, False, False]
+    assert [n[live]["silent_scans"] for n in nights] == [0] * 4
+    for night in nights:
+        for key in ("entry_date", "ret_now", "alpha_now", "ret_5d", "alpha_5d", "hit_5d", "hit_20d"):
+            assert night[live][key] == published[key]

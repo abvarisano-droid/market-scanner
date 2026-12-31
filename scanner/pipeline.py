@@ -178,6 +178,7 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
     price_map = data.prices(asked, period="2y")
     if universe.BENCHMARK not in price_map:  # refused in its batch, but the SPY check has the bar: not a stale session
         price_map[universe.BENCHMARK] = spy[universe.BENCHMARK]
+    bad_values = set(getattr(price_map, "bad_values", ()))
     arrived = set(price_map)
     price_fetch = {**getattr(price_map, "fetch", {}), **price_counts(asked, arrived)}
     asof = _asof(price_map, session=session)
@@ -238,6 +239,7 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
         missing = [t for t in prior["ticker"].unique() if t not in hist]
         if missing:
             late = data.prices(missing)
+            bad_values.update(getattr(late, "bad_values", ()))
             hist.update({t: d["Close"] for t, d in _cut(late, asof).items()})
             # a ticker that arrives now was not refused; failed_batches and skipped stay those of the main download
             price_fetch.update(price_counts(asked + missing, arrived | set(late)))
@@ -252,7 +254,7 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
                 tracker.record_published(ours, _now())
             except Exception as exc:  # derived data: the call log and the grades never depend on it
                 log.warning("publishing times not recorded (%s)", exc)
-        ev = tracker.evaluate(led, hist, bench, _last_grades(), incomplete=bool(marked))
+        ev = tracker.evaluate(led, hist, bench, _last_grades(), incomplete=bool(marked), bad_values=bad_values)
         try:
             ev = tracker.mark_published_late(ev, tracker.load_published())
         except Exception as exc:
