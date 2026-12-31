@@ -25,6 +25,7 @@ def feed(ticker, signal, entry, end):
 
 @pytest.mark.parametrize("ticker,signal,entry,end,ref", [
     ("X.TO", "06-30", "07-02", "07-09", "07-09"),  # Canada Day at entry
+    ("X.L", "08-27", "08-31", "09-07", "09-07"),  # UK bank holiday, then US Labor Day
     ("X.L", "07-02", "07-06", "07-13", "07-13"),  # NYSE shut July 5
     ("X.HK", "06-23", "06-24", "07-02", "07-02"),  # July 1 displaces exit
     ("X.L", "06-25", "06-28", "07-05", "07-02"),  # US holiday exit
@@ -52,11 +53,11 @@ def test_closed_day_traps(ticker, signal, entry, end, ref):
 
 
 @pytest.mark.parametrize("ticker,missing", [
-    ("X.L", "entry"), ("X.TO", "clipped"), ("X", "clipped"),
+    ("X.PA", "entry"), ("X.TO", "clipped"), ("X", "clipped"),
     ("X.HK", "exit"), ("X.T", "prior"), ("X.AX", "holiday"),
 ])
 def test_missing_benchmark(ticker, missing):
-    # London, Tokyo, Sydney and HK trade on US Labor Day. Toronto and NYSE do not.
+    # Paris, Tokyo, Sydney and HK trade on US Labor Day. Toronto and NYSE do not.
     local = ticker not in ("X", "X.TO")
     end = "09-06" if local else "09-07"
     call, stocks, spy = feed(ticker, "08-27", "08-30", end)

@@ -160,7 +160,8 @@ def _calendar(ticker: str, bench: pd.Series) -> pd.DatetimeIndex:
     if not suffix:
         if not len(bench):
             return bench.index
-        days = pd.bdate_range(bench.index[0], bench.index[-1])
+        first = min(bench.index[0], pd.Timestamp(exchanges.span("")[0]))
+        days = pd.bdate_range(first, bench.index[-1])
         return days[[watchdog.is_trading_day(d.date()) or (not exchanges.covers("", d.date()) and d in bench.index)
                      for d in days]]
     span = exchanges.span(suffix)
@@ -293,20 +294,16 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
                 out[k].append(p.get(k) if k in ("ret_now", "alpha_now", "entry_date", "entry_close") and _known(p.get(k))
                               else None)
             continue
-        if ed is not None and ed not in bench.index:
-            # _align may carry SPY forward after entry, never at entry itself.
-            blocked[i] = {h: f"the download lacks the SPY entry close of {ed:%Y-%m-%d}"
-                          for h, n in HORIZONS.items() if (bench.index > ed).sum() >= n}
-            for k in out:
-                out[k].append(p.get(k) if k in ("ret_now", "alpha_now") and _known(p.get(k)) else None)
-            continue
         # Entry is the first session of the stock's market after the signal on which SPY also closed. Stored once,
         # never moved, never replaced by a later close.
         hold = None
         if ed is None:
-            joint = cal[(cal > r["date"]) & cal.isin(bench.index)]
+            joint = cal[cal > r["date"]]
             if suffix:  # both markets open: a stray SPY row on a NYSE holiday is not an entry
                 joint = joint[[watchdog.is_trading_day(d.date()) for d in joint]]
+            elif not exchanges.covers("", r["date"].date()):
+                # Preserve the observed joint-close convention outside calendar coverage.
+                joint = joint[joint.isin(bench.index)]
             if not len(joint):
                 if ends:
                     blocked[i] = {h: ends for h, n in HORIZONS.items() if (bench.index > r["date"]).sum() > n}
@@ -317,7 +314,9 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         else:
             stored = True
         gone = s is None or len(s) == 0
-        if ed not in (() if gone else s.index):
+        if ed not in bench.index:
+            hold = f"the download lacks the SPY entry close of {ed:%Y-%m-%d}"
+        elif ed not in (() if gone else s.index):
             hold = (f"bad price data on {ed:%Y-%m-%d}" if ed in tb
                     else "no price for the stock in tonight's download" if gone
                     else f"the download lacks the entry close of {ed:%Y-%m-%d}")
