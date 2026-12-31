@@ -140,7 +140,8 @@ def _calendar(ticker: str, hist: dict, bench: pd.Series, bad: dict) -> pd.Dateti
         if not len(bench):
             return bench.index
         days = pd.bdate_range(bench.index[0], bench.index[-1])
-        return bench.index.union(pd.DatetimeIndex([d for d in days if watchdog.is_trading_day(d.date())]))
+        observed = bench.index[bench.index.weekday < 5]  # even a matching SPY row cannot make Saturday a session
+        return observed.union(pd.DatetimeIndex([d for d in days if watchdog.is_trading_day(d.date())]))
     days = [s.index for t, s in hist.items() if t.endswith("." + suffix)]
     days += [pd.DatetimeIndex(v) for t, v in bad.items() if t.endswith("." + suffix)]
     return pd.DatetimeIndex(sorted(set().union(*days))) if days else pd.DatetimeIndex([])
