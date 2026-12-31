@@ -360,3 +360,84 @@ def test_a_split_rescales_the_position_and_an_unclear_change_is_not_booked_as_a_
     odd = play("odd", feed({**up, "2027-01-04": (100, 202, 99, 202)}))  # only the close moved: no split explains it
     ex = pay(of(odd, "EXIT")[0])
     assert ex["history_unclear"] is True and ex["pnl"] == 0 == ex["return"] and not of(plain, "SPLIT")
+
+
+def test_the_backup_run_after_midnight_utc_counts_only_sessions_that_have_opened(tmp_path):
+    picks = [pick("2027-01-04", "AAA")]
+    journal_path, page = tmp_path / "journal.csv", tmp_path / "paper.json"
+    for night in ("2026-12-31T23:00:00", NIGHT1, "2027-01-05T03:47:00"):
+        book.nightly(journal_path, picks, pubs(picks), feed(), ts(night), page=page)
+    live = json.loads(page.read_text())["live"]
+    assert live["days_done"] == 1  # 5 January has not opened at 03:47 UTC
+    assert [r[0] for r in live["curve"]] == ["2027-01-04"]
+
+
+@pytest.mark.parametrize("gone", [("SPY",), ("SPY", "SSS", "AAA")])
+def test_without_the_feed_no_short_is_refused_by_the_limits_and_the_night_is_named(tmp_path, capsys, gone):
+    picks = [pick("2027-01-04", "SSS", "Bearish"), pick("2027-01-04", "AAA")]
+    journal_path = tmp_path / "journal.csv"
+    new = book.nightly(journal_path, picks, pubs(picks), feed(gone=gone), ts(NIGHT1))
+    reasons = {(r["ticker"], pay(r)["reason"]) for r in of(new, "SKIP")}
+    assert ("*", "gap: no prices") in reasons and ("SSS", "no prices: the short limits could not be measured") in reasons
+    assert not any(why.startswith("short refused") for _, why in reasons)
+    assert [r["ticker"] for r in of(new, "DECISION")] == ["AAA"]
+    assert "::warning title=Paper book::no prices" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name", ["journal.csv", "marks.csv"])
+def test_a_damaged_file_gets_its_own_warning_that_says_what_to_do(tmp_path, monkeypatch, capsys, name):
+    journal_path = tmp_path / "journal.csv"
+    picks = [pick("2027-01-04", "AAA")]
+    for night in (NIGHT1, "2027-01-07T23:00:00"):
+        book.nightly(journal_path, picks, pubs(picks), feed(), ts(night))
+    damaged = tmp_path / name
+    damaged.write_text(damaged.read_text().replace("AAA", "AAB", 1))
+    monkeypatch.setattr(book, "JOURNAL_PATH", journal_path)
+    monkeypatch.setattr(book, "PAGE_PATH", tmp_path / "paper.json")
+    monkeypatch.setattr(book, "load_inputs", lambda: ([], {}))
+    with pytest.raises(SystemExit) as stop:
+        book.main(["nightly"])
+    out = capsys.readouterr().out
+    assert stop.value.code == 3 and "will not repair itself" in out and "git log -- data/paper/book" in out
+    assert "next run" not in out
+    text = (book.config.ROOT / ".github/workflows/daily-scan.yml").read_text(encoding="utf-8")
+    assert '[ "$?" = 3 ] || echo "::warning title=Paper book::not updated tonight' in text
+
+
+@pytest.mark.parametrize("name", ["journal.csv", "marks.csv"])
+def test_the_log_check_catches_a_cut_tail_of_the_book_files(tmp_path, monkeypatch, capsys, name):
+    import importlib.util
+    import subprocess
+
+    spec = importlib.util.spec_from_file_location("check_call_log", book.config.ROOT / "scripts/check_call_log.py")
+    check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check)
+    cols = journal.COLS if name == "journal.csv" else book.MARK_COLS
+    rows = [["2027-01-0%d" % n, *["x"] * (len(cols) - 1)] for n in (4, 5)]
+    base = calllog.render(rows, cols)
+    (tmp_path / "data/paper/book").mkdir(parents=True)
+    (tmp_path / "data/paper/book" / name).write_text(calllog.render(rows[:1], cols))
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+
+    def git_show(args, **kw):
+        found = args[2].endswith(name)
+        return subprocess.CompletedProcess(args, 0 if found else 1, base if found else "", "")
+
+    monkeypatch.setattr(check.subprocess, "run", git_show)
+    monkeypatch.setattr("sys.argv", ["check", "--base", "main"])
+    assert check.main() == 1
+    assert f"{name}: 1 frozen rows were removed" in capsys.readouterr().out
+
+
+def test_page_data_lists_voided_picks_with_their_reason_and_company_names(tmp_path):
+    picks = [pick("2027-01-04", "AAA"), pick("2027-01-04", "BBB")]
+    journal_path, page = tmp_path / "journal.csv", tmp_path / "paper.json"
+    (tmp_path / "latest.json").write_text(json.dumps({"stocks": [{"ticker": "AAA", "name": "Triple A Inc."}]}))
+    late = pubs(picks)
+    book.nightly(journal_path, picks, late, feed(), ts(NIGHT1))
+    late[("2027-01-04", "BBB", "swing", "")] = ts("2027-01-06T00:00:00")  # merged after its planned open
+    book.nightly(journal_path, picks, late, feed(), ts(LATE), page=page, rebuilt_dir=tmp_path / "none")
+    live = json.loads(page.read_text())["live"]
+    assert [(v["ticker"], v["day"]) for v in live["voided"]] == [("BBB", "2027-01-05")]
+    assert live["voided"][0]["reason"].startswith("published after the planned open")
+    assert live["closed"][0]["name"] == "Triple A Inc."

@@ -46,7 +46,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.need == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60  # the scan may wait 15 minutes for the closed session's SPY bar (scanner/pipeline.py, FRESH_TRIES)
+    timeout-minutes: 70  # 45 for a slow night, 15 waiting for the closed session's SPY bar (scanner/pipeline.py, FRESH_TRIES), 8 for the paper book
     # main takes changes by pull request only: this job pushes bot/daily-scan-<date> and opens or updates its PR.
     # arb and kronos-commit add their commits to the same branch.
     permissions:
@@ -114,11 +114,12 @@ jobs:
           exit 1
       # Play money, no orders (scanner/paper/book.py). After the tests and before the commit. It can never stop or change
       # the scan: it writes only journal.csv, marks.csv (data/paper/book) and site/data/paper.json, each whole or not at all, and a failure or time-out only warns.
-      # The next night's run names the missed day as a gap. No secret, no token, no paid call.
+      # The next night's run names the missed day as a gap. A damaged journal or marks file (exit 3) does not repair itself
+      # and prints its own warning. No secret, no paid call.
       - name: Paper book (a failure warns and never stops the scan)
         continue-on-error: true
         timeout-minutes: 8
-        run: python -m scanner.paper.book nightly || { echo "::warning title=Paper book::not updated tonight; the next run names the gap"; exit 1; }
+        run: python -m scanner.paper.book nightly || { [ "$?" = 3 ] || echo "::warning title=Paper book::not updated tonight; the next run names the gap"; exit 1; }
       - name: Commit reports, picks and site data (bot branch and pull request, never main)
         id: commit
         env:

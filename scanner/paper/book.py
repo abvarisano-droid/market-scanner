@@ -340,7 +340,7 @@ def _tie(scan, ticker, view):
     return hashlib.sha256(f"{scan}|{ticker}|{view}|v{RULES['version']}".encode()).hexdigest()
 
 
-def decide(rows, picks, published, bars, now, sessions, entries=None):
+def decide(rows, picks, published, bars, now, sessions, entries=None, priced=True):
     """DECISION and SKIP rows for the newest scan; named gaps for window sessions whose night was missed.
     `sessions` are the scan days; `entries`, when given, the first and last day a trade may open."""
     today = now.date().isoformat()
@@ -365,6 +365,8 @@ def decide(rows, picks, published, bars, now, sessions, entries=None):
             by_ticker.setdefault(p["ticker"], []).append(p)
     if any((newest, t, p["lens"], p["run_id"]) not in published for t, ps in by_ticker.items() for p in ps):
         return out  # not published yet: decide on a later run of the same night
+    if not priced:
+        skip(newest, "*", "gap: no prices")
     held = {p["ticker"] for p in positions(rows) if not (p.get("EXIT") or p.get("VOID"))}
     queues, allowed = {v: [] for v in VIEWS}, {}
     for ticker, calls in sorted(by_ticker.items()):
@@ -384,6 +386,8 @@ def decide(rows, picks, published, bars, now, sessions, entries=None):
             skip(newest, ticker, f"no calendar for {calendars.name(calendars.suffix(ticker))}")
         elif entries and not entries[0] <= d <= entries[1]:
             skip(newest, ticker, f"entry {d} is outside the days of entries, {entries[0]} to {entries[1]}")
+        elif not priced and side == "short" and not calendars.suffix(ticker):
+            skip(newest, ticker, "no prices: the short limits could not be measured")
         elif refused := short_refusal(ticker, side, bars, today):
             skip(newest, ticker, refused)
         else:
@@ -418,12 +422,12 @@ def decide(rows, picks, published, bars, now, sessions, entries=None):
     return out
 
 
-def night(rows, picks, published, bars, now, sessions, marks=None, entries=None):
+def night(rows, picks, published, bars, now, sessions, marks=None, entries=None, priced=True):
     """The new rows of one night. Exits are settled first, so a ticker that left can be decided again."""
     today = now.date().isoformat()
     seen = {t: [b for b in v if b[0] < today] for t, v in bars.items()}
     new = settle(rows, published, seen, now, marks)
-    return new + decide(rows + new, picks, published, seen, now, sessions, entries)
+    return new + decide(rows + new, picks, published, seen, now, sessions, entries, priced)
 
 
 def report(rows, bars, days, marks=None):
@@ -503,6 +507,32 @@ def add_marks(path, rows, bars, now):
         os.replace(tmp, path)
 
 
+def _voided(ticker, side, day, reason):
+    return {"ticker": ticker, "side": side, "day": day, "reason": reason}
+
+
+def _names(paths, universe):
+    """Company names by ticker, wherever the site's own data has them; the Russell 2000 list fills in."""
+    found = {}
+    if universe.exists():
+        with universe.open(encoding="utf-8", newline="") as f:
+            found = {r["ticker"]: r["name"].title() for r in csv.DictReader(f) if r["name"]}
+
+    def walk(x):
+        if isinstance(x, dict):
+            if isinstance(x.get("ticker"), str) and isinstance(x.get("name"), str) and x["name"]:
+                found[x["ticker"]] = x["name"]
+            x = list(x.values())
+        if isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    for path in paths:
+        if path.exists():
+            walk(json.loads(path.read_text(encoding="utf-8")))
+    return found
+
+
 def write_page(page, journal_path, rebuilt_dir, bars, now):
     """site/data/paper.json: the live part from the journal beside the stored rebuild."""
     rows = journal.read(journal_path)
@@ -510,9 +540,9 @@ def write_page(page, journal_path, rebuilt_dir, bars, now):
     sessions = _pay(rows[0])["sessions"] if rows else nyse_calendar.sessions(
         nyse_calendar.next_session(today), RULES["live_sessions"])
     seen = {t: [b for b in v if b[0] < today] for t, v in bars.items()}
-    days = [d for d in sessions if d <= today] if rows else []
-    done = len(days)
-    while days and nyse_calendar.next_session(days[-1]) <= today:  # exits run on after the last day of entries
+    days = [d for d in sessions if d < today] if rows else []  # a close is drawn only the day after
+    done = sum(_open_utc("", date.fromisoformat(d)) <= now for d in sessions) if rows else 0
+    while days and nyse_calendar.next_session(days[-1]) < today:  # exits run on after the last day of entries
         days.append(nyse_calendar.next_session(days[-1]))
     marks = latest_marks(read_marks(journal_path.with_name("marks.csv")))
     waiting = sum(not (p.get("FILL") or p.get("VOID")) for p in positions(rows))
@@ -526,6 +556,18 @@ def write_page(page, journal_path, rebuilt_dir, bars, now):
     rules = {k: RULES[k] for k in ("start_equity", "weight", "max_new_per_day", "max_hold_sessions", "cost_bps_per_side")}
     rules.update(min_price=config.MIN_PRICE, min_dollar_volume=config.LIQUID_MIN_DOLLAR_ADV,
                  first_version_end=FIRST_VERSION_END)
+    live["voided"] = [_voided(p["ticker"], p["side"], p["entry_session"], p["reason"])
+                      for p in positions(rows) if p.get("VOID")]
+    if rebuilt:
+        table = rebuilt_dir / "trades.csv"
+        with table.open(encoding="utf-8", newline="") as f:
+            rebuilt["voided"] = [_voided(t["ticker"], t["side"], t["entry_session"], t["reason"])
+                                 for t in csv.DictReader(f) if t["status"] == "no trade"]
+    names = _names([page.with_name("v5.json"), page.with_name("latest.json")], config.ROOT / "data/universe/russell2000.csv")
+    for part in (live, rebuilt or {}):
+        for t in part.get("open", []) + part.get("closed", []) + part.get("voided", []):
+            if t["ticker"] in names:
+                t["name"] = names[t["ticker"]]
     _replace(page, json.dumps({"as_of": _stamp(now), "rules": rules, "live": live, "rebuilt": rebuilt},
                               separators=(",", ":")) + "\n")
 
@@ -561,7 +603,10 @@ def nightly(path, picks, published, fetch, now, page=None, rebuilt_dir=REBUILT_D
         need |= {p["ticker"] for p in picks if p["date"] == newest and normalize(p["call"]) == BEARISH
                  and not calendars.suffix(p["ticker"])}
     bars = fetch(sorted(need | {"SPY"}))
-    new += night(rows + new, picks, published, bars, now, scan_days, marks, (sessions[0], sessions[-1]))
+    priced = bool(bars.get("SPY"))
+    if not priced:
+        print("::warning title=Paper book::no prices from the feed tonight; no short is judged by the limits and the page keeps its last data")
+    new += night(rows + new, picks, published, bars, now, scan_days, marks, (sessions[0], sessions[-1]), priced)
     if new:
         tmp = path.with_name(path.name + ".tmp")
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -570,7 +615,7 @@ def nightly(path, picks, published, fetch, now, page=None, rebuilt_dir=REBUILT_D
         journal.append(tmp, new)
         os.replace(tmp, path)
     add_marks(marks_path, rows + new, bars, now)
-    if page:
+    if page and priced:
         write_page(page, path, rebuilt_dir, bars, now)
     return new
 
@@ -691,7 +736,13 @@ def main(argv=None):
         write_page(PAGE_PATH, JOURNAL_PATH, REBUILT_DIR, {}, now if not args.offline else _utc(s["as_of"]))
         print(json.dumps({k: v for k, v in s.items() if k != "sessions"}))
     else:
-        new = nightly(JOURNAL_PATH, picks, published, yahoo_bars, now, page=PAGE_PATH)
+        try:
+            new = nightly(JOURNAL_PATH, picks, published, yahoo_bars, now, page=PAGE_PATH)
+        except (journal.JournalError, UnicodeDecodeError, csv.Error) as e:
+            print(f"::warning title=Paper book, damaged file::{e}. The paper book stopped and will not repair itself. "
+                  "Find the last good commit of the two files (git log -- data/paper/book), restore journal.csv and "
+                  "marks.csv from it, then run the Daily scan again.")
+            raise SystemExit(3) from None
         print(f"paper book: {len(new)} new rows")
 
 

@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from scanner import calllog, tracker  # noqa: E402
+from scanner.paper import book, journal  # noqa: E402
 
 SNAP_DIR = ROOT / "data" / "snapshots"
 
@@ -50,6 +51,19 @@ def run(text: str, base_text: str | None = None, snap_dir: Path = SNAP_DIR, stri
     return problems
 
 
+def check_book(base_ref: str) -> list[str]:
+    """The paper book's two files only ever grow, so every base row is frozen; a cut tail still verifies on its own."""
+    problems = []
+    for name, cols in (("journal.csv", journal.COLS), ("marks.csv", book.MARK_COLS)):
+        rel = f"data/paper/book/{name}"
+        r = subprocess.run(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode == 0:
+            head = ROOT / rel
+            text = head.read_text(encoding="utf-8") if head.exists() else ""
+            problems += [f"{name}: {p}" for p in calllog.compare_to_base(r.stdout, text, cols, strict=True)]
+    return problems
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", help="git ref holding the published log, e.g. origin/main")
@@ -62,6 +76,8 @@ def main() -> int:
         r = subprocess.run(["git", "show", f"{a.base}:data/picks.csv"], cwd=ROOT, capture_output=True, text=True)
         base = r.stdout if r.returncode == 0 else None
     problems = run(path.read_text(encoding="utf-8"), base, strict=a.strict)
+    if a.base:
+        problems += check_book(a.base)
     if problems:
         print("CALL LOG CHECK FAILED")
         for p in problems:
