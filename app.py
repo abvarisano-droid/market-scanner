@@ -125,10 +125,20 @@ with tabs[4]:
     sc = tracker.scorecard(_led, scan["scorecard"].get("trading_days")) if len(_led) else scan["scorecard"]
     m = st.columns(5)
     m[0].metric("Total calls", sc.get("total_picks", 0))
-    m[1].metric("Open win rate", pct(sc.get("open_win_rate")).lstrip("+"), help=f"n={sc.get('open_n', 0)} separate bets, after costs, {sc.get('open_unmarked', 0)} without a price" + (f", {100 * sc['open_win_rate_if_misses']:.1f}% if all were misses" if "open_win_rate_if_misses" in sc else ""))
     m[2].metric("Avg alpha (open, before costs)", pct(sc.get("open_avg_alpha")))
-    m[3].metric("20D hit rate", pct(sc.get("hit_rate_20d")).lstrip("+"), help=f"n={sc.get('n_20d', 0)} separate bets ({sc.get('n_all_20d', 0)} graded calls), {sc.get('ungradable_20d', 0)} could not be graded" + (f", {100 * sc['hit_rate_if_misses_20d']:.1f}% if all were misses" if "hit_rate_if_misses_20d" in sc else ""))
-    m[4].metric("60D hit rate", pct(sc.get("hit_rate_60d")).lstrip("+"), help=f"n={sc.get('n_60d', 0)} separate bets ({sc.get('n_all_60d', 0)} graded calls), {sc.get('ungradable_60d', 0)} could not be graded" + (f", {100 * sc['hit_rate_if_misses_60d']:.1f}% if all were misses" if "hit_rate_if_misses_60d" in sc else ""))
+    for column, h in ((m[3], "20d"), (m[4], "60d")):
+        fields = record.rate_fields(sc, h)
+        main, note = record.rate_display(fields["hit_rate_pct"], fields.get("hit_rate_if_misses_pct"), fields["ungradable"])
+        column.metric(f"{h.upper()} hit rate", main,
+                      help=f"n={sc.get(f'n_{h}', 0)} separate bets ({sc.get(f'n_all_{h}', 0)} graded calls)")
+        if note:
+            column.caption(note)
+    open_rate = sc.get("open_win_rate")
+    unmarked = sc.get("open_unmarked", 0)
+    m[1].metric("Open win rate", pct(record.headline_rate(open_rate, sc.get("open_win_rate_if_misses"))).lstrip("+"),
+                help=f"n={sc.get('open_n', 0)} separate bets, after costs, {unmarked} without a price")
+    if unmarked:
+        m[1].caption(f"({pct(open_rate).lstrip('+')} excluding {unmarked} with no price)")
     st.caption(f"A call is 'right' if it beat SPY in its direction by more than {100 * record.ROUND_TRIP_COST:g} point, a round trip's cost: Bullish calls outperform, Bearish calls lag. A repeat call on the same name and direction inside the window of a call already counted is the same bet and counts once. A window is graded only when every session of it has a close; otherwise it is held, then counted as could not be graded, never graded at another day's price. A published grade stays as published, even if the price source later corrects a price. Calls are graded from the first close after the signal on a day when both the stock and the S&P 500 closed. Calls made on the same day move together, so the true range is wider than the sample suggests. Under {tracker.MIN_DAYS} trading days of history the record is still noise: too early to tell skill from luck. Not investment advice.")
     st.info(f"{sc.get('status', 'still noise')}: {sc.get('note', '')}")
     led = pd.DataFrame(scan["ledger"])

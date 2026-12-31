@@ -239,14 +239,10 @@ def lens_windows(by_lens: dict) -> dict:
     out = {}
     for lens, v in by_lens.items():
         out[lens] = {"calls": v.get("calls", 0),
-                     "windows": {str(n): {"hit_rate_pct": None if f"hit_rate_{h}" not in v else round(100 * v[f"hit_rate_{h}"], 1),
+                     "windows": {str(n): {**record.rate_fields(v, h),
                                           "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
                                           "graded": v.get(f"n_{h}", 0),  # separate bets
                                           "graded_calls": v.get(f"n_all_{h}", 0),
-                                          "ungradable": v.get(f"ungradable_{h}", 0),  # could not be graded, its own number
-                                          # the hit rate if every one of those were a miss, when there is one
-                                          **({"hit_rate_if_misses_pct": round(100 * v[f"hit_rate_if_misses_{h}"], 1)}
-                                             if f"hit_rate_if_misses_{h}" in v else {}),
                                           **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
                                  for h, n in tracker.HORIZONS.items()}}
     return out

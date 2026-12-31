@@ -61,6 +61,19 @@
   function bearishRule(p) {
     return typeof p === "number" ? "Bearish calls hit when they do worse than the index by more than " + p + " points." : "Bearish calls hit when they do worse than the index.";
   }
+  // Same display contract as scanner.record.rate_display. Keep old exports readable.
+  function hitRate(graded, misses, count, fixed) {
+    function percent(v) {
+      if (!Number.isFinite(v)) return "n/a";
+      return (fixed && !count ? v.toFixed(1) : Number(v.toFixed(1))) + "%";
+    }
+    if (!Number.isInteger(count) || count <= 0 || !Number.isFinite(misses)) return percent(graded);
+    var lower = !Number.isFinite(graded) || misses <= graded;
+    var note = lower ? percent(graded) + " without the " + count + " that could not be graded" :
+      percent(misses) + " if the " + count + " that could not be graded counted as misses";
+    return "<strong>" + percent(lower ? misses : graded) + "</strong> <small>(" + note + ")</small>";
+  }
+
   /* "3 could not be graded (2 at 5 days, 1 at 60 days)" from a view's windows; "" when none */
   function ungradable(windows) {
     var parts = [], total = 0;
@@ -156,6 +169,6 @@
     return first < last ? "Up" : first > last ? "Down" : "Flat";
   }
 
-  var api = { inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, panelDates: panelDates, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped, listDate: listDate, gradeCell: gradeCell, bearishRule: bearishRule, ungradable: ungradable };
+  var api = { hitRate: hitRate, inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, panelDates: panelDates, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped, listDate: listDate, gradeCell: gradeCell, bearishRule: bearishRule, ungradable: ungradable };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ANSWER = api;
 })(this);

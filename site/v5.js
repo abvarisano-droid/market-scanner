@@ -51,8 +51,8 @@
         ["5", "20", "60"].forEach(function (w, i) {
           var x = L.windows[w];
           rows += "<tr>" + (i === 0 ? '<td rowspan="3" data-label="Lens"><b>' + NAMES[k] + '</b><br><span class="label">' + L.calls + " calls</span></td>" : '<td class="card-only" data-label="Lens"><b>' + NAMES[k] + '</b><br><span class="label">' + L.calls + " calls</span></td>") +
-            '<td class="num" data-label="Window">' + w + 'd</td><td class="num" data-label="Graded">' + x.graded + '</td><td class="num" data-label="Hit rate">' + (x.hit_rate_pct == null ? "n/a" : x.hit_rate_pct.toFixed(1) + "%") +
-            (x.ungradable ? '<br><span class="label">' + x.ungradable + " could not be graded" + (x.hit_rate_if_misses_pct == null ? "" : ", " + x.hit_rate_if_misses_pct.toFixed(1) + "% if all were misses") + "</span>" : "") +
+            '<td class="num" data-label="Window">' + w + 'd</td><td class="num" data-label="Graded">' + x.graded + '</td><td class="num" data-label="Hit rate">' +
+            ANSWER.hitRate(x.hit_rate_pct, x.hit_rate_if_misses_pct, x.ungradable, true) +
             '</td><td class="num" data-label="Avg excess">' + (x.avg_excess_pct == null ? "n/a" : (x.avg_excess_pct >= 0 ? "+" : "") + x.avg_excess_pct.toFixed(2) + "%") + "</td></tr>";
         });
       });

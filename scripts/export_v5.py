@@ -78,12 +78,10 @@ def report_card(led: pd.DataFrame, trading_days: int) -> dict:
         v = sc.get("by_lens", {}).get(lens, {})
         w = {}
         for h, n in tracker.HORIZONS.items():
-            hr, al, worst = v.get(f"hit_rate_{h}"), v.get(f"avg_alpha_{h}"), v.get(f"hit_rate_if_misses_{h}")
-            w[str(n)] = {"graded": v.get(f"n_{h}", 0), "graded_calls": v.get(f"n_all_{h}", 0),
-                         "hit_rate_pct": None if hr is None else round(100 * hr, 1),
-                         "avg_excess_pct": None if al is None else round(100 * al, 2),
-                         "ungradable": v.get(f"ungradable_{h}", 0),  # could not be graded, beside the rate
-                         **({} if worst is None else {"hit_rate_if_misses_pct": round(100 * worst, 1)})}
+            al = v.get(f"avg_alpha_{h}")
+            w[str(n)] = {**record.rate_fields(v, h),
+                         "graded": v.get(f"n_{h}", 0), "graded_calls": v.get(f"n_all_{h}", 0),
+                         "avg_excess_pct": None if al is None else round(100 * al, 2)}
         lenses[lens] = {"calls": v.get("calls", 0), "windows": w}
     return {"trading_days": int(trading_days), "min_days": tracker.MIN_DAYS,
             "still_noise": trading_days < tracker.MIN_DAYS, "lenses": lenses,

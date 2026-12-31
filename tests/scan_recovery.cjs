@@ -449,3 +449,41 @@ test("an earlier gap names its date on the badge, a newer gap still warns", asyn
   const late = await boot({asof:"2026-12-09", today:"2026-12-10", files});
   assert.match(late.asofbadge.innerHTML, /Scan missed, 1 day old/);
 });
+
+test("weekly and track headlines put the lower rate first and keep pending separate", async () => {
+  const win = {date:"2026-12-07",lens:"swing",call:"Bullish"}, lost = {...win,date:"2026-12-08"};
+  const v5 = detail(next);
+  Object.assign(v5.stocks.TEST, {history:[win,lost], graded:[{...win,window:5,excess:.04,hit:true,counted:true}],
+    ungradable:[{...lost,window:5}]});
+  const swing = {calls:2,windows:{"5":{graded:1,graded_calls:1,hits:1,hit_rate_pct:100,avg_excess_pct:4,
+    ungradable:1,hit_rate_if_misses_pct:50}}};
+  const files = {track:()=>record({calls_logged:2,log:{verified:true,rows:2},by_lens:{swing},round_trip_pct:.3}),v5:()=>v5};
+  const p = await boot({hash:"#/track",asof:next,files});
+  const expected = "<strong>50%</strong> <small>(100% without the 1 that could not be graded)</small>";
+  assert.ok(p.weekly.innerHTML.includes(expected), p.weekly.innerHTML);
+  assert.ok(p.app.innerHTML.includes(expected));
+  v5.stocks.TEST.ungradable = [];
+  const q = await boot({hash:"#/track",asof:next,files});
+  assert.match(q.weekly.innerHTML, /Pending/);
+  assert.doesNotMatch(q.weekly.innerHTML, /100%/);
+});
+
+test("the lens report renders the lower rate and an all-ungradable window", async () => {
+  const data = detail(next);
+  const lens = {calls:2,windows:{
+    5:{graded:1,hit_rate_pct:100,hit_rate_if_misses_pct:50,ungradable:1},
+    20:{graded:0,hit_rate_pct:null,hit_rate_if_misses_pct:0,ungradable:2},
+    60:{graded:0,hit_rate_pct:null,ungradable:0}
+  }};
+  data.report = {round_trip_pct:.3,trading_days:40,min_days:60,lenses:{swing:lens,short_term:lens,mispricing:lens}};
+  const root = {querySelector:s=>s==="#weekly" ? {isConnected:true} : null, appendChild(el){this.html=el.innerHTML;}};
+  const ctx = vm.createContext({addEventListener(){},document:{createElement:node,addEventListener(){}},fetch:async()=>({ok:true,json:()=>data})});
+  ctx.window = ctx;
+  for (const file of ["answer.js","v5.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname,"../site",file),"utf8"),ctx);
+  ctx.V5.scanDate = next;
+  ctx.V5.report(root);
+  await flush();
+  assert.ok(root.html.includes("<strong>50%</strong> <small>(100% without the 1 that could not be graded)</small>"));
+  assert.ok(root.html.includes("<strong>0%</strong> <small>(n/a without the 2 that could not be graded)</small>"));
+  assert.doesNotMatch(root.html,/undefined|NaN|null%/);
+});

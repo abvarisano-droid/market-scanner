@@ -587,8 +587,8 @@
       if (!weeks.length) { slot.textContent = "No calls logged yet."; return; }
       var rows = weeks.map(function (w) {
         var pending = w.calls - w.graded - (w.ungradable || 0), u = w.ungradable || 0;
-        var rate = pending ? "Pending" : (!w.bets ? "n/a" : (100 * w.hits / w.bets).toFixed(1) + "%") +
-          (u ? ", " + (100 * w.hits / (w.bets + u)).toFixed(1) + "% if " + (u === 1 ? "the one" : "the " + u) + " not graded " + (u === 1 ? "was a miss" : "were misses") : "");
+        var rate = pending ? "Pending" : ANSWER.hitRate(w.bets ? 100 * w.hits / w.bets : null,
+          u ? 100 * w.hits / (w.bets + u) : null, u, true);
         var count = pending ? pending + " ungraded" : (!w.bets ? "No new bets" : w.hits + " of " + w.bets + " separate bets") + (u ? ", " + u + " could not be graded" : "");
         return '<tr><th scope="row">' + w.monday + '</th><td>' + count + '</td><td>' + rate + '</td></tr>';
       }).join("");
@@ -626,6 +626,9 @@
       (c.prices_of ? mark("Built on " + onDay(c.prices_of) + " prices", "That day\u2019s S&P 500 and US closing prices were missing when this call was made, so it used those of " + onDay(c.prices_of) + ". It counts like any other call.") : "");
   }
   function calls(n) { return n.toLocaleString() + (n === 1 ? " call" : " calls"); }
+  function windowRate(w, fixed) {
+    return ANSWER.hitRate(w.hit_rate_pct, w.hit_rate_if_misses_pct, w.ungradable, fixed);
+  }
   /* beside the hit rates, always in view: how many counted calls carry the mark, and the rate without them */
   function lateNote(T) {
     var P = T.published_late;
@@ -633,8 +636,9 @@
     var a = P.all_views["with"]["5"], b = P.all_views.without["5"], g = P.graded_marked.all["5"], out = "";
     if (P.marked) {
       out = "<strong>Includes " + P.marked.toLocaleString() + " of " + calls(T.calls_logged) + " published after their entry price</strong>, " + (g || "none") + " of them graded at 5 days. ";
-      if (a.hit_rate_pct != null && b.hit_rate_pct != null) out += a.hit_rate_pct === b.hit_rate_pct ? "Without them the 5-day hit rate of all views together stays " + a.hit_rate_pct.toFixed(1) + "%. " :
-        "Without them the 5-day hit rate of all views together is " + b.hit_rate_pct.toFixed(1) + "% instead of " + a.hit_rate_pct.toFixed(1) + "%. ";
+      var withLate = windowRate(a, true), without = windowRate(b, true);
+      if (withLate !== "n/a" && without !== "n/a") out += withLate === without ? "Without them the 5-day hit rate of all views together stays " + withLate + ". " :
+        "Without them the 5-day hit rate of all views together is " + without + " instead of " + withLate + ". ";
     } else out = "<strong>No call so far was published after its entry price.</strong> ";
     if (P.no_entry_yet) out += calls(P.no_entry_yet) + (P.no_entry_yet === 1 ? " has" : " have") + " no entry price yet and " + (P.no_entry_yet === 1 ? "is" : "are") + " checked when " + (P.no_entry_yet === 1 ? "it gets one. " : "they get one. ");
     if (P.time_unknown) out += "For " + calls(P.time_unknown) + " the time is unknown. ";
@@ -677,8 +681,8 @@
       Object.keys(L.windows).forEach(function (w) { if (L.windows[w].graded > 0) best = w; });
       var v = best ? L.windows[best] : null, P = T.published_late, n = P && best ? P.graded_marked[k][best] : 0;
       var clean = n && ((P.without.by_lens[k] || {}).windows || {})[best];
-      var late = n ? " &middot; includes " + calls(n) + " published after entry, " + (clean && clean.hit_rate_pct != null ? clean.hit_rate_pct + "% without " + (n === 1 ? "it" : "them") : "nothing graded without " + (n === 1 ? "it" : "them")) : "";
-      return '<div class="stat"><span class="label">' + HZNAME[k] + '</span><div class="v">' + (!v || v.avg_excess_pct == null ? (due5 && !T.graded.length ? '<span style="font-size:.6em">First grades ' + due5 + "</span>" : "None yet") : (v.avg_excess_pct >= 0 ? "+" : "") + v.avg_excess_pct.toFixed(2) + "%") + '</div><span class="label">' + (v ? "avg vs S&amp;P 500 before costs over " + best + " days (longest window graded so far) &middot; " + v.hit_rate_pct + "% hit rate after costs" + (v.ci_low_pct == null ? "" : " (95% range " + v.ci_low_pct + "% to " + v.ci_high_pct + "%, wider still because calls made on the same day move together)") + " &middot; n = " + v.graded + " separate bets (" + v.graded_calls + " graded calls)" + (v.ungradable ? " &middot; " + v.hit_rate_if_misses_pct + "% hit rate if the " + v.ungradable + " that could not be graded " + (v.ungradable === 1 ? "was a miss" : "were misses") : "") + late : (due5 && !T.graded.length ? "5-day grades land after the " + due5 + " close" : "nothing graded yet")) + (ANSWER.ungradable(L.windows) ? " &middot; " + ANSWER.ungradable(L.windows) : "") + " &middot; " + L.calls + " logged</span></div>";
+      var late = n ? " &middot; includes " + calls(n) + " published after entry, " + (clean && windowRate(clean) !== "n/a" ? windowRate(clean) + " without " + (n === 1 ? "it" : "them") : "nothing graded without " + (n === 1 ? "it" : "them")) : "";
+      return '<div class="stat"><span class="label">' + HZNAME[k] + '</span><div class="v">' + (!v || v.avg_excess_pct == null ? (due5 && !T.graded.length ? '<span style="font-size:.6em">First grades ' + due5 + "</span>" : "None yet") : (v.avg_excess_pct >= 0 ? "+" : "") + v.avg_excess_pct.toFixed(2) + "%") + '</div><span class="label">' + (v ? "avg vs S&amp;P 500 before costs over " + best + " days (longest window graded so far) &middot; " + windowRate(v) + " hit rate after costs" + (v.ci_low_pct == null ? "" : " (95% range for graded bets " + v.ci_low_pct + "% to " + v.ci_high_pct + "%, wider still because calls made on the same day move together)") + " &middot; n = " + v.graded + " separate bets (" + v.graded_calls + " graded calls)" + late : (due5 && !T.graded.length ? "5-day grades land after the " + due5 + " close" : "nothing graded yet")) + (ANSWER.ungradable(L.windows) ? " &middot; " + ANSWER.ungradable(L.windows) : "") + " &middot; " + L.calls + " logged</span></div>";
     }
     var rows = T.graded.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).slice(0, 40);
     var tbl = rows.length ? scrollRegion('<table class="cardtbl"><thead><tr><th>Called</th><th>Name</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
@@ -687,10 +691,10 @@
         return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="Name"><a class="tk" href="#/lookup/' + encodeURIComponent(g.ticker) + '">' + esc(g.ticker) + "</a></td><td data-label=\"View\">" + esc(HZNAME[g.lens] || g.lens) + '</td><td data-label="Call">' + esc(g.label) + marks(g) + '</td><td class="num" data-label="Window">' + g.window + 'd' + (g.late_entry ? ', late entry' : '') + '</td><td class="num" data-label="Stock">' + pct(g.stock_return) + '</td><td class="num ' + (gc = ANSWER.gradeCell(g, T.round_trip_pct)).cls + '" data-label="Vs S&amp;P">' + esc(gc.text) + "</td></tr>";
       }).join("") + "</tbody></table>", "Graded calls table", "graded") : emptyState("No graded calls yet", "Graded calls will appear here once the first 5 trading day window closes. The daily scan logs every call; grading runs by itself after each window.");
     var C = T.correction, W = ((T.by_lens.swing || {}).windows || {})["20"];
-    var fixed = C && W && W.hit_rate_pct != null ? '<p class="note" id="correction">Corrected on ' + day(C.date) + ", " + C.date.slice(0, 4) + ": repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as " + C.old_hit_rate_pct + "% of " + C.old_graded + " calls, is " + W.hit_rate_pct + "% of " + W.graded + " separate bets as of " + day(T.asof) + ", " + T.asof.slice(0, 4) + ".</p>" : "";
+    var fixed = C && W && W.hit_rate_pct != null ? '<p class="note" id="correction">Corrected on ' + day(C.date) + ", " + C.date.slice(0, 4) + ": repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as " + C.old_hit_rate_pct + "% of " + C.old_graded + " calls, is " + windowRate(W) + (W.ungradable ? ", based on " : " of ") + W.graded + " separate bets as of " + day(T.asof) + ", " + T.asof.slice(0, 4) + ".</p>" : "";
     app.innerHTML = '<section class="hero"><h1>Track record</h1>' + fixed +
       '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views, with the same rules as the record below: a Bullish call hit when it beat the S&amp;P 500' + costs(T.round_trip_pct) + ', and a repeat call counts once. ' + ANSWER.bearishRule(T.round_trip_pct) + ' ' + esc(T.note) + ' Not investment advice.</p>' +
-      '<p class="note">Weeks start Monday and group calls by scan date. Each view counts separately. A rate appears only when every call has a five-day grade.</p>' + lateNote(T) + heldNote(T) +
+      '<p class="note">Weeks start Monday and group calls by scan date. Each view counts separately. A rate appears when every five-day window has a grade or a final reason it could not be graded. We show the lower of two rates first. One counts windows that could not be graded as misses and the other leaves them out.</p>' + lateNote(T) + heldNote(T) +
       '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
       '<h2>How calls are graded</h2>' +
       '<p class="lede">Every published pick is logged with its date, then graded against the S&amp;P 500 from the first close after the signal date on a day when both the stock and the S&amp;P 500 closed, over 5, 20 and 60 trading days. A Bullish call counts as a hit if it beats the index' + costs(T.round_trip_pct) + '; a Bearish call if it lags' + (costs(T.round_trip_pct) && ' by more than that') + '. A repeat call on the same name and direction inside the window of a call already counted is the same bet, so the graded count is separate bets. A window is graded only when the stock\u2019s closes on its entry day, its last day and every session between are in the download. Otherwise it is held for at most 10 sessions, then published as could not be graded; it is never graded at another day\u2019s price, so a stock that stops trading or changes its ticker is held, not graded at its last close. A published grade stays as published, even if the price source later corrects a price. A grade marked late entry is from the rule before Dec 31, 2026, when the price source had lost the entry price: the first later close we logged is the entry. It stands.' + ungradedNote(T.ungraded_overdue) + '</p>'  +

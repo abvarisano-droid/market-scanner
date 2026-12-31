@@ -61,3 +61,36 @@ def independent(calls: list[dict], window: int, day_after) -> list[int]:
         free_from[key] = day_after(start, window)
         keep.append(i)
     return sorted(keep)
+
+
+def headline_rate(graded, misses):
+    """Repeat filtering can select different bets, so compare the actual figures."""
+    return min((v for v in (graded, misses) if v is not None), default=None)
+
+
+def rate_fields(card, h):
+    """Percentages for both exports. The graded sample still owns the interval and hit count."""
+    def percent(key):
+        value = card.get(key)
+        return None if value is None else round(100 * value, 1)
+
+    graded = percent(f"hit_rate_{h}")
+    misses = percent(f"hit_rate_if_misses_{h}")
+    out = {"headline_hit_rate_pct": headline_rate(graded, misses), "hit_rate_pct": graded,
+           "ungradable": card.get(f"ungradable_{h}", 0)}
+    if misses is not None:
+        out["hit_rate_if_misses_pct"] = misses
+    return out
+
+
+def rate_display(graded, misses, count):
+    """Visible primary percentage and smaller comparison, mirrored by ANSWER.hitRate."""
+    def pct(value):
+        return "n/a" if value is None else f"{value:g}%"
+
+    main = headline_rate(graded, misses)
+    if not count or misses is None:
+        return pct(main), ""
+    if main == misses:
+        return pct(main), f"({pct(graded)} without the {count} that could not be graded)"
+    return pct(main), f"({pct(misses)} if the {count} that could not be graded counted as misses)"
