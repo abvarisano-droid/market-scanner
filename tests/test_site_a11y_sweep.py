@@ -13,7 +13,7 @@ def test_main_is_not_one_big_live_region():
 
 def test_route_change_focuses_the_view_and_names_the_tab():
     js = (SITE / "a11y.js").read_text()
-    assert 'addEventListener("hashchange"' in js and "app.focus(" in js
+    assert 'addEventListener("hashchange"' in js and "el.focus(" in js and "el = head || app" in js
     assert 'document.title = t && !/^Loading/.test(t) ? t + " | " + base : base;' in js
     assert "—" not in js and "–" not in js
 

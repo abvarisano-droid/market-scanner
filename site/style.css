@@ -684,3 +684,9 @@ main ul{margin-top:16px;margin-bottom:16px}
   .pp-figs>div:nth-child(-n+2){border-bottom:0}
   .pp-wide{display:inline}
 }
+/* the ticker from a list to the head of its stock page (a11y.js MOVE; never started with reduced motion) */
+::view-transition{pointer-events:none}
+::view-transition-group(*),::view-transition-old(root),::view-transition-new(root){animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+html.vtback::view-transition-group(*),html.vtback::view-transition-old(root),html.vtback::view-transition-new(root){animation-duration:.24s}
+#airange{min-height:11em}
+@media(min-width:641px){#airange{min-height:5em}}

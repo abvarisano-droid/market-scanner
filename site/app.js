@@ -906,7 +906,7 @@
       el.textContent = "Data note for the " + l.date + " scan: " + l.warnings + ".";
       el.hidden = false;
     }).catch(function () {});
-    window.addEventListener("hashchange", route);
+    window.addEventListener("hashchange", function (e) { if (window.MOVE) MOVE(route, e); else route(); });
     var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (/^#\/scan/.test(location.hash)) home(); else if (S.rg && Math.abs(window.innerWidth - S.rgW) > 40) landing(); }, 250); });
     route();
   }).catch(function () {
