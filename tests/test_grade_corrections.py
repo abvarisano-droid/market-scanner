@@ -62,6 +62,23 @@ def test_the_two_pcrx_grades_are_corrected_and_the_sealed_rows_are_not():
     assert sealed == {"2026-11-03": -0.031, "2026-11-05": 0.023}
 
 
+def test_the_committed_site_shows_the_two_pcrx_corrections_and_counts_them():
+    """The Track record page and stock pages read the exported JSON, not build_track at request time."""
+    tr = json.loads((ROOT / "site" / "data" / "track.json").read_text())
+    got = {(c["date"], c["old_hit"], c["new_hit"]) for c in tr["corrections"]}
+    assert got == {("2026-11-03", False, True), ("2026-11-05", True, False)}
+    unchecked = {(g["ticker"], g["date"], g["lens"], g["window"]) for g in tr["late_unchecked"]}
+    assert unchecked >= {("PCRX", "2026-11-03", "swing", 20), ("KPTI", "2026-11-04", "short_term", 5),
+                         ("KPTI", "2026-11-04", "short_term", 20), ("PCRX", "2026-11-05", "swing", 20),
+                         ("PCRX", "2026-11-10", "swing", 5)}
+    v5 = json.loads((ROOT / "site" / "data" / "v5.json").read_text())
+    rows = {g["date"]: g for g in v5["stocks"]["PCRX"]["graded"] if g["window"] == 5}
+    assert rows["2026-11-03"]["corrected"] is True and rows["2026-11-03"]["hit"] is True
+    assert rows["2026-11-03"]["excess"] == pytest.approx(0.0108, abs=5e-5)
+    assert rows["2026-11-05"]["corrected"] is True and rows["2026-11-05"]["hit"] is False
+    assert rows["2026-11-05"]["counted"] is False  # right entry 2026-11-06 is inside the 5 day window from 2026-11-03
+
+
 def calls(*rows):
     """One ticker, one direction: (call date, published entry); every call graded at 5 and 20 days."""
     return pd.DataFrame([{"date": f"{d} 00:00:00", "ticker": "AAA", "lens": "swing", "call": "Bullish", "entry_date": e,
