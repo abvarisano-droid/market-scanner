@@ -54,3 +54,49 @@ A window with a gap gets a visible mark instead. Price: a smaller change (the sa
 stocks, applied to every graded window, plus the mark and tests), no rule version. The window stretch stays: a
 missing close still makes that call's window longer than SPY's, now shown rather than fixed, and a wrong first
 grade (from a gappy first download) is frozen too.
+
+## Candidate on branch `claude/bad-close-hold` (2026-12-31, for the owner to decide)
+Choice B, plus a limit on holds. Nothing stored was rewritten; the rules apply from the first night it runs.
+- **Entry stored once.** The entry date and entry close are stored the first night they are known (`entry_date`,
+  `entry_close` in the ledger) and kept from then on. A download that starts after the entry or lacks it cannot
+  replace them: that night the due windows are held ("the download lacks the entry close of DATE"). An old row
+  without a stored entry whose download starts after the signal is held as "no stored entry", never guessed.
+  Returns are worked out on the night's own series from the stored entry date, so a dividend or split adjustment
+  applies to both ends (dividing a re-adjusted close by a stored unadjusted one would misgrade after a split).
+- **A bad close is one missing day.** `data._split` keeps such a ticker out of the scan as before (no pick changes),
+  records its bad dates and passes the other days to grading only. A window is held only when the bad day is the
+  entry or lies inside a window that is due and not yet graded (`tracker.evaluate`).
+- **Holds have a limit.** A held window carries `held_<w>` (the reason) and `held_since_<w>` (first night held).
+  After `HOLD_SESSIONS` = 10 sessions it gets the published state `ungradable_<w>` = "could not be graded: bad price
+  data on DATE". The scorecard counts it as `ungradable_<w>`, outside n and the hit rate, never as a hit.
+- **Published stands.** Every window the last scan graded, or published as could not be graded, keeps its excess
+  return and grade (the hit follows the current cost rule, as before), however short or gappy the night's download.
+- **Stopped stocks.** A stock with an old bad close and its history kept is graded exactly like one without. A stock
+  with nothing usable left counts silent scans and is taken for stopped after `STOPPED_SCANS` = 3, as before 129567d0.
+- **Page.** The Track record page lists every held window (ticker, window, reason, since when) and every window that
+  could not be graded; the sample size says how many calls could not be graded. The overdue count
+  (`export_site.overdue_ungraded`) now counts a call when any of its 5, 20 or 60 day windows is overdue.
+- **Freshness.** The badge says "Fresh" only after `watchdog.json` loaded with a list of missed days; while it loads
+  it says "Checking for missed scans", and when it fails "Missed-scan check could not be read".
+
+### What the owner still decides
+- `RULE_VERSION` is left at 2 in this candidate. Proposed: 3, with `RULE_DATE` the merge date, described as "3: as 2,
+  and a published grade never changes, the entry close is stored the first night it is known, a bad close is one
+  missing day, and a window it blocks is held for at most 10 sessions, then counted as could not be graded, never as
+  a hit." Weekly snapshots from then on would carry 3.
+- Proposed sentence for "How calls are graded" on the Track record page: "Once a grade is published it stands. If a
+  price is bad (zero, negative or infinite) on the entry day or inside a window that is not graded yet, that window
+  is held and listed on this page with its reason and since when; after 10 sessions it is published as could not be
+  graded, counted on its own and never as a hit." The page does not carry this sentence yet; it shows the held list.
+
+### Replay of every stored night (`docs/hold-replay-2026-12-31/`)
+Old code (a5c0bd24) and new code each graded the 40 stored nights, each night from that night's call log and the
+ledger the night before published. The nightly downloads are not stored, so prices come from `data/charts.json`
+(2026-12-30) and SPY from `spy_spark` of the 2026-12-29 scan, cut at each night: close to the real inputs, not equal.
+- **No published window reads differently under the new code** (0 of all windows published the night before).
+- No window that was not yet published reads differently either: on these prices there is no bad close and no
+  download that starts after an entry, so old and new grade the same windows the same way, with the same entries.
+- 43,333 row x window values differ, all on windows already published: the old code works them out again from the
+  night's prices and the new code keeps them. 43,331 move the excess return only (median 0.0005 points), 2 turn
+  a hit into a miss under the old code: ADAM swing 5 day (signal 2026-12-11, night 2026-12-21) and BAS.DE short-term
+  20 day (signal 2026-11-23, night 2026-12-22). PCRX reads the same under both on every night.
