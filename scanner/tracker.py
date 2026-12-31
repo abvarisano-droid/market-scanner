@@ -131,12 +131,16 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
 
 
 def _calendar(ticker: str, hist: dict, bench: pd.Series, bad: dict) -> pd.DatetimeIndex:
-    """The sessions of the stock's own market. A US listing (no suffix): SPY's sessions. Elsewhere, where no exchange
+    """The sessions of the stock's own market. A US listing (no suffix): SPY's sessions and every NYSE session between
+    SPY's first and last bar, so a session SPY's download lacks still counts in the window. Elsewhere, where no exchange
     calendar is at hand: every date on which any listing with the same suffix has a close or a rejected close tonight,
     so a day the whole market was shut is a holiday and a day only this stock lacks is a gap."""
     suffix = ticker.rsplit(".", 1)[1] if "." in ticker else ""
     if not suffix:
-        return bench.index
+        if not len(bench):
+            return bench.index
+        days = pd.bdate_range(bench.index[0], bench.index[-1])
+        return bench.index.union(pd.DatetimeIndex([d for d in days if watchdog.is_trading_day(d.date())]))
     days = [s.index for t, s in hist.items() if t.endswith("." + suffix)]
     days += [pd.DatetimeIndex(v) for t, v in bad.items() if t.endswith("." + suffix)]
     return pd.DatetimeIndex(sorted(set().union(*days))) if days else pd.DatetimeIndex([])
@@ -229,9 +233,10 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
             continue
         # The market calendar decides which sessions exist; a stock's own rows on other days are ignored.
-        cal = calendars.get(r["ticker"])
+        suffix = r["ticker"].rsplit(".", 1)[1] if "." in r["ticker"] else ""
+        cal = calendars.get(suffix)
         if cal is None:
-            cal = calendars[r["ticker"]] = _calendar(r["ticker"], hist, bench, bad)
+            cal = calendars[suffix] = _calendar(r["ticker"], hist, bench, bad)
         s = None if s is None else s[s.index.isin(cal)]
         # Absence is not a correction. Only an observed good close clears a rejected date.
         unresolved = set(bad.get(r["ticker"], ()))
@@ -284,9 +289,11 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             end = sessions[n - 1]
             bad_day = next((d for d in tb if ed < d <= end), None)
             gap = next((d for d in sessions[:n] if d not in s.index), None)
-            if bad_day is not None or gap is not None:  # every session of the window must be there
+            spy_gap = None if suffix or end in bench.index else end  # a US exit needs SPY's own close that day
+            if bad_day is not None or gap is not None or spy_gap is not None:  # every session must be there
                 blocked.setdefault(i, {})[h] = (f"bad price data on {bad_day:%Y-%m-%d}" if bad_day is not None
-                                                else f"the download lacks the close of {gap:%Y-%m-%d}")
+                                                else f"the download lacks the close of {gap:%Y-%m-%d}" if gap is not None
+                                                else f"the download lacks the SPY close of {spy_gap:%Y-%m-%d}")
                 out[f"ret_{h}"].append(None); out[f"alpha_{h}"].append(None); out[f"hit_{h}"].append(None)
                 continue
             ret, bret = s.loc[end] / e - 1, bench.asof(end) / be - 1

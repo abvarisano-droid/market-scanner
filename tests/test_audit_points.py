@@ -160,3 +160,22 @@ def test_half_day_close_is_the_real_close():
 def test_track_page_says_published_grades_stand():
     assert "A published grade stays as published, even if the price source later corrects a price." in \
         (ROOT / "site" / "app.js").read_text()
+
+
+# Found by scripts/audit_hold_extra.py: a SPY download that lacks one interior session must not shift the window.
+def test_a_spy_gap_does_not_shift_the_window():
+    def spy_gap(n):
+        spy = pd.Series(100., sim.DATES[:sim.D + n + 1])
+        return spy.drop(sim.DATES[sim.D + 3]) if n == 7 else spy
+    led = pd.DataFrame([dict(date=sim.DATES[sim.D], ticker="AAA", call="Bullish", lens="mispricing",
+                             entry_rule="next_close", entry=100., index="x")])
+    prior = None
+    for n in range(1, 12):
+        s = sim.download("clean", n)["clean"]
+        bad = {"AAA": [str(sim.DATES[sim.D + 6].date())]} if n == 6 else {}
+        if n == 6:
+            s = s.drop(sim.DATES[sim.D + 6])  # the exit close is rejected on its own night
+        rows = sim.saved(tracker.evaluate(led, {"AAA": s}, spy_gap(n), prior, bad_values=bad))
+        prior = pd.DataFrame(rows)
+        assert rows[0]["alpha_5d"] in (None, pytest.approx(-.1)), n
+    assert rows[0]["alpha_5d"] == pytest.approx(-.1)
