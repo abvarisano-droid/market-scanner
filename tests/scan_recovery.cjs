@@ -92,6 +92,20 @@ test("a missed-scan warning and a Fresh badge never stand side by side", async (
   }
 });
 
+test("a watchdog file that does not load never gives a Fresh badge", async () => {
+  // Audit 2026-12-31: with no watchdog.json a missed Monday (Fri scan, Tue page) still showed "Fresh".
+  for (const hash of ["#/scan", stock]) {
+    for (const value of [undefined, "{", {missed:"bad"}, ()=>{throw new Error("offline");}]) {
+      const p = await boot({hash, asof:next, files:{watchdog:typeof value === "function" ? value : ()=>value}});
+      assert.doesNotMatch(p.asofbadge.innerHTML, /Fresh/);
+      assert.match(p.asofbadge.innerHTML, /Missed-scan check could not be read/);
+    }
+    const waiting = await boot({hash, asof:next, files:{watchdog:()=>new Promise(()=>{})}});
+    assert.doesNotMatch(waiting.asofbadge.innerHTML, /Fresh/);
+    assert.match(waiting.asofbadge.innerHTML, /Checking for missed scans/);
+  }
+});
+
 test("an unavailable track record cannot block the scan or its delay warning", async () => {
   for (const track of [()=>new Promise(()=>{}), ()=>undefined, ()=>"{"]) {
     const p = await boot({files:{track}});
@@ -379,6 +393,16 @@ test("a track file from before the cost rule leaves the cost out", async () => {
   assert.doesNotMatch(how.app.innerHTML,/undefined point/);
 });
 
+test("every held window shows its ticker, reason and since when, and could-not-grade counts on its own", async () => {
+  const held = [5, 20, 60].map(w => ({ticker:"BAD"+w,date:"2026-11-24",lens:"swing",window:w,reason:"bad price data on 2026-11-27",since:"2026-12-02"}));
+  const ungradable = [{ticker:"VOID",date:"2026-11-02",lens:"swing",window:5,state:"could not be graded: bad price data on 2026-11-04"}];
+  const p = await boot({hash:"#/track",asof:next,files:{track:()=>record({held,ungradable,hold_sessions:10,calls_logged:5,pending:3,could_not_grade:1,graded:[]})}});
+  for (const w of [5, 20, 60]) assert.match(p.app.innerHTML, new RegExp("BAD" + w + ", " + w + " day window of the 2026-11-24 call: bad price data on 2026-11-27, held since 2026-12-02"));
+  assert.match(p.app.innerHTML, /3 grades are held for a price problem, for at most 10 sessions/);
+  assert.match(p.app.innerHTML, /VOID, 5 day window of the 2026-11-02 call: could not be graded: bad price data on 2026-11-04/);
+  assert.match(p.app.innerHTML, /5 calls logged, 1 graded, 1 could not be graded/);
+});
+
 test("stopped stocks, waiting calls and the correction are told in plain words", async () => {
   const swing = {calls:9,windows:{"20":{graded:129,graded_calls:325,hits:68,hit_rate_pct:52.7,avg_excess_pct:1.5}}};
   const miss = {ticker:"GONE",date:"2026-11-24",lens:"swing",label:"Bullish",window:20,stock_return:null,excess:null,late_entry:true};
@@ -386,7 +410,7 @@ test("stopped stocks, waiting calls and the correction are told in plain words",
   const p = await boot({hash:"#/track",asof:next,files:track({correction:{date:"2026-12-29",old_hit_rate_pct:61.8,old_graded:325}})});
   assert.match(p.app.innerHTML,/Corrected on Dec 29, 2026: repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as 61\.8% of 325 calls, is 52\.7% of 129 separate bets as of Dec 14, 2026\./);
   assert.match(p.app.innerHTML,/graded at its last real closing price/);
-  assert.match(p.app.innerHTML,/10 calls past their 5 day window still wait for a grade/);
+  assert.match(p.app.innerHTML,/10 calls past a 5, 20 or 60 day window still wait for a grade/);
   assert.match(p.app.innerHTML,/neg" data-label="Vs S&amp;P">Miss, no price</);
   assert.match(p.app.innerHTML,/20d, late entry</);
   assert.match(p.app.innerHTML,/the first later close we logged is the entry/);

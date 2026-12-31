@@ -163,7 +163,9 @@ def test_a_miss_without_a_price_reaches_every_page():
     track = export_site.build_track(scan, sample=True)
     w = track["by_lens"]["swing"]["windows"]["5"]
     assert (w["hits"], w["graded"], w["hit_rate_pct"]) == (1, 2, 50.0)
-    assert track["pending"] == 0 and track["ungraded_overdue"] == 0
+    # GONE's 20 day window closed 8 sessions ago and has no grade yet (a stock with no price waits SILENT more
+    # sessions): the overdue count covers the 5, 20 and 60 day windows, so it counts that call once.
+    assert track["pending"] == 0 and track["ungraded_overdue"] == 1
     row = next(g for g in track["graded"] if g["ticker"] == "GONE")
     assert row["window"] == 5 and row["stock_return"] is None and row["excess"] is None
     v5 = export_v5.build_v5(scan, {})

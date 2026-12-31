@@ -571,7 +571,7 @@ def test_unusable_closes_do_not_count_as_delivered(monkeypatch, bad):
 
 
 @pytest.mark.parametrize("bad,source", [(0, "main"), (-1, "late"), (float("inf"), "both")])
-def test_bad_close_holds_grade_beside_stopped_stock(tmp_path, monkeypatch, bad, source):
+def test_an_old_bad_close_is_one_missing_day_beside_stopped_stock(tmp_path, monkeypatch, bad, source):
     import yfinance
     from scanner import tracker, universe
 
@@ -608,6 +608,13 @@ def test_bad_close_holds_grade_beside_stopped_stock(tmp_path, monkeypatch, bad, 
     assert [n["GONE"]["silent_scans"] for n in nights] == [1, 2, 3, 4]
     assert [n["GONE"]["hit_20d"] for n in nights] == [None, None, False, False]
     assert [n[live]["silent_scans"] for n in nights] == [0] * 4
+    # The bad close (2025-11-03) is long before the call: it is one missing day, not a hold on the whole stock
+    # (docs/MISSING-CLOSE.md choice B and tests/test_bad_close_hold.py). The published grades stand; the 20 day window,
+    # due since September and never published, is graded as it would be without that day.
+    clean = tracker.evaluate(led, {live: bars[live].Close}, bars["SPY"].Close)
+    clean = clean[clean.ticker == live].iloc[0]
     for night in nights:
-        for key in ("entry_date", "ret_now", "alpha_now", "ret_5d", "alpha_5d", "hit_5d", "hit_20d"):
+        for key in ("entry_date", "ret_5d", "alpha_5d", "hit_5d"):
             assert night[live][key] == published[key]
+        assert night[live]["hit_20d"] == clean["hit_20d"] and night[live]["ret_20d"] == pytest.approx(clean["ret_20d"])
+        assert night[live]["held_20d"] is None

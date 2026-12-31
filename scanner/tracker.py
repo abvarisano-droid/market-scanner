@@ -44,6 +44,8 @@ MIN_DAYS = 60  # "still noise" until the log covers 60 trading days (the longest
 NEXT_CLOSE = "next_close"
 SILENT = 10  # sessions without a close before a stock counts as stopped (the longest exchange holidays are shorter)
 STOPPED_SCANS = 3  # complete scans in a row with no price at all before a stock counts as stopped, on top of SILENT
+HOLD_SESSIONS = 10  # sessions a due window may be held for a price problem before it is published as could not be graded
+UNGRADABLE = "could not be graded: "
 DI, TI, LI, RI = (COLS.index(c) for c in ("date", "ticker", "lens", "run_id"))
 
 
@@ -129,7 +131,7 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
 
 
 def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None,
-                   incomplete: bool = False, bad_values: set[str] | None = None) -> None:
+                   incomplete: bool = False, blocked: dict | None = None, entry_held: set | None = None) -> None:
     """Fill in `out` the windows that ended after a stock's last close, so a stock that stopped trading stays in the
     record. Its return runs to the last real close and is flat from there; SPY runs to the end of the window.
 
@@ -159,12 +161,11 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
         if gone:
             count = p.get("silent_scans")  # absent in ledgers from before the count existed
             out["silent_scans"][i] = int(count) if known(count) else 0
-            if bad_values and r["ticker"] in bad_values:
-                _keep_published(out, i, p, known)
-                continue
             if not incomplete and not again:
                 out["silent_scans"][i] += 1
         if not sg or r.get("entry_rule") != NEXT_CLOSE or not gone and (bench.index > s.index[-1]).sum() < SILENT:
+            continue
+        if i in (entry_held or ()):  # held for a price problem (evaluate): not taken for stopped either
             continue
         later = bench.index[bench.index > r["date"]]
         if not len(later):
@@ -191,7 +192,7 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
 
         sessions, graded = bench.index[bench.index > start], False
         for h, n in HORIZONS.items():
-            if known(out[f"hit_{h}"][i]):
+            if known(out[f"hit_{h}"][i]) or h in (blocked or {}).get(i, {}):
                 continue
             if carried and known(p.get(f"alpha_{h}")):
                 ret, rel = p[f"ret_{h}"], p[f"alpha_{h}"]
@@ -221,25 +222,48 @@ def _keep_published(out: dict, i: int, p: dict, known) -> None:
             out[k][i] = p[k]
 
 
+def _known(v) -> bool:
+    return v is not None and not isinstance(v, (list, dict)) and pd.notna(v)
+
+
+def _prior_rows(prior: pd.DataFrame | None) -> dict:
+    """The last scan's rows by (signal date, ticker, lens)."""
+    return {(str(p["date"])[:10], p["ticker"], p["lens"]): p for p in (prior.to_dict("records") if prior is not None else [])}
+
+
 def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
-             prior: pd.DataFrame | None = None, incomplete: bool = False, bad_values: set[str] | None = None) -> pd.DataFrame:
+             prior: pd.DataFrame | None = None, incomplete: bool = False,
+             bad_values: dict[str, list[str]] | None = None) -> pd.DataFrame:
     """history: {ticker: close series indexed by date}. prior: the last scan's result of this function, for stocks the
     price source no longer knows. incomplete: tonight's scan was refused too many prices, so a stock missing from
-    history is not taken for stopped (_grade_stopped). Returns ledger with outcome columns."""
+    history is not taken for stopped (_grade_stopped). bad_values: {ticker: dates of rejected closes}, already left out
+    of history. Returns ledger with outcome columns.
+
+    What the last scan published stands (_freeze): its entry date and entry close, every window it graded and every
+    window it published as could not be graded. A window that is due but cannot be graded tonight for a price problem
+    (a bad close on the entry or inside the window, a download without the stored entry, an old row without one) is
+    held, with its reason in held_<h> and the first night in held_since_<h>, for at most HOLD_SESSIONS sessions; then
+    ungradable_<h> says "could not be graded: <reason>". Returns are worked out on tonight's own series from the stored
+    entry date, so a price adjustment (dividend, split) applies to both ends."""
     if led.empty:
         return led
     led = led.copy()
     hist = {t: _naive(s) for t, s in history.items()}
     bench = _naive(bench)
+    old = _prior_rows(prior)
+    bad = {t: sorted(pd.Timestamp(d) for d in v) for t, v in (bad_values or {}).items()}
     out = {f"{k}_{h}": [] for h in HORIZONS for k in ("ret", "alpha", "hit")}
-    out.update({"ret_now": [], "alpha_now": [], "entry_date": []})
-    for _, r in led.iterrows():
+    out.update({"ret_now": [], "alpha_now": [], "entry_date": [], "entry_close": []})
+    blocked, entry_held = {}, set()  # {row: {window: reason}}, rows whose entry is not known tonight
+    for i, (_, r) in enumerate(led.iterrows()):
         sg = sign(r["call"])
         s = hist.get(r["ticker"])
         legacy = r.get("entry_rule") != NEXT_CLOSE
+        p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
         if not sg or s is None or len(s) == 0:
             for k in out: out[k].append(None)
             continue
+        rb = []  # tonight's bad closes after the stored or new entry
         if legacy:  # old rule: same-day entry price as logged, windows counted from the signal date
             a = s[s.index >= r["date"]]
             b = _align(bench, a.index)
@@ -248,20 +272,48 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
                 for k in out: out[k].append(None)
                 continue
         else:
-            # Entry requires two actual closes. Carry-forward applies only after entry.
-            common = s.index[s.index > r["date"]].intersection(bench.index)
-            if common.empty:
-                for k in out: out[k].append(None)
+            # Entry requires two actual closes. Carry-forward applies only after entry. Stored once, never moved.
+            sig, hold = r["date"], None
+            tb = [d for d in bad.get(r["ticker"], ()) if d > sig]
+            ed = pd.Timestamp(str(p["entry_date"])[:10]) if _known(p.get("entry_date")) else None
+            if ed is not None:
+                if ed not in s.index:
+                    hold = (f"bad price data on {ed:%Y-%m-%d}" if ed in tb
+                            else f"the download lacks the entry close of {ed:%Y-%m-%d}")
+            else:
+                common = s.index[s.index > sig].intersection(bench.index)
+                early = [d for d in tb if common.empty or d <= common[0]]
+                if early:  # the bad day is the entry, or comes before any other: never take the next close instead
+                    hold = f"bad price data on {early[0]:%Y-%m-%d}"
+                elif common.empty:
+                    for k in out: out[k].append(None)
+                    continue
+                elif s.index[0] > sig:  # the download starts after the signal: the entry could be an earlier close
+                    hold = "no stored entry"
+                else:
+                    ed = common[0]
+            if hold:
+                entry_held.add(i)
+                start = ed if ed is not None else pd.Timestamp(expected_entry(r))
+                blocked[i] = {h: hold for h, n in HORIZONS.items() if (bench.index > start).sum() >= n}
+                for k in out:
+                    out[k].append(p.get(k) if k in ("ret_now", "alpha_now", "entry_date", "entry_close") and _known(p.get(k)) else None)
                 continue
-            a = s.loc[common[0]:]
+            a = s.loc[ed:]
             b = _align(bench, a.index)
             e, be = a.iloc[0], b.iloc[0]
+            rb = [d for d in tb if d > ed]
         entry_day = r["date"] if legacy else a.index[0]
         out["entry_date"].append(str(entry_day)[:10])
+        out["entry_close"].append(None if legacy else float(p["entry_close"]) if _known(p.get("entry_close")) else float(e))
         # A legacy entry is already logged even if the replay starts the following day.
         after = a[a.index > entry_day]
+        marks = sorted(set(after.index) | set(rb))  # the stock's closes with each bad day in its place
         for h, n in HORIZONS.items():
-            if len(after) < n or after.index[n - 1] not in b.index:
+            hit_bad = next((d for d in rb if len(marks) < n or d <= marks[n - 1]), None)
+            if hit_bad is not None and (bench.index > entry_day).sum() >= n:
+                blocked.setdefault(i, {})[h] = f"bad price data on {hit_bad:%Y-%m-%d}"
+            if hit_bad is not None or len(after) < n or after.index[n - 1] not in b.index:
                 out[f"ret_{h}"].append(None); out[f"alpha_{h}"].append(None); out[f"hit_{h}"].append(None)
                 continue
             ret, bret = after.iloc[n - 1] / e - 1, b.loc[after.index[n - 1]] / be - 1
@@ -274,10 +326,46 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
     if len(bench):
         out["late_entry"], out["silent_scans"] = [None] * len(led), [0] * len(led)
-        _grade_stopped(led, out, hist, bench, prior, incomplete, bad_values)
+        _grade_stopped(led, out, hist, bench, prior, incomplete, blocked, entry_held)
+        _freeze(led, out, old, bench, blocked)
     for k, v in out.items():
         led[k] = v
     return led
+
+
+def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: dict) -> None:
+    """Choice B (docs/MISSING-CLOSE.md): what the last scan published stands, and a held window is held for at most
+    HOLD_SESSIONS sessions, then published as could not be graded. Never a win, never dropped."""
+    tonight = str(bench.index[-1])[:10]
+    for k in [f"{c}_{h}" for h in HORIZONS for c in ("held", "held_since", "ungradable")]:
+        out[k] = [None] * len(led)
+    for i, r in enumerate(led.to_dict("records")):
+        p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
+        for k in ("entry_date", "entry_close"):
+            if _known(p.get(k)) and r.get("entry_rule") == NEXT_CLOSE:
+                out[k][i] = p[k]
+        for h in HORIZONS:
+            if _known(p.get(f"ungradable_{h}")):
+                out[f"ret_{h}"][i] = out[f"alpha_{h}"][i] = out[f"hit_{h}"][i] = None
+                out[f"ungradable_{h}"][i], out[f"held_since_{h}"][i] = p[f"ungradable_{h}"], p.get(f"held_since_{h}")
+                continue
+            if _known(p.get(f"alpha_{h}")):
+                out[f"ret_{h}"][i], out[f"alpha_{h}"][i] = p.get(f"ret_{h}"), p[f"alpha_{h}"]
+                out[f"hit_{h}"][i] = record.is_hit(float(p[f"alpha_{h}"]))
+                continue
+            if _known(p.get(f"hit_{h}")):  # a miss with no return a complete scan already decided
+                out[f"ret_{h}"][i] = out[f"alpha_{h}"][i] = None
+                out[f"hit_{h}"][i] = bool(p[f"hit_{h}"])
+                continue
+            reason = blocked.get(i, {}).get(h)
+            if not reason or _known(out[f"hit_{h}"][i]):
+                continue
+            since = p[f"held_since_{h}"] if _known(p.get(f"held_since_{h}")) and _known(p.get(f"held_{h}")) else tonight
+            if (bench.index > pd.Timestamp(since)).sum() >= HOLD_SESSIONS:
+                out[f"ungradable_{h}"][i] = UNGRADABLE + reason
+            else:
+                out[f"held_{h}"][i] = reason
+            out[f"held_since_{h}"][i] = str(since)[:10]
 
 
 def trading_days(led: pd.DataFrame, bench: pd.Series) -> int:
@@ -324,6 +412,9 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
     def block(df):
         o = {}
         for col, window in HORIZONS.items():
+            u = df.get(f"ungradable_{col}")
+            if u is not None and u.notna().any():  # its own number: never in n, never a win, never dropped
+                o[f"ungradable_{col}"] = int(u.notna().sum())
             h = df.get(f"hit_{col}")
             if h is None:
                 continue

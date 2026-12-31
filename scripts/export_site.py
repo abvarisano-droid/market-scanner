@@ -168,20 +168,45 @@ OVERDUE_SLACK = 5  # sessions past a window's expected close before a missing gr
 
 
 def overdue_ungraded(scan: dict) -> int:
-    """Bullish or Bearish calls whose shortest window closed more than OVERDUE_SLACK sessions ago on the NYSE calendar
-    and still have no grade: a price that is late, or a stock without one that is not yet taken for
-    stopped (tracker._grade_stopped)."""
+    """Bullish or Bearish calls with a 5, 20 or 60 day window that closed more than OVERDUE_SLACK sessions ago on the
+    NYSE calendar and still has no grade (and no "could not be graded"): a price that is late, a window held for a
+    price problem (held_calls), or a stock without a price that is not yet taken for stopped (tracker._grade_stopped).
+    A call counts once, however many of its windows wait."""
     asof, n = str(scan.get("date") or "")[:10], 0
     if not asof:
         return 0
-    first = min(tracker.HORIZONS.values())
     for r in scan.get("ledger") or []:
-        if normalize(r.get("call")) not in (BULLISH, BEARISH) or r.get(f"hit_{first}d") is not None:
+        if normalize(r.get("call")) not in (BULLISH, BEARISH):
             continue
         entry = tracker.expected_entry(pd.Series(r))
-        if trading_day_after(entry, first + OVERDUE_SLACK) <= asof:
+        if any(r.get(f"hit_{h}") is None and not r.get(f"ungradable_{h}") and trading_day_after(entry, w + OVERDUE_SLACK) <= asof
+               for h, w in ((f"{w}d", w) for w in tracker.HORIZONS.values())):
             n += 1
     return n
+
+
+def held_calls(led: pd.DataFrame) -> list[dict]:
+    """Every window held for a price problem, with its ticker, reason and the first night it was held."""
+    out = []
+    for r in led.to_dict("records"):
+        for h, n in tracker.HORIZONS.items():
+            reason = r.get(f"held_{h}")
+            if isinstance(reason, str) and reason:
+                out.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
+                            "window": n, "reason": reason, "since": r.get(f"held_since_{h}")})
+    return sorted(out, key=lambda c: (c["since"] or "", c["ticker"], c["window"]))
+
+
+def ungradable_calls(led: pd.DataFrame) -> list[dict]:
+    """Every window published as could not be graded. Counted on its own, never a win."""
+    out = []
+    for r in led.to_dict("records"):
+        for h, n in tracker.HORIZONS.items():
+            text = r.get(f"ungradable_{h}")
+            if isinstance(text, str) and text:
+                out.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
+                            "window": n, "state": text})
+    return sorted(out, key=lambda c: (c["date"], c["ticker"], c["window"]))
 
 
 def correction() -> dict | None:
@@ -202,6 +227,7 @@ def lens_windows(by_lens: dict) -> dict:
                                           "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
                                           "graded": v.get(f"n_{h}", 0),  # separate bets
                                           "graded_calls": v.get(f"n_all_{h}", 0),
+                                          "ungradable": v.get(f"ungradable_{h}", 0),  # could not be graded, its own number
                                           **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
                                  for h, n in tracker.HORIZONS.items()}}
     return out
@@ -276,11 +302,13 @@ def build_track(scan: dict, sample: bool) -> dict:
     first = led.sort_values("date", kind="stable").iloc[0] if len(led) else None
     first_logged = str(first["date"])[:10] if first is not None else None
     entry = tracker.expected_entry(first) if first is not None else None
-    graded, pending = [], 0
+    graded, pending, no_grade = [], 0, 0
     for r in led.to_dict("records"):
         done = [(h, n) for h, n in tracker.HORIZONS.items() if pd.notna(r.get(f"hit_{h}"))]
         if not done:
-            pending += 1
+            void = any(isinstance(r.get(f"ungradable_{h}"), str) for h in tracker.HORIZONS)
+            no_grade += void  # could not be graded in any window: neither pending nor graded
+            pending += not void
             continue
         h, n = done[-1]
         graded.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
@@ -303,8 +331,9 @@ def build_track(scan: dict, sample: bool) -> dict:
             "windows": list(tracker.HORIZONS.values()), "by_lens": by_lens,
             "first_logged": first_logged,
             "first_grades": first_grades(first_logged, entry), "interval": "95% Wilson interval", "log": log,
-            "calls_logged": len(led), "pending": pending, "graded": graded[-300:], "disclaimer": DISCLAIMER,
+            "calls_logged": len(led), "pending": pending, "could_not_grade": no_grade, "graded": graded[-300:], "disclaimer": DISCLAIMER,
             "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan), "published_late": published_late,
+            "held": held_calls(led), "ungradable": ungradable_calls(led), "hold_sessions": tracker.HOLD_SESSIONS,
             "rule_version": record.RULE_VERSION, "correction": None if sample else correction()}
 
 
