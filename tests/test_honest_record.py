@@ -150,11 +150,15 @@ def test_weekly_counts_each_bet_once_and_only_wins_after_costs():
 
 
 def missed_scan():
-    """AAA is graded, GONE never had a price: a miss with no return."""
+    """AAA is graded, GONE never had a price. Its 5 day miss with no return was published under the rule before
+    2026-12-31 (data/picks history holds such rows) and stands; today it would be held, then could not be graded."""
     st, spy = series(0.01), series(0.0)
     led = pd.concat([ledger("Bullish", st.index[-30], ticker=t, lens="swing") for t in ("AAA", "GONE")], ignore_index=True)
     scan = {"date": str(st.index[-1].date()), "scorecard": {"trading_days": 30},
             "ledger": pipeline._clean_records(scans(led, {"AAA": st}, spy))}
+    gone = scan["ledger"][1]
+    assert gone["hit_5d"] is None and gone["held_5d"]
+    gone.update(hit_5d=False, held_5d=None, held_since_5d=None, entry_date=str(st.index[-29].date()))
     return json.loads(json.dumps(scan, default=str))
 
 
@@ -163,7 +167,8 @@ def test_a_miss_without_a_price_reaches_every_page():
     track = export_site.build_track(scan, sample=True)
     w = track["by_lens"]["swing"]["windows"]["5"]
     assert (w["hits"], w["graded"], w["hit_rate_pct"]) == (1, 2, 50.0)
-    assert track["pending"] == 0 and track["ungraded_overdue"] == 0
+    # GONE's 20 day window closed 8 sessions ago and has no grade yet (a stock with no price is held): the overdue count covers the 5, 20 and 60 day windows, so it counts that call once.
+    assert track["pending"] == 0 and track["ungraded_overdue"] == 1
     row = next(g for g in track["graded"] if g["ticker"] == "GONE")
     assert row["window"] == 5 and row["stock_return"] is None and row["excess"] is None
     v5 = export_v5.build_v5(scan, {})
@@ -214,7 +219,7 @@ def test_no_page_says_stopped_stocks_are_left_out():
         text = (ROOT / f).read_text()
         for phrase in ("not graded yet (", "not graded yet;", "stay ungraded", "unless the stock stops trading", "mostly stocks that stopped"):
             assert phrase not in text, (f, phrase)
-    assert "last real close" in (ROOT / "README.md").read_text()
+    assert "never graded at another day's close" in (ROOT / "README.md").read_text()
 
 
 def test_a_late_entry_is_marked_on_every_page():

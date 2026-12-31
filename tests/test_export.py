@@ -50,3 +50,25 @@ def test_sample_is_labeled(tmp_path):
 def test_scrub_dashes_and_advice_words():
     assert ex.plain("a — b – c") == "a - b - c"
     assert ex.BANNED.search("a Buy rating") and ex.BANNED.search("price target") and not ex.BANNED.search("buyback")
+
+
+def test_failed_grading_cannot_replace_the_public_record(tmp_path, monkeypatch):
+    import pytest
+    from scanner import tracker
+
+    patch_engine(monkeypatch, tmp_path)
+    site = tmp_path / "site"
+    scan = pipeline.run(indexes=["Dow Jones"], live_constituents=False)
+    assert scan["ledger"]
+    ex.export(scan, site)
+    before = {p: p.read_bytes() for p in (site / "data").glob("*.json")}
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("grading interrupted")
+
+    monkeypatch.setattr(tracker, "evaluate", fail)
+    failed = pipeline.run(indexes=["Dow Jones"], live_constituents=False)
+    assert not failed["ledger"] and failed["last_ledger"]
+    with pytest.raises(ValueError, match="track record"):
+        ex.export(failed, site)
+    assert {p: p.read_bytes() for p in before} == before

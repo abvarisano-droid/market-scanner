@@ -104,3 +104,11 @@ def test_no_expression_in_run_blocks_and_no_privileged_triggers():
         for job in doc["jobs"].values():
             for s in job.get("steps", []):
                 assert "${{" not in s.get("run", ""), (name, s.get("name"))
+
+
+def test_gate_and_scan_checkout_current_main_even_on_manual_dispatch():
+    _, doc = load("daily-scan.yml")
+    assert doc[True]["workflow_dispatch"]["inputs"]["force"]["default"] is True
+    gate = doc["jobs"]["gate"]
+    assert 'if [ "$EVENT" = "workflow_dispatch" ] && [ "$FORCE" = "true" ]' in steps_with(gate, "--need-scan")[0]["run"]
+    assert [checkout(doc["jobs"][j])["with"].get("ref") for j in ("gate", "scan")] == ["main", "main"]

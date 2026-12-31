@@ -37,10 +37,51 @@
     return out;
   }
 
+  /* the date of the Russell 2000 list the scan used, said beside the scan date wherever freshness is claimed:
+     the export's russell_asof, else the saved list's date on a fallback night; "" when unknown */
+  function listDate(L) {
+    var d = L && L.russell_asof;
+    if (!d) (L && L.universe_fallbacks || []).forEach(function (x) { if (x.name === "Russell 2000" && x.asof) d = x.asof; });
+    return d ? "Russell 2000 list of " + d : "";
+  }
+
   /* "As of <date> · N stocks across K indexes": the provenance of every score table, straight from the summary */
   function provenance(L, hz) {
-    var f = L.funnel[hz] || {}, k = Object.keys(L.funnel.by_index || {}).length;
-    return "As of " + L.asof + " \u00b7 " + n(f.universe) + " stocks across " + k + " indexes";
+    var f = L.funnel[hz] || {}, k = Object.keys(L.funnel.by_index || {}).length, r = listDate(L);
+    return "As of " + L.asof + (r ? " (" + r + ")" : "") + " \u00b7 " + n(f.universe) + " stocks across " + k + " indexes";
+  }
+
+  /* the graded table's last cell: the color and the word follow the grade (the export's hit, else the same rule:
+     the call's excess, already signed for Bearish, above the round trip), never the sign of the excess alone */
+  function gradeCell(g, roundTripPct) {
+    if (g.excess == null) return { cls: "neg", text: "Miss, no price" };
+    var hit = typeof g.hit === "boolean" ? g.hit : g.excess > (typeof roundTripPct === "number" ? roundTripPct / 100 : 0);
+    return { cls: hit ? "pos" : "neg", text: (hit ? "Hit " : "Miss ") + pct(g.excess) + (g.repeat ? ". Repeat, not counted" : "") };
+  }
+  function bearishRule(p) {
+    return typeof p === "number" ? "Bearish calls hit when they do worse than the index by more than " + p + " points." : "Bearish calls hit when they do worse than the index.";
+  }
+  // Same display contract as scanner.record.rate_display. Keep old exports readable.
+  function hitRate(graded, misses, count, fixed) {
+    function percent(v) {
+      if (!Number.isFinite(v)) return "n/a";
+      return (fixed && !count ? v.toFixed(1) : Number(v.toFixed(1))) + "%";
+    }
+    if (!Number.isInteger(count) || count <= 0 || !Number.isFinite(misses)) return percent(graded);
+    var lower = !Number.isFinite(graded) || misses <= graded;
+    var note = lower ? percent(graded) + " without the " + count + " that could not be graded" :
+      percent(misses) + " if the " + count + " that could not be graded counted as misses";
+    return "<strong>" + percent(lower ? misses : graded) + "</strong> <small>(" + note + ")</small>";
+  }
+
+  /* "3 could not be graded (2 at 5 days, 1 at 60 days)" from a view's windows; "" when none */
+  function ungradable(windows) {
+    var parts = [], total = 0;
+    Object.keys(windows || {}).sort(function (a, b) { return a - b; }).forEach(function (w) {
+      var k = (windows[w] || {}).ungradable;
+      if (k > 0) { total += k; parts.push(k + " at " + w + " days"); }
+    });
+    return total ? total + " could not be graded (" + parts.join(", ") + ")" : "";
   }
 
   /* "184 of 2,577 excluded: 96 illiquid, 58 short history, 30 no data"; empty when nothing was dropped */
@@ -54,6 +95,14 @@
   }
 
   /* The stock export contains all horizons. track.json only includes the latest 300 rows. */
+  /* the pool behind the rate if every could-not-be-graded window were a miss, as the scorecard filters it: the export
+     flags each window counted_if_misses (exports from before the flag have none, and keep no pool) */
+  function pool(week, flag, hit) {
+    if (typeof flag !== "boolean") return;
+    week.bets_if_misses = (week.bets_if_misses || 0) + (flag ? 1 : 0);
+    week.hits_if_misses = (week.hits_if_misses || 0) + (flag && hit ? 1 : 0);
+  }
+
   function weekly(stocks, asof, expected) {
     var weeks = new Map(), total = 0;
     Object.values(stocks).forEach(function (stock) {
@@ -78,11 +127,22 @@
             typeof g.counted !== "boolean") throw new Error("Invalid grade");
         calls.delete(key);
         row.week.graded++;
+        // the rate if every could-not-be-graded window were a miss: the scorecard's own pool and repeat rule
+        pool(row.week, g.counted_if_misses, g.hit);
         // The export applies the main record's rules: a repeat inside a counted call's window is not a new bet,
         // and a hit beat the S&P 500 by more than a round trip. Without those flags there is no rate to show.
         if (!g.counted) return;
         row.week.bets++;
         if (g.hit) row.week.hits++;
+      });
+      /* a five-day window published as could not be graded is final: counted on its own, never pending */
+      (stock.ungradable || []).forEach(function (u) {
+        if (u.window !== 5) return;
+        var key = u.date + "/" + u.lens, row = calls.get(key);
+        if (!row || row.call !== u.call) throw new Error("Invalid grade");
+        calls.delete(key);
+        row.week.ungradable = (row.week.ungradable || 0) + 1;
+        pool(row.week, u.counted_if_misses, false);
       });
     });
     if (total !== expected) throw new Error("Incomplete history");
@@ -94,7 +154,7 @@
     if (!root.STALE.validScanDate(date, now)) return '<span class="score-date stale">Date unavailable</span>';
     var stale = badge(date, now).stale;
     return '<span class="score-date' + (stale ? ' stale' : '') + '" data-day="' + date + '">' +
-      (stale ? "Stale" : "Fresh") + " <time>" + date + "</time></span>";
+      "<time>" + date + "</time></span>";
   }
 
   /* The front page panel shows a price and belongs to a scan, and the two days can differ: name both. */
@@ -120,6 +180,6 @@
     return first < last ? "Up" : first > last ? "Down" : "Flat";
   }
 
-  var api = { inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, panelDates: panelDates, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
+  var api = { hitRate: hitRate, inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, panelDates: panelDates, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped, listDate: listDate, gradeCell: gradeCell, bearishRule: bearishRule, ungradable: ungradable };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ANSWER = api;
 })(this);

@@ -30,7 +30,7 @@ merge_pr() {
 }
 
 find_pr() {
-  gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty'
+  gh pr list --head "$BRANCH" --base main --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository == false)) | .[0].number // empty'
 }
 
 if [ "${MERGE_ONLY:-}" = "1" ]; then

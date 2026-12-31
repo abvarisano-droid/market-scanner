@@ -26,7 +26,8 @@ def test_entry_close_is_the_close_on_the_stocks_own_exchange_in_utc():
     assert tracker.entry_close_utc("AAPL", "2026-12-23") == ts("2026-12-23 21:00")  # 16:00 New York, winter
     assert tracker.entry_close_utc("AAPL", "2026-07-01") == ts("2026-07-01 20:00")  # summer time
     assert tracker.entry_close_utc("7203.T", "2026-12-24") == ts("2026-12-24 06:30")
-    assert tracker.entry_close_utc("0700.HK", "2026-12-24") == ts("2026-12-24 08:00")
+    assert tracker.entry_close_utc("0700.HK", "2026-12-23") == ts("2026-12-23 08:00")
+    assert tracker.entry_close_utc("0700.HK", "2026-12-24") == ts("2026-12-24 04:00")  # HKEX half day, data/calendars
     assert tracker.entry_close_utc("BP.L", "2026-07-01") == ts("2026-07-01 15:30")
     assert tracker.entry_close_utc("VALE3.SA", "2026-12-23") == ts("2026-12-23 21:00")  # 18:00 Sao Paulo, the later
     assert tracker.entry_close_utc("X.ZZ", "2026-12-23") is None  # an exchange not in the table: no mark
@@ -219,7 +220,7 @@ def test_the_nightly_scan_dates_calls_from_main_before_the_export():
     scan = yaml.safe_load((pipeline.ROOT / ".github" / "workflows" / "daily-scan.yml").read_text())["jobs"]["scan"]
     checkout = scan["steps"][0]
     assert checkout["uses"].startswith("actions/checkout@")
-    assert checkout["with"] == {"persist-credentials": False, "fetch-depth": 0}
+    assert checkout["with"] == {"ref": "main", "persist-credentials": False, "fetch-depth": 0}
     runs = [s.get("run", "").strip() for s in scan["steps"]]
     at = runs.index("python scripts/published_from_git.py --ref HEAD")
     assert runs.index("python -m scanner.watchdog --accept-scan") < at < runs.index("python scripts/export_site.py")

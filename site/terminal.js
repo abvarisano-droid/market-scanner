@@ -35,9 +35,8 @@
   }
   function kv(o) {
     return "<p>" + Object.keys(o).map(function (k) {
-      var attr = k === "status" ? " data-score-status" : "";
       var value = typeof o[k] === "string" ? '"' + o[k] + '"' : String(o[k]);
-      return '<span class="k">' + esc(k) + '</span> <span class="v"' + attr + ">" + esc(value) + "</span>";
+      return '<span class="k">' + esc(k) + '</span> <span class="v">' + esc(value) + "</span>";
     }).join(" ") + "</p>";
   }
   function stop() {
@@ -82,9 +81,8 @@
       var lines = [kv({ scan: L.asof, universe: f.universe, passed: f.passed_checks, scored: f.scored, picks: f.picks })];
       lines.push(kv({ range: t, days: 20, paths: sim.n, p10: +sim.p10.toFixed(2), p50: +sim.p50.toFixed(2), p90: +sim.p90.toFixed(2) }));
       rounds.forEach(function (r, j) { lines.push(kv({ replay: j + 1, start: +r.start.toFixed(2), p10: +r.p10.toFixed(2), p90: +r.p90.toFixed(2), real: +r.real.toFixed(2), inside: r.hit })); });
-      var status = ANSWER.badge(L.asof, new Date().toISOString().slice(0, 10)).stale ? "Stale" : "Fresh";
       [["Bullish", hz.top_bull], ["Bearish", hz.top_bear]].forEach(function (c) {
-        c[1].slice(0, 5).forEach(function (r) { lines.push(kv({ call: c[0], ticker: r.ticker, score: Math.round(r.score), scan: L.asof, status: status })); });
+        c[1].slice(0, 5).forEach(function (r) { lines.push(kv({ call: c[0], ticker: r.ticker, score: Math.round(r.score), scan: L.asof })); });
       });
       L.indexes.forEach(function (i) { lines.push(kv({ index: i.name, chg_1d: pc(i.chg_1d) })); });
       $("tmlog").innerHTML = lines.join("");

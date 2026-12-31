@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 import tempfile
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +25,7 @@ import pandas as pd  # noqa: E402
 from scanner import calllog, longterm, pipeline, record, tracker, universe, valuation  # noqa: E402
 from scanner import technical as tech_rules  # noqa: E402
 from scanner.tracker import trading_day_after  # noqa: E402
+from scanner.tickerfile import file_stem  # noqa: E402
 from scanner.labels import BANNED, BEARISH, BULLISH, NEUTRAL, normalize, round_price  # noqa: E402
 
 BULL_AT = 35  # mispricing score that counts as Bullish / Bearish (before news adjustment)
@@ -153,7 +156,20 @@ def build_latest(scan: dict, sample: bool) -> dict:
                          "short_term": _tech_rows(scan, "short_term", table),
                          "swing": _tech_rows(scan, "swing", table)},
             "sectors": _sectors(scan, table, lookup),
-            "lookup": lookup, "spy_spark": scan.get("spy_spark", []), "ungraded_overdue": overdue_ungraded(scan)}
+            "lookup": lookup, "spy_spark": scan.get("spy_spark", []), "ungraded_overdue": overdue_ungraded(scan),
+            "russell_asof": None if sample else russell_asof(scan)}
+
+
+def russell_asof(scan: dict) -> str | None:
+    """The as-of date of the Russell 2000 list the scan used, shown beside the scan date wherever freshness is claimed:
+    the saved list's date on a fallback night, else the cache the live pull just wrote. None when it was not scanned."""
+    name = "Russell 2000"
+    if any(d.get("name") == name for d in scan.get("dropped_baskets") or []):
+        return None
+    for d in scan.get("universe_fallbacks") or []:
+        if d.get("name") == name:
+            return d.get("asof") or None
+    return universe.read_russell_cache()[0] or None
 
 
 def first_grades(first_logged: str | None, entry: str | None = None) -> dict:
@@ -168,20 +184,46 @@ OVERDUE_SLACK = 5  # sessions past a window's expected close before a missing gr
 
 
 def overdue_ungraded(scan: dict) -> int:
-    """Bullish or Bearish calls whose shortest window closed more than OVERDUE_SLACK sessions ago on the NYSE calendar
-    and still have no grade: a price that is late, or a stock without one that is not yet taken for
-    stopped (tracker._grade_stopped)."""
+    """Bullish or Bearish calls with a 5, 20 or 60 day window that closed more than OVERDUE_SLACK sessions ago on the
+    stock exchange calendar and still has no grade (and no "could not be graded"): a price that is late, a window held for a
+    price problem (held_calls), or a stock without a price that is not yet taken for stopped (tracker._grade_stopped).
+    A call counts once, however many of its windows wait."""
     asof, n = str(scan.get("date") or "")[:10], 0
     if not asof:
         return 0
-    first = min(tracker.HORIZONS.values())
     for r in scan.get("ledger") or []:
-        if normalize(r.get("call")) not in (BULLISH, BEARISH) or r.get(f"hit_{first}d") is not None:
+        if normalize(r.get("call")) not in (BULLISH, BEARISH):
             continue
-        entry = tracker.expected_entry(pd.Series(r))
-        if trading_day_after(entry, first + OVERDUE_SLACK) <= asof:
+        if any(r.get(f"hit_{h}") is None and not r.get(f"ungradable_{h}")
+               and (end := tracker.expected_evaluation(r, w + OVERDUE_SLACK)) and end <= asof
+               for h, w in tracker.HORIZONS.items()):
             n += 1
     return n
+
+
+def held_calls(led: pd.DataFrame) -> list[dict]:
+    """Every window held for a price problem, with its ticker, reason and the first night it was held."""
+    out = []
+    for r in led.to_dict("records"):
+        for h, n in tracker.HORIZONS.items():
+            reason = r.get(f"held_{h}")
+            if isinstance(reason, str) and reason:
+                out.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
+                            "window": n, "reason": reason, "since": r.get(f"held_since_{h}"),
+                            "expected": tracker.expected_evaluation(r, n)})
+    return sorted(out, key=lambda c: (c["since"] or "", c["ticker"], c["window"]))
+
+
+def ungradable_calls(led: pd.DataFrame) -> list[dict]:
+    """Every window published as could not be graded. Counted on its own, never a win."""
+    out = []
+    for r in led.to_dict("records"):
+        for h, n in tracker.HORIZONS.items():
+            text = r.get(f"ungradable_{h}")
+            if isinstance(text, str) and text:
+                out.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
+                            "window": n, "state": text})
+    return sorted(out, key=lambda c: (c["date"], c["ticker"], c["window"]))
 
 
 def correction() -> dict | None:
@@ -198,7 +240,7 @@ def lens_windows(by_lens: dict) -> dict:
     out = {}
     for lens, v in by_lens.items():
         out[lens] = {"calls": v.get("calls", 0),
-                     "windows": {str(n): {"hit_rate_pct": None if f"hit_rate_{h}" not in v else round(100 * v[f"hit_rate_{h}"], 1),
+                     "windows": {str(n): {**record.rate_fields(v, h),
                                           "avg_excess_pct": None if f"avg_alpha_{h}" not in v else round(100 * v[f"avg_alpha_{h}"], 2),
                                           "graded": v.get(f"n_{h}", 0),  # separate bets
                                           "graded_calls": v.get(f"n_all_{h}", 0),
@@ -257,6 +299,23 @@ def late_block(led: pd.DataFrame, sc: dict, pub: dict) -> dict:
             "calls": sorted(listed, key=lambda c: (c["date"], c["ticker"], c["lens"]), reverse=True)}
 
 
+def repeat_rows(led: pd.DataFrame) -> set:
+    """{(row position, window column)} of the graded calls left out of their view's card as a repeat of a call already
+    counted (tracker.once per view, the rule the scorecard's by_lens uses). Display only: no grade changes."""
+    out = set()
+    if not len(led) or "lens" not in led:
+        return out
+    df = led.reset_index(drop=True)
+    for lens in tracker.LENSES:
+        for h, n in tracker.HORIZONS.items():
+            if f"hit_{h}" not in df:
+                continue
+            sub = df[(df["lens"] == lens) & df[f"hit_{h}"].notna()]
+            if len(sub) and {"ticker", "call", "entry_date"} <= set(sub.columns):
+                out |= {(i, h) for i in set(sub.index) - set(tracker.once(sub, n).index)}
+    return out
+
+
 def build_track(scan: dict, sample: bool) -> dict:
     led = tracker.regrade(pd.DataFrame(scan["ledger"]))
     pub = {}
@@ -276,16 +335,21 @@ def build_track(scan: dict, sample: bool) -> dict:
     first = led.sort_values("date", kind="stable").iloc[0] if len(led) else None
     first_logged = str(first["date"])[:10] if first is not None else None
     entry = tracker.expected_entry(first) if first is not None else None
-    graded, pending = [], 0
-    for r in led.to_dict("records"):
+    graded, pending, no_grade = [], 0, 0
+    led = led.reset_index(drop=True)
+    repeats = repeat_rows(led)
+    for pos, r in enumerate(led.to_dict("records")):
         done = [(h, n) for h, n in tracker.HORIZONS.items() if pd.notna(r.get(f"hit_{h}"))]
         if not done:
-            pending += 1
+            void = any(isinstance(r.get(f"ungradable_{h}"), str) for h in tracker.HORIZONS)
+            no_grade += void  # could not be graded in any window: neither pending nor graded
+            pending += not void
             continue
         h, n = done[-1]
         graded.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
                        "label": normalize(r["call"]), "window": n, "stock_return": num(r[f"ret_{h}"], 4),  # None: a miss with no price
                        "excess": num(r[f"alpha_{h}"], 4), **({"late_entry": True} if r.get("late_entry") is True else {}),
+                       "hit": bool(r[f"hit_{h}"]), **({"repeat": True} if (pos, h) in repeats else {}),  # the grade, for display
                        **({} if sample else timing(r, pub))})
     graded.sort(key=lambda g: (g["date"], g["ticker"]))
     fresh = tracker.scorecard(pd.DataFrame(), days)  # status and note from the current threshold (tracker.MIN_DAYS)
@@ -303,9 +367,60 @@ def build_track(scan: dict, sample: bool) -> dict:
             "windows": list(tracker.HORIZONS.values()), "by_lens": by_lens,
             "first_logged": first_logged,
             "first_grades": first_grades(first_logged, entry), "interval": "95% Wilson interval", "log": log,
-            "calls_logged": len(led), "pending": pending, "graded": graded[-300:], "disclaimer": DISCLAIMER,
+            "calls_logged": len(led), "pending": pending, "could_not_grade": no_grade, "graded": graded[-300:], "disclaimer": DISCLAIMER,
             "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan), "published_late": published_late,
+            "held": held_calls(led), "ungradable": ungradable_calls(led), "hold_sessions": tracker.HOLD_SESSIONS,
             "rule_version": record.RULE_VERSION, "correction": None if sample else correction()}
+
+
+KRONOS_AIM_PCT = 80  # a 10th to 90th percentile band aims to hold 8 in 10
+
+
+def kronos_record(kronos_dir, charts: dict) -> dict:
+    """The real record of the Kronos ranges on the stock pages, from the stored range files and the stored chart closes.
+
+    A range ends on the horizon-th real session of the stock's own chart after its base date (not the model's
+    calendar guess). The real return is the chart close that day over the chart close on the base date, both from
+    the same file, so adjustments match; a missing or bad close gives no return and no grade. Graded: ended ranges
+    with a real return. Inside: those whose real return lies within the range's 10th to 90th percentile at its end."""
+    out = {"window": 20, "aim_pct": KRONOS_AIM_PCT, "graded": 0, "inside": 0, "pages": {}}
+    idx = Path(kronos_dir) / "index.json"
+    pages = json.loads(idx.read_text()).get("pages", {}) if idx.exists() else {}
+
+    def good(v):
+        return isinstance(v, (int, float)) and math.isfinite(v) and v > 0
+
+    for t in sorted(pages):
+        f = Path(kronos_dir) / f"{file_stem(t)}.json"
+        ch = charts.get(t)
+        if not f.exists() or not ch:
+            continue
+        d = json.loads(f.read_text())
+        asof, m = d.get("asof"), int(d.get("horizon") or 0)
+        if not asof or m < 1 or len(d.get("p50") or []) != m or not good(d.get("base")):
+            continue
+        d0 = date.fromisoformat(ch["d0"])
+        start = int(ch.get("daily_from") or 0)
+        days = [(d0 + timedelta(days=int(ch["x"][i]))).isoformat() for i in range(start, len(ch["x"]))]
+        if not days or asof < days[0]:
+            continue  # the base date lies before the daily candles: sessions cannot be counted
+        after = [i for i, s in enumerate(days) if s > asof]
+        if len(after) < m:
+            continue  # still running
+        end = after[m - 1]
+        closes = ch["c"][start:]
+        b = [i for i, s in enumerate(days) if s == asof]
+        real = None
+        if b and good(closes[b[0]]) and good(closes[end]):
+            real = closes[end] / closes[b[0]] - 1
+        lo, hi = d["p10"][m - 1] / d["base"] - 1, d["p90"][m - 1] / d["base"] - 1
+        inside = None if real is None else bool(lo <= real <= hi)
+        out["pages"][t] = {"asof": asof, "end": days[end], "mid": round(d["p50"][m - 1] / d["base"] - 1, 4),
+                           "real": None if real is None else round(real, 4), "inside": inside}
+        out["window"] = m
+        out["graded"] += inside is not None
+        out["inside"] += bool(inside)
+    return out
 
 
 def build_method() -> dict:
@@ -349,6 +464,8 @@ def build_summary(latest: dict) -> dict:
 
 
 def export(scan: dict, site_dir, sample=False):
+    if not scan.get("ledger") and scan.get("last_ledger"):
+        raise ValueError("Grading failed. Refusing to replace the public track record with an empty one.")
     latest, tr = build_latest(scan, sample), build_track(scan, sample)
     from scanner import charts as charts_mod
     store = {} if sample else charts_mod.load()  # 3 year candles for called tickers, written by the scan
@@ -363,6 +480,7 @@ def export(scan: dict, site_dir, sample=False):
     (d / "track.json").write_text(json.dumps(tr, indent=1, sort_keys=True))
     (d / "method.json").write_text(json.dumps(build_method(), indent=1, sort_keys=True))
     from scripts import export_v5; export_v5.export(scan, latest, site_dir, store)  # v5 data: stock pages, changes, report card
+    (d / "kronos_record.json").write_text(json.dumps(kronos_record(d / "kronos", store), separators=(",", ":"), sort_keys=True))
     from scripts import prerender
     if (Path(site_dir) / "index.html").exists():
         prerender.run(site_dir)  # refresh the static Today shell from the files just written

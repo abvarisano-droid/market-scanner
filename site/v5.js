@@ -51,7 +51,8 @@
         ["5", "20", "60"].forEach(function (w, i) {
           var x = L.windows[w];
           rows += "<tr>" + (i === 0 ? '<td rowspan="3" data-label="Lens"><b>' + NAMES[k] + '</b><br><span class="label">' + L.calls + " calls</span></td>" : '<td class="card-only" data-label="Lens"><b>' + NAMES[k] + '</b><br><span class="label">' + L.calls + " calls</span></td>") +
-            '<td class="num" data-label="Window">' + w + 'd</td><td class="num" data-label="Graded">' + x.graded + '</td><td class="num" data-label="Hit rate">' + (x.hit_rate_pct == null ? "n/a" : x.hit_rate_pct.toFixed(1) + "%") +
+            '<td class="num" data-label="Window">' + w + 'd</td><td class="num" data-label="Graded">' + x.graded + '</td><td class="num" data-label="Hit rate">' +
+            ANSWER.hitRate(x.hit_rate_pct, x.hit_rate_if_misses_pct, x.ungradable, true) +
             '</td><td class="num" data-label="Avg excess">' + (x.avg_excess_pct == null ? "n/a" : (x.avg_excess_pct >= 0 ? "+" : "") + x.avg_excess_pct.toFixed(2) + "%") + "</td></tr>";
         });
       });
@@ -729,7 +730,14 @@
         return "<tr><td><b>" + NAMES[k] + '</b></td><td>' + byLens[k].map(function (h) {
           return ANSWER.scoreDate(h.date) + " " + chip(h.call) + (h.score == null ? "" : ' <span class="label" style="white-space:nowrap">score ' + Math.round(h.score) + "</span>") +
             (h.next_evaluation ? ' <span class="note">' + (h.next_evaluation > d.asof ? "Next evaluation expected " : "Awaiting data for ") +
-              '<time>' + esc(h.next_evaluation) + '</time></span>' : "");
+              '<time>' + esc(h.next_evaluation) + '</time></span>' : "") +
+            (h.held || []).map(function (u) {
+              return ' <span class="note">' + esc(u.window) + " day window held" +
+                (u.since ? " since " + esc(u.since) : "") + ". " + esc(u.reason) + "</span>";
+            }).join("") +
+            (s.ungradable || []).filter(function (u) { return u.date === h.date && u.lens === h.lens; }).map(function (u) {
+              return ' <span class="note">' + u.window + " day window could not be graded: " + esc(String(u.reason).replace(/^could not be graded: /, "")) + "</span>";
+            }).join("");
         }).join("<br>") + "</td></tr>";
       }).join("");
       var gr = s.graded.length ? '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Graded calls"><table class="cardtbl"><thead><tr><th>Called</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +

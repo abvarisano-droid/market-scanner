@@ -74,9 +74,10 @@ def test_cli_need_scan_uses_the_open_branch(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     monkeypatch.setattr(watchdog, "scan_dates_from_git", lambda repo=watchdog.ROOT: [date(2026, 10, 29)])
     monkeypatch.setattr(watchdog, "_now", lambda: NOW)
-    monkeypatch.setattr(watchdog, "remote_branch_exists", lambda d, run=None: True)
+    # the CLI asks for an open pull request, not a bare branch (tests/test_watchdog_abandoned_branch.py)
+    monkeypatch.setattr(watchdog, "pending_pull_request", lambda d, run=None: True)
     assert watchdog.main(["--need-scan"]) == 0
     assert out.read_text().strip().endswith("need=false")
-    monkeypatch.setattr(watchdog, "remote_branch_exists", lambda d, run=None: False)
+    monkeypatch.setattr(watchdog, "pending_pull_request", lambda d, run=None: False)
     assert watchdog.main(["--need-scan"]) == 0
     assert out.read_text().strip().endswith("need=true")

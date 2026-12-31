@@ -19,6 +19,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from scanner import calendars
+
 ROOT = Path(__file__).resolve().parent.parent
 LOOKBACK_DAYS = 10
 DEADLINE_HOUR_UTC = 12
@@ -82,6 +84,12 @@ def us_market_holidays(year: int) -> set[date]:
     return out
 
 
+def us_early_closes(year: int) -> set[date]:
+    """NYSE early closes of that year, from data/calendars/nyse.csv (the only list of them). A year the file does not
+    cover has none known."""
+    return {d for d in calendars.early_closes("") if d.year == year}
+
+
 def is_trading_day(d: date) -> bool:
     return d.weekday() < 5 and d not in us_market_holidays(d.year)
 
@@ -110,9 +118,38 @@ def remote_branch_exists(d: date, run=subprocess.run) -> bool:
     return r.returncode == 0 and bool((r.stdout or "").strip())
 
 
+def scan_branch_state(d: date, run=None) -> str:
+    """"pending" when bot/daily-scan-<d> exists and has an open pull request into main, "abandoned" when the branch
+    exists without one (a run pushed it, then failed before the pull request was opened), "none" when there is no
+    branch. Two failed pull request lookups count as abandoned: a failed lookup must never block a scan. Two scans never
+    write at once all the same: the whole daily-scan run is one workflow-level concurrency group, so the gate only
+    ever sees a branch whose run has ended, and the next scan replaces it (FORCE=1)."""
+    run = run or subprocess.run
+    if not remote_branch_exists(d, run=run):
+        return "none"
+    cmd = ["gh", "pr", "list", "--head", f"bot/daily-scan-{d.isoformat()}", "--base", "main", "--state", "open",
+           "--json", "number,isCrossRepository", "--jq", "map(select(.isCrossRepository == false)) | .[0].number // empty"]
+    for _ in range(2):
+        try:
+            r = run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=30)
+        except Exception:
+            continue
+        if r.returncode == 0:
+            return "pending" if (r.stdout or "").strip() else "abandoned"
+    return "abandoned"
+
+
+def pending_pull_request(d: date, run=None) -> bool:
+    state = scan_branch_state(d, run=run)
+    if state == "abandoned":
+        print(f"bot/daily-scan-{d.isoformat()} has no open pull request: abandoned, a new scan replaces it", file=sys.stderr)
+    return state == "pending"
+
+
 def need_scan(scan_dates, now: datetime, branch_exists=None) -> bool:
-    """True when the newest closed session has no scan commit. With `branch_exists` (a function of the date),
-    an open bot branch for that date counts as the scan being in, so a second scan is not started."""
+    """True when the newest closed session has no scan commit. With `branch_exists` (a function of the date, the CLI
+    passes pending_pull_request), a scan waiting in an open pull request counts as the scan being in, so a second
+    scan is not started."""
     md = market_date(now)
     if md in set(scan_dates):
         return False
@@ -164,13 +201,46 @@ def scan_dates_from_git(repo: Path = ROOT) -> list[date]:
     return sorted({date.fromisoformat(m) for m in re.findall(r"^Daily scan (\d{4}-\d{2}-\d{2})", log, re.M)})
 
 
+UNREADABLE = object()  # site/data/arb.json exists but cannot be read as {"as_of": "YYYY-MM-DD"}
+
+
+def read_arb_as_of(arb_file: Path):
+    """as_of from the optional arb file: None when there is no file, UNREADABLE when it is malformed. Never raises."""
+    if not arb_file.exists():
+        return None
+    try:
+        as_of = json.loads(arb_file.read_text()).get("as_of")
+        date.fromisoformat(as_of)
+    except (OSError, ValueError, AttributeError, TypeError):
+        return UNREADABLE
+    return as_of
+
+
 def arb_freshness(arb_as_of: str | None, now: datetime) -> dict:
     """Merger arb prices (site/data/arb.json as_of) are stale when they lag the newest closed US session by more than
     one trading day (the refresh runs after the scan, so one session of slack covers a late start)."""
+    if arb_as_of is UNREADABLE:
+        return {"as_of": None, "stale": True, "unreadable": True}
     prev = market_date(now) - timedelta(days=1)
     while not is_trading_day(prev):
         prev -= timedelta(days=1)
     return {"as_of": arb_as_of, "stale": arb_as_of is None or date.fromisoformat(arb_as_of) < prev}
+
+
+CALENDAR_WARN_DAYS = 60  # warn this many days before the last date any exchange calendar file covers
+
+
+def calendar_warnings(today: date) -> list[str]:
+    """One sentence per file in data/calendars whose covered range ends within CALENDAR_WARN_DAYS days (or has
+    ended). After that date the scanner holds every window of that exchange instead of counting its sessions."""
+    out = []
+    for stem, (_, last) in sorted(calendars.coverage().items(), key=lambda kv: (kv[1][1], kv[0])):
+        left = (last - today).days
+        if left <= CALENDAR_WARN_DAYS:
+            when = f"ends on {last.isoformat()}, in {left} days" if left >= 0 else f"ended on {last.isoformat()}"
+            out.append(f"The {stem} trading calendar (data/calendars/{stem}.csv) {when}. Add the next year's "
+                       "dates and extend data/calendars/coverage.json, or its windows will be held.")
+    return out
 
 
 def build_report(scan_dates, now: datetime, arb_as_of: str | None = None, incomplete: dict | None = None) -> dict:
@@ -185,6 +255,9 @@ def build_report(scan_dates, now: datetime, arb_as_of: str | None = None, incomp
            "last_scan": have[-1].isoformat() if have else None, "catch_up": bool(have) and need_scan(have, now)}
     if arb_as_of is not None:
         rep["arb"] = arb_freshness(arb_as_of, now)
+    cal = calendar_warnings(now.date())
+    if cal:
+        rep["calendars"] = cal
     if incomplete and incomplete.get("note"):  # the newest scan ran, but the price source refused too many tickers
         rep["incomplete"] = {k: incomplete.get(k) for k in ("date", "refused", "requested", "note")}
     return rep
@@ -212,7 +285,7 @@ def main(argv=None) -> int:
     now = _now()
     dates = scan_dates_from_git()
     if "--need-scan" in args:
-        need = need_scan(dates, now, branch_exists=remote_branch_exists)
+        need = need_scan(dates, now, branch_exists=pending_pull_request)
         line = f"need={'true' if need else 'false'}"
         print(f"{line} (market date {market_date(now).isoformat()}, last scan "
               f"{dates[-1].isoformat() if dates else 'none'})")
@@ -229,9 +302,18 @@ def main(argv=None) -> int:
         print(f"Scan labelled {label} but the gate asked for {asked.isoformat()}: not publishing a repeat scan.",
               file=sys.stderr)
         return 1
-    arb_file = ROOT / "site" / "data" / "arb.json"
-    arb_as_of = json.loads(arb_file.read_text()).get("as_of") if arb_file.exists() else None
+    arb_as_of = read_arb_as_of(ROOT / "site" / "data" / "arb.json")
     rep = build_report(dates, now, arb_as_of, latest_incomplete(ROOT / "site" / "data" / "summary.json"))
+    if rep.get("arb", {}).get("unreadable"):  # reported, not fatal: the file is optional
+        print("Arb prices unreadable: site/data/arb.json is malformed.", file=sys.stderr)
+    # Keep full details in the daily report. Group annotations by expiry at a few milestones.
+    expiring = {}
+    for stem, (_, last) in calendars.coverage().items():
+        if (last - now.date()).days in (CALENDAR_WARN_DAYS, 30, 7, 0):
+            expiring.setdefault(last, []).append(stem)
+    for last, stems in sorted(expiring.items()):
+        print(f"::warning::Trading calendars ending {last}: {', '.join(sorted(stems))}. "
+              "Extend data/calendars and coverage.json.", file=sys.stderr)
     if rep.get("incomplete"):  # reported, not fatal: the scan ran, the sentence says what it is missing
         print(rep["incomplete"]["note"], file=sys.stderr)
     if rep.get("arb", {}).get("stale"):

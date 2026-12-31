@@ -79,6 +79,33 @@ test("delayed history, failed watchdog and next-day recovery on both routes", as
   }
 });
 
+test("a missed-scan warning and a Fresh badge never stand side by side", async () => {
+  // Owner check 2026-12-31: the newest scan was 0 days old, the watchdog listed a missed day, and the badge said "Fresh".
+  for (const hash of ["#/scan", stock]) {
+    const p = await boot({hash, asof:next, files:{watchdog:()=>({missed:["2026-12-09"]})}});
+    assert.match(p.wd.textContent, /Scan missed on 2026-12-09\.$/);
+    assert.doesNotMatch(p.asofbadge.innerHTML, /Fresh/);
+    assert.match(p.asofbadge.innerHTML, /Earlier scan missed on 2026-12-09/);
+    const ok = await boot({hash, asof:next});
+    assert.equal(ok.wd.hidden, true);
+    assert.match(ok.asofbadge.innerHTML, /Fresh/);
+  }
+});
+
+test("a watchdog file that does not load never gives a Fresh badge", async () => {
+  // Audit 2026-12-31: with no watchdog.json a missed Monday (Fri scan, Tue page) still showed "Fresh".
+  for (const hash of ["#/scan", stock]) {
+    for (const value of [undefined, "{", {missed:"bad"}, ()=>{throw new Error("offline");}]) {
+      const p = await boot({hash, asof:next, files:{watchdog:typeof value === "function" ? value : ()=>value}});
+      assert.doesNotMatch(p.asofbadge.innerHTML, /Fresh/);
+      assert.match(p.asofbadge.innerHTML, /Missed-scan check could not be read/);
+    }
+    const waiting = await boot({hash, asof:next, files:{watchdog:()=>new Promise(()=>{})}});
+    assert.doesNotMatch(waiting.asofbadge.innerHTML, /Fresh/);
+    assert.match(waiting.asofbadge.innerHTML, /Checking for missed scans/);
+  }
+});
+
 test("an unavailable track record cannot block the scan or its delay warning", async () => {
   for (const track of [()=>new Promise(()=>{}), ()=>undefined, ()=>"{"]) {
     const p = await boot({files:{track}});
@@ -200,17 +227,18 @@ test("a late track failure cannot undo a newer successful retry", async () => {
   assert.doesNotMatch(p.app.textContent,/unavailable/);
 });
 
-test("visible dashboard and terminal scores age together across UTC midnight", async () => {
+test("the badge ages across UTC midnight while scores keep their date", async () => {
   const p = await boot({today:"2026-12-12"});
   const cell = {dataset:{day:old}}, status = {};
   p.app.querySelectorAll = selector => selector === "[data-score-status]" ? [status] :
     selector === ".score-date[data-day]" ? [cell] : [];
   await p.resume("2026-12-12");
-  assert.match(cell.outerHTML, /Fresh/);
-  assert.equal(status.textContent, '"Fresh"');
+  assert.match(p.asofbadge.innerHTML, /Fresh/);
+  assert.match(cell.outerHTML, /^<span class="score-date"[^>]*><time>2026-12-08<\/time><\/span>$/);
+  assert.equal(status.textContent, undefined);
   p.tick("2026-12-13");
-  assert.match(cell.outerHTML, /Stale/);
-  assert.equal(status.textContent, '"Stale"');
+  assert.match(cell.outerHTML, /^<span class="score-date stale"[^>]*><time>2026-12-08<\/time><\/span>$/);
+  assert.equal(status.textContent, undefined);
   assert.match(p.asofbadge.innerHTML, /Stale/);
 });
 
@@ -365,14 +393,24 @@ test("a track file from before the cost rule leaves the cost out", async () => {
   assert.doesNotMatch(how.app.innerHTML,/undefined point/);
 });
 
+test("every held window shows its ticker, reason and since when, and could-not-grade counts on its own", async () => {
+  const held = [5, 20, 60].map(w => ({ticker:"BAD"+w,date:"2026-11-24",lens:"swing",window:w,reason:"bad price data on 2026-11-27",since:"2026-12-02"}));
+  const ungradable = [{ticker:"VOID",date:"2026-11-02",lens:"swing",window:5,state:"could not be graded: bad price data on 2026-11-04"}];
+  const p = await boot({hash:"#/track",asof:next,files:{track:()=>record({held,ungradable,hold_sessions:10,calls_logged:5,pending:3,could_not_grade:1,graded:[]})}});
+  for (const w of [5, 20, 60]) assert.match(p.app.innerHTML, new RegExp("BAD" + w + ", " + w + " day window of the 2026-11-24 call: bad price data on 2026-11-27, held since 2026-12-02"));
+  assert.match(p.app.innerHTML, /3 grades are held for a price problem, for at most 10 sessions/);
+  assert.match(p.app.innerHTML, /VOID, 5 day window of the 2026-11-02 call: could not be graded: bad price data on 2026-11-04/);
+  assert.match(p.app.innerHTML, /5 calls logged, 1 graded, 1 could not be graded/);
+});
+
 test("stopped stocks, waiting calls and the correction are told in plain words", async () => {
   const swing = {calls:9,windows:{"20":{graded:129,graded_calls:325,hits:68,hit_rate_pct:52.7,avg_excess_pct:1.5}}};
   const miss = {ticker:"GONE",date:"2026-11-24",lens:"swing",label:"Bullish",window:20,stock_return:null,excess:null,late_entry:true};
   const track = extra => ({track:()=>record({round_trip_pct:.3,ungraded_overdue:10,by_lens:{swing},graded:[miss],...extra})});
   const p = await boot({hash:"#/track",asof:next,files:track({correction:{date:"2026-12-29",old_hit_rate_pct:61.8,old_graded:325}})});
   assert.match(p.app.innerHTML,/Corrected on Dec 29, 2026: repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as 61\.8% of 325 calls, is 52\.7% of 129 separate bets as of Dec 14, 2026\./);
-  assert.match(p.app.innerHTML,/graded at its last real closing price/);
-  assert.match(p.app.innerHTML,/10 calls past their 5 day window still wait for a grade/);
+  assert.match(p.app.innerHTML,/never graded at another day\u2019s price/);assert.match(p.app.innerHTML,/A published grade stays as published, even if the price source later corrects a price\./);
+  assert.match(p.app.innerHTML,/10 calls past a 5, 20 or 60 day window still wait for a grade/);
   assert.match(p.app.innerHTML,/neg" data-label="Vs S&amp;P">Miss, no price</);
   assert.match(p.app.innerHTML,/20d, late entry</);
   assert.match(p.app.innerHTML,/the first later close we logged is the entry/);
@@ -388,4 +426,64 @@ test("stopped stocks, waiting calls and the correction are told in plain words",
   const page = await boot({hash:stock,asof:next,files:{v5:()=>v5}});
   assert.match(page.app.innerHTML,/Miss, no price/);
   assert.match(page.app.innerHTML,/20d, late entry</);
+});
+
+test("no Fresh anywhere on a missed scan page with current and historical scores", async () => {
+  const data = detail(next);
+  data.stocks.TEST.current.mispricing = {label:"Bullish", reasons:[]};
+  data.stocks.TEST.history.push({lens:"mispricing", date:next, call:"Bullish"});
+  const p = await boot({hash:stock, asof:next, files:{v5:()=>data, watchdog:()=>({missed:["2026-12-09"]})}});
+  assert.equal(p.wd.hidden, false);
+  assert.equal((p.app.innerHTML.match(/class="score-date/g) || []).length, 2);
+  for (const el of Object.values(p)) {
+    assert.doesNotMatch([el.innerHTML, el.textContent].join(" "), /Fresh/);
+  }
+  assert.equal((p.app.innerHTML.match(/class="score-date"[^>]*><time>2026-12-14<\/time>/g) || []).length, 2);
+});
+
+test("an earlier gap names its date on the badge, a newer gap still warns", async () => {
+  const files = {watchdog:()=>({missed:["2026-12-09","2026-12-10",next,"invalid"]})};
+  const p = await boot({asof:next, files});
+  assert.match(p.asofbadge.innerHTML, /Earlier scan missed on 2026-12-10/);
+  assert.doesNotMatch(p.asofbadge.innerHTML, /0 days old|Fresh/);
+  const late = await boot({asof:"2026-12-09", today:"2026-12-10", files});
+  assert.match(late.asofbadge.innerHTML, /Scan missed, 1 day old/);
+});
+
+test("weekly and track headlines put the lower rate first and keep pending separate", async () => {
+  const win = {date:"2026-12-07",lens:"swing",call:"Bullish"}, lost = {...win,date:"2026-12-08"};
+  const v5 = detail(next);
+  Object.assign(v5.stocks.TEST, {history:[win,lost], graded:[{...win,window:5,excess:.04,hit:true,counted:true}],
+    ungradable:[{...lost,window:5}]});
+  const swing = {calls:2,windows:{"5":{graded:1,graded_calls:1,hits:1,hit_rate_pct:100,avg_excess_pct:4,
+    ungradable:1,hit_rate_if_misses_pct:50}}};
+  const files = {track:()=>record({calls_logged:2,log:{verified:true,rows:2},by_lens:{swing},round_trip_pct:.3}),v5:()=>v5};
+  const p = await boot({hash:"#/track",asof:next,files});
+  const expected = "<strong>50%</strong> <small>(100% without the 1 that could not be graded)</small>";
+  assert.ok(p.weekly.innerHTML.includes(expected), p.weekly.innerHTML);
+  assert.ok(p.app.innerHTML.includes(expected));
+  v5.stocks.TEST.ungradable = [];
+  const q = await boot({hash:"#/track",asof:next,files});
+  assert.match(q.weekly.innerHTML, /Pending/);
+  assert.doesNotMatch(q.weekly.innerHTML, /100%/);
+});
+
+test("the lens report renders the lower rate and an all-ungradable window", async () => {
+  const data = detail(next);
+  const lens = {calls:2,windows:{
+    5:{graded:1,hit_rate_pct:100,hit_rate_if_misses_pct:50,ungradable:1},
+    20:{graded:0,hit_rate_pct:null,hit_rate_if_misses_pct:0,ungradable:2},
+    60:{graded:0,hit_rate_pct:null,ungradable:0}
+  }};
+  data.report = {round_trip_pct:.3,trading_days:40,min_days:60,lenses:{swing:lens,short_term:lens,mispricing:lens}};
+  const root = {querySelector:s=>s==="#weekly" ? {isConnected:true} : null, appendChild(el){this.html=el.innerHTML;}};
+  const ctx = vm.createContext({addEventListener(){},document:{createElement:node,addEventListener(){}},fetch:async()=>({ok:true,json:()=>data})});
+  ctx.window = ctx;
+  for (const file of ["answer.js","v5.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname,"../site",file),"utf8"),ctx);
+  ctx.V5.scanDate = next;
+  ctx.V5.report(root);
+  await flush();
+  assert.ok(root.html.includes("<strong>50%</strong> <small>(100% without the 1 that could not be graded)</small>"));
+  assert.ok(root.html.includes("<strong>0%</strong> <small>(n/a without the 2 that could not be graded)</small>"));
+  assert.doesNotMatch(root.html,/undefined|NaN|null%/);
 });

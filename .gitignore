@@ -4,3 +4,5 @@ __pycache__/
 data/cache/
 .streamlit/secrets.toml
 .pytest_cache/
+# half-written files of a killed run are never committed
+*.tmp

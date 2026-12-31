@@ -1,0 +1,32 @@
+nights: 40
+same-hit excess moves: n=43367, median 0.000005, max 0.020389 (excess as a share)
+published windows whose grade the new code changes: 0
+differing row x window, PCRX among them: 0
+  43331  published the night before: old code moves the excess return only (same hit), new code keeps it
+      2  published the night before: old code turns hit into miss or back, new code keeps it
+
+Every row x window that is not an excess-only move:
+2026-12-21 2026-12-11 ADAM swing 5d: old (False, -0.0083326442) new (True, 0.0563398831) [published the night before: old code turns hit into miss or back, new code keeps it]
+2026-12-22 2026-11-23 BAS.DE short_term 20d: old (False, 0.0010391439) new (True, 0.004913468) [published the night before: old code turns hit into miss or back, new code keeps it]
+
+First 20 of the 43331 excess-only moves:
+2026-11-10 2026-10-30 000660.KS mispricing 5d: old (False, -0.2290285317) new (False, -0.2290453754) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 BKNG mispricing 5d: old (True, 0.062623133) new (True, 0.0625651233) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 000270.KS mispricing 5d: old (True, 0.012810433) new (True, 0.0127996111) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 SNDK mispricing 5d: old (False, -0.1761718088) new (False, -0.1761853635) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 FSLR mispricing 5d: old (True, 0.0517393618) new (True, 0.0517285257) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 LVS mispricing 5d: old (True, 0.0510587767) new (True, 0.0510479418) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 MU mispricing 5d: old (False, -0.1212637072) new (False, -0.1212753937) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 005930.KS mispricing 5d: old (False, -0.1715160421) new (False, -0.171526864) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 WDC mispricing 5d: old (False, -0.1449183606) new (False, -0.1449411499) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 PCAR mispricing 5d: old (True, 0.0283486696) new (True, 0.0283181624) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 DG.PA mispricing 5d: old (True, 0.0300513386) new (True, 0.0300404606) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 FIX mispricing 5d: old (False, -0.0731613081) new (False, -0.0732010849) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 MRNA mispricing 5d: old (False, -0.2173579104) new (False, -0.2173470785) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 CRWD mispricing 5d: old (True, 0.0554860616) new (True, 0.0554968663) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 MTD mispricing 5d: old (False, -0.0493395325) new (False, -0.0493231046) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 CRL mispricing 5d: old (False, -0.0429434542) new (False, -0.0429325953) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 TSLA mispricing 5d: old (True, 0.0645892455) new (True, 0.0646001145) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 TRGP mispricing 5d: old (True, 0.0723646317) new (True, 0.0723754716) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 EXC short_term 5d: old (False, -0.0179806016) new (False, -0.0180073094) [published the night before: old code moves the excess return only (same hit), new code keeps it]
+2026-11-10 2026-10-30 GPN short_term 5d: old (False, -0.0194429809) new (False, -0.0194535881) [published the night before: old code moves the excess return only (same hit), new code keeps it]

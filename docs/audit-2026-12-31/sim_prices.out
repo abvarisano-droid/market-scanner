@@ -1,0 +1,116 @@
+
+== 1a LIVE, persistent bad close at D+3
+ night D+1 2026-09-08 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+2 2026-09-09 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+3 2026-09-10 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+4 2026-09-11 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+5 2026-09-14 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+6 2026-09-15 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+7 2026-09-16 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+8 2026-09-17 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+9 2026-09-18 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+10 2026-09-21 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+
+== 1a long run (400 nights)
+ night D+1 2026-09-08 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+2 2026-09-09 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+3 2026-09-10 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+4 2026-09-11 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+5 2026-09-14 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+6 2026-09-15 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+7 2026-09-16 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+8 2026-09-17 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+9 2026-09-18 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+10 2026-09-21 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ first grade (nights after call, ret, hit): {('LIVE', '5d'): (255, -0.02, False), ('LIVE', '20d'): (255, -0.077, False)} never graded: []
+
+== 1b LIVE, no bad close (control)
+ night D+1 2026-09-08 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+2 2026-09-09 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+3 2026-09-10 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+4 2026-09-11 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+5 2026-09-14 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+6 2026-09-15 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+7 2026-09-16 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+8 2026-09-17 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+9 2026-09-18 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+10 2026-09-21 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+
+== 1c LIVE, bad close on night D+6 only
+ night D+1 2026-09-08 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+2 2026-09-09 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+3 2026-09-10 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+4 2026-09-11 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+5 2026-09-14 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+6 2026-09-15 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+7 2026-09-16 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+8 2026-09-17 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+9 2026-09-18 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+10 2026-09-21 bad=[] LIVE: 5d=False ret5=-0.02 20d=None silent=0
+
+== 1d LIVE, persistent -1 at D+3
+ night D+1 2026-09-08 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+2 2026-09-09 bad=[] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+3 2026-09-10 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+4 2026-09-11 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+5 2026-09-14 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+6 2026-09-15 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+7 2026-09-16 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+8 2026-09-17 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+9 2026-09-18 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+ night D+10 2026-09-21 bad=['LIVE'] LIVE: 5d=None ret5=None 20d=None silent=0
+
+== 2a GONE at D+8, old bad close at D-100
+ night D+15 2026-09-28 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+16 2026-09-29 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+17 2026-09-30 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+18 2026-10-01 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+19 2026-10-02 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+20 2026-10-05 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+21 2026-10-06 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+22 2026-10-07 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+23 2026-10-08 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+24 2026-10-09 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+
+== 2a long run (400 nights)
+ night D+15 2026-09-28 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+16 2026-09-29 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+17 2026-09-30 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+18 2026-10-01 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+19 2026-10-02 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+20 2026-10-05 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+21 2026-10-06 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+22 2026-10-07 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+23 2026-10-08 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ night D+24 2026-10-09 bad=['GONE'] GONE: 5d=None ret5=None 20d=None silent=0
+ first grade (nights after call, ret, hit): {('GONE', '5d'): (152, -0.02, False), ('GONE', '20d'): (152, -0.028, False)} never graded: []
+
+== 2b GONE at D+8, clean history (control)
+ night D+15 2026-09-28 bad=[] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+16 2026-09-29 bad=[] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+17 2026-09-30 bad=[] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+18 2026-10-01 bad=[] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+19 2026-10-02 bad=[] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+20 2026-10-05 bad=[] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+21 2026-10-06 bad=[] GONE: 5d=False ret5=-0.02 20d=False silent=0
+ night D+22 2026-10-07 bad=[] GONE: 5d=False ret5=-0.02 20d=False silent=0
+ night D+23 2026-10-08 bad=[] GONE: 5d=False ret5=-0.02 20d=False silent=0
+ night D+24 2026-10-09 bad=[] GONE: 5d=False ret5=-0.02 20d=False silent=0
+
+== 2c GONE at D+8, bad close at D-300
+ night D+15 2026-09-28 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+16 2026-09-29 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+17 2026-09-30 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+18 2026-10-01 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+19 2026-10-02 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+20 2026-10-05 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=None silent=0
+ night D+21 2026-10-06 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=False silent=0
+ night D+22 2026-10-07 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=False silent=0
+ night D+23 2026-10-08 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=False silent=0
+ night D+24 2026-10-09 bad=['GONE'] GONE: 5d=False ret5=-0.02 20d=False silent=0
+
+== 1a after release: entry_date by night (true entry is 2026-09-08 )
+ night D+254 bad=['LIVE'] entry_date=None hit_5d=None hit_20d=None
+ night D+255 bad=['LIVE'] entry_date=2026-09-11 hit_5d=False hit_20d=False
+ night D+256 bad=['LIVE'] entry_date=2026-09-14 hit_5d=False hit_20d=False
+ night D+260 bad=['LIVE'] entry_date=2026-09-18 hit_5d=False hit_20d=False

@@ -107,7 +107,7 @@ def test_track_and_score_dates(page):
     page.reload()
     page.wait_for_selector(".pr-setups .score-date")
     first = page.locator(".pr-setups tr").nth(1)
-    assert first.locator(".score-date").inner_text().split()[0] in ("Fresh", "Stale")
+    assert first.locator(".score-date").inner_text() == page.locator("#asofbadge").get_attribute("data-asof")
     assert first.locator("td").last.bounding_box()["x"] + first.locator("td").last.bounding_box()["width"] <= 390
 
 

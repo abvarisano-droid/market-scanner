@@ -27,23 +27,46 @@ DOWNLOAD_TIMEOUT = 60  # seconds per call (passed to yfinance)
 DOWNLOAD_BUDGET = 25 * 60  # stop starting new chunks after this many seconds in total
 
 
-def _split(raw: pd.DataFrame, chunk: list[str]) -> dict[str, pd.DataFrame]:
+def _split(raw: pd.DataFrame, chunk: list[str], bad_values: dict[str, list[str]],
+           cleaned: dict[str, pd.DataFrame] | None = None) -> dict[str, pd.DataFrame]:
+    """{ticker: frame} for the scan. A ticker with a bad close (zero, negative, infinite, not a number) stays out of
+    the scan as before; its bad dates go to `bad_values` and its other days to `cleaned`, so grading loses only those
+    days (scanner/tracker.py). A series of 30 bars or fewer is too short to scan and also goes to `cleaned`: grading
+    uses it when it holds a whole window."""
     out = {}
     multi = isinstance(raw.columns, pd.MultiIndex)
+    if not multi and len(chunk) != 1:
+        return {}  # No ticker labels to tell us whose prices these are.
     for t in chunk:
         try:
             df = raw[t] if multi else raw
-            df = df.dropna(how="all")
+            df = df.dropna(subset=["Close"])
         except KeyError:
             continue
-        if len(df) > 30:
+        close = df["Close"]
+        if len(close) and not (pd.api.types.is_numeric_dtype(close)
+                               and (close > 0).all() and (close < float("inf")).all()):
+            num = pd.to_numeric(close, errors="coerce")
+            ok = (num > 0) & (num < float("inf"))
+            bad_values[t] = sorted({str(d)[:10] for d in close.index[~ok]})
+            good = df[ok].assign(Close=num[ok])
+            if cleaned is not None and len(good):
+                cleaned[t] = good
+        elif len(df) > 30:
             out[t] = df
+        elif cleaned is not None and len(df):  # too short to scan, but it may hold a whole grading window
+            cleaned[t] = df
     return out
 
 
 class PriceMap(dict):
     """{ticker: OHLCV frame}, plus `fetch`: how many tickers were asked for, delivered and refused."""
     fetch: dict = {}
+
+    def __init__(self):
+        super().__init__()
+        self.bad_values: dict[str, list[str]] = {}  # {ticker: dates of rejected closes}: no evidence that trading stopped
+        self.cleaned: dict[str, pd.DataFrame] = {}  # those tickers without the rejected days, for grading only
 
 
 def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
@@ -73,7 +96,7 @@ def prices(tickers: list[str], period: str = "1y", chunk_size: int = CHUNK,
             try:
                 raw = yf.download(chunk, period=period, interval="1d", group_by="ticker", auto_adjust=True,
                                   progress=False, threads=True, timeout=DOWNLOAD_TIMEOUT)
-                out.update(_split(raw, chunk))
+                out.update(_split(raw, chunk, out.bad_values, out.cleaned))
                 break
             except Exception as exc:
                 log.warning("batch %d-%d attempt %d failed: %s", i, i + len(chunk), attempt, exc)

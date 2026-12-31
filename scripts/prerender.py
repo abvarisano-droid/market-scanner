@@ -12,6 +12,11 @@ import re
 import sys
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scanner import record
+
 SITE = Path(__file__).resolve().parent.parent / "site"
 HZ = (("mispricing", "Mispricing"), ("swing", "Swing"), ("short_term", "Short-term"))
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -123,10 +128,17 @@ def track_snapshot(track):
     out = []
     for key, name in HZ:
         w = (((track.get("by_lens") or {}).get(key) or {}).get("windows") or {}).get("20") or {}
-        hits, bets, rate = n(w.get("hits")), n(w.get("graded")), g(w.get("hit_rate_pct"))
-        if hits and bets and rate is not None and w.get("graded"):
-            # graded is separate bets (repeats count once) and a hit beat SPY by more than a round trip (track.json)
-            out.append(f"{name} calls, 20 trading days: {hits} of {bets} beat the S&amp;P 500 after costs, {rate}%.")
+        hits, bets = n(w.get("hits")), n(w.get("graded"))
+        graded, misses = w.get("hit_rate_pct"), w.get("hit_rate_if_misses_pct")
+        count = w.get("ungradable", 0)
+        if not (hits and bets and n(count)) or any(v is not None and g(v) is None for v in (graded, misses)):
+            continue
+        rate, note = record.rate_display(graded, misses, count)
+        if note:
+            sample = f" {hits} of {bets} graded bets beat the S&amp;P 500 after costs." if w.get("graded") else ""
+            out.append(f"{name} calls, 20 trading days: {rate} <small>{note}</small>.{sample}")
+        elif graded is not None and w.get("graded"):
+            out.append(f"{name} calls, 20 trading days: {hits} of {bets} beat the S&amp;P 500 after costs, {rate}.")
     if not out:
         return ""
     return ('<section class="pr-track"><h2>Track record</h2><ul>' + "".join(f"<li>{x}</li>" for x in out) + "</ul>"
@@ -158,6 +170,15 @@ def build(summary, track, today=None):
     for key, name in HZ:
         parts.append(table(summary, key, name, label))
     parts.append(track_snapshot(track or {}))
+    holds = []
+    for h in (track or {}).get("held") or []:
+        since = f' since {esc(h["since"])}' if h.get("since") else ""
+        expected = f' Expected close {esc(h["expected"])}.' if h.get("expected") else ""
+        holds.append(f'<li>{esc(h["ticker"])} {esc(dict(HZ).get(h["lens"], h["lens"]))} '
+                     f'call of {esc(h["date"])}, {esc(h["window"])} day window held{since}. '
+                     f'{esc(h["reason"])}.{expected}</li>')
+    if holds:
+        parts.append('<noscript><h2>Calls on hold</h2><ul>' + "\n".join(holds) + '</ul></noscript>')
     parts.append('<noscript><p class="note">The interactive scan, lookup and charts need JavaScript. '
                  "The figures above are the latest saved scan.</p></noscript></section>")
     return "\n".join(p for p in parts if p)

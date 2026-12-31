@@ -4,8 +4,9 @@
    the replay's panel cells (.rgc, .rgseg, .rgh) for the numbers. Data: data/kronos/<T>.json (reserved Windows names get a trailing _, tickerfile.js), written each night by
    scripts/kronos_bands.py. The section keeps a fixed stage height from the first paint, so filling it moves nothing. */
 (function () {
+  var W0 = typeof window !== "undefined" ? window : null;
   var COL = { grid: "#1e2226", axis: "#80878d", teal: "#c9d3da", red: "#ff7a45", median: "#e6e9eb", ink: "#e6e9eb", sel: "#e6e9eb" };
-  var H = 220, IDX = null;
+  var H = 220, IDX = null, REC = null;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fmt(v) { if (v == null) return "n/a"; var a = Math.abs(v); return a > 0 && a < 1 ? String(+v.toPrecision(4)) : v.toFixed(a >= 1000 ? 0 : a >= 100 ? 1 : 2); }
   function pct(v) { return (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%"; }
@@ -15,7 +16,7 @@
       '<div class="rgp kxp"><div class="rgc rgpx"><span class="label">Kronos close</span><b class="rgn kxlast">&nbsp;</b><span class="label kxasof">&nbsp;</span></div>' +
       '<div class="rgc"><span class="label">Paths ending up vs down</span><div class="rgseg" aria-hidden="true">' + seg + '</div><div class="rgsn"><span><b class="kxu">0</b> up</span><span><b class="kxd">0</b> down</span></div></div>' +
       '<div class="rgc rghr"><span class="label">Held its p10 to p90 range</span><div><b class="rgh kxh">n/a</b><span class="rgfr kxfr">no days scored yet</span></div><small class="rgbase">A well calibrated 10th to 90th band holds about 8 in 10 days.</small></div>' +
-      '<p class="rgnote kxnote">A model range, not a prediction. Not investment advice.</p></div></div>';
+      '<p class="rgnote kxrec">&nbsp;</p><p class="rgnote kxnote">A model range, not a prediction. Not investment advice.</p></div></div>';
   }
   function svg(d, W) {
     var hist = d.hist || [], n = hist.length, m = d.p50.length, padL = 8, padR = 64, padT = 14, padB = 22;
@@ -46,6 +47,27 @@
       " (10th percentile) to " + fmt(d.p90[m - 1]) + " (90th), middle " + fmt(d.p50[m - 1]) + ". A model range, not a prediction.";
     return '<svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(label) + '">' + o.join("") + "</svg>";
   }
+  /* the real record of every range that has ended, from data/kronos_record.json (computed by scripts/export_site.py) */
+  function recordLine(r) {
+    if (!r || typeof r.graded !== "number") return "";
+    var aim = r.aim_pct + "% it aims at.";
+    if (!r.graded) return "No " + r.window + "-day range has ended with a real close yet, so none is graded against the " + aim;
+    return "Record so far: " + r.graded + " ranges graded, " + r.inside + " ended inside their 10th to 90th band (" + Math.round(100 * r.inside / r.graded) + "%), against the " + aim;
+  }
+  /* an ended range (its 20th real session is in the stored closes) shows its end date and, when the closes are
+     there, the real return beside the middle path; a range newer than the record is current */
+  function view(d, rec) {
+    var e = rec && rec.pages && Object.prototype.hasOwnProperty.call(rec.pages, d.t) ? rec.pages[d.t] : null;
+    if (!e || e.asof !== d.asof) return { ended: false };
+    return { ended: true, stage: "Model range ended " + e.end + ".",
+      note: "Middle path " + pct(e.mid) + (e.real == null ? "" : ", real " + pct(e.real)) + " over " + d.horizon + " trading days. " };
+  }
+  function ended(sec, d, v) {
+    sec._kx = null;
+    sec.querySelector(".kxstage").innerHTML = '<p class="kxwait label">' + esc(v.stage) + "</p>";
+    [].forEach.call(sec.querySelectorAll(".kxp .rgc"), function (el) { el.style.visibility = "hidden"; });
+    sec.querySelector(".kxnote").textContent = v.note + "A model range, not a prediction. Not investment advice.";
+  }
   function fill(sec, d) {
     var st = sec.querySelector(".kxstage"), W = Math.round(st.clientWidth) || 320;
     st.innerHTML = svg(d, W);
@@ -69,19 +91,27 @@
     if (!sec) return;
     sec.innerHTML = shell();
     /* the index lists the pages that have a range, so a page without one makes no failing request */
+    if (!REC) REC = fetch("data/kronos_record.json").then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });  /* without the record a range shows as before, with no record line */
     if (!IDX) IDX = fetch("data/kronos/index.json").then(function (r) { if (!r.ok) throw new Error("index"); return r.json(); })
       .catch(function (e) { IDX = null; throw e; });  /* a failed index is fetched again on the next page */
     IDX.then(function (ix) {
       if (!ix || !ix.pages || !Object.prototype.hasOwnProperty.call(ix.pages, t)) throw new Error("none");
       return fetch("data/kronos/" + encodeURIComponent(TICKERFILE.fileStem(t)) + ".json?v=" + encodeURIComponent(ix.pages[t] || ""));
     }).then(function (r) { if (!r.ok) throw new Error("none"); return r.json(); }).then(function (d) {
-      if (!sec.isConnected) return;
       if (!d || !d.p50 || !d.p50.length) throw new Error("bad");
-      fill(sec, d);
+      return REC.then(function (rec) {
+        if (!sec.isConnected) return;
+        var v = view(d, rec);
+        sec.querySelector(".kxrec").textContent = recordLine(rec) || "\u00a0";
+        if (v.ended) ended(sec, d, v); else fill(sec, d);
+      });
     }).catch(function () { if (sec.isConnected) empty(sec, "No Kronos range for this page yet. Ranges refresh each night for up to 36 stock pages."); });
   }
-  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () {
+  var api = { mount: mount, view: view, recordLine: recordLine };
+  if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
+  var rz; W0.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () {
     [].forEach.call(document.querySelectorAll(".kxsec"), function (s) { if (s._kx && s.isConnected) fill(s, s._kx); });
   }, 150); });
-  window.KRONOS = { mount: mount };
+  W0.KRONOS = api;
 })();

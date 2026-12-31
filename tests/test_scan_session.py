@@ -172,4 +172,6 @@ def test_the_nightly_workflow_pins_the_session_and_checks_the_label_before_anyth
     (commit,) = [s for s in scan["steps"] if s.get("id") == "commit"]
     assert " data/published.csv " in commit["run"]
     waits = (pipeline.FRESH_TRIES - 1) * pipeline.FRESH_WAIT / 60
-    assert scan["timeout-minutes"] >= 45 + waits  # the wait does not eat the time a slow night needs
+    (paper,) = [s for s in scan["steps"] if str(s.get("name", "")).startswith("Paper book")]
+    # neither the wait nor the book step eats the time a slow night needs
+    assert scan["timeout-minutes"] >= 45 + waits + paper["timeout-minutes"]
