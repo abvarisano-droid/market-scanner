@@ -38,10 +38,57 @@ to UTC-4 on March 14 and back November 7. Europe adds an hour March 28 and retur
 October 31 (standard offsets London +0, Helsinki +2, other European venues +1).
 Sydney goes from +11 to +10 April 4 and back October 3. No other listed zone changes.
 
+## Korea Exchange
+
+Sources checked 2026-12-31. The [annual calendar](https://open.krx.co.kr/contents/MKD/01/0110/01100305/MKD01100305.jsp)
+denied access. These are scheduled cash sessions under the published rules and
+notices. The scanner does not use them. Times are Korea Standard Time.
+
+- The [KOSPI](https://global.krx.co.kr/contents/GLB/06/0602/0602010201/GLB0602010201T1.jsp)
+  and [KOSDAQ](https://global.krx.co.kr/contents/GLB/06/0602/0602020204/GLB0602020204T1.jsp)
+  rules (read via indexed KRX text) give weekday trading, normally 09:00 to
+  15:30. KRX closes December 31, moving the closure to the preceding trading
+  day if it falls on a holiday or Saturday. Both years end on weekdays, so
+  December 30 is the last scheduled session in each.
+- KRX explicitly incorporates the Regulation on Government Office Holidays.
+  Apply [Article 2](https://www.law.go.kr/lsLinkProc.do?joNo=000200&lsClsCd=L&lsNm=%EA%B4%80%EA%B3%B5%EC%84%9C%EC%9D%98%20%EA%B3%B5%ED%9C%B4%EC%9D%BC%EC%97%90%20%EA%B4%80%ED%95%9C%20%EA%B7%9C%EC%A0%95&mode=11),
+  the [National Days Act](https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=900257794)
+  and [Article 3](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1027161473)
+  to the KRX rule. The [KASI lunar month starts](https://astro.kasi.re.kr/kor/life/post/calendarData?year=2027)
+  for months 1, 4 and 8 are February 7, May 6 and September 1. This puts
+  Seollal on February 7, Buddha's Birthday on May 13 and Chuseok on September 15.
+  The CSV lists only weekdays. Substitute closures are October 5 in 2026,
+  then February 9, May 3, July 19, August 16, October 4 and 11, and December 27
+  in 2027. Article 3 covers Labor Day and Constitution Day but excludes
+  Memorial Day, so June 7 stays open. Article 2 covers term-expiry elections.
+  No such election or separately designated election closure was identified
+  in this window. By-elections do not automatically close the market.
+- The [KOSPI](https://kind.krx.co.kr/external/2026/11/05/000141/20261105000216/99303.htm)
+  and [KOSDAQ](https://kind.krx.co.kr/external/2026/11/05/000145/20261104001218/70780.htm)
+  exam notices set November 19, 2026 to 10:00 through 16:30.
+  The [year-end notice](https://kind.krx.co.kr/external/2026/12/17/000119/20261216003059/99303.htm)
+  confirms the last 2026 session and January 4, 2027 reopening at 10:00,
+  closing at 15:30. The [2027 exam announcement](https://m.ktv.go.kr/content/view?content_id=729132)
+  establishes November 18 only. Its special_session row flags unknown opening
+  and closing times pending KRX confirmation. Count it as a scheduled weekday.
+  Future discretionary closures and time changes remain unknown.
+
+There are 62 sessions in October through December 2026 (66 weekdays minus 4)
+and 245 in 2027 (261 minus 16). At dc8ec9e9 the 32 pick rows cover six .KS
+tickers. There are no .KQ, .SZ or .BO picks. For each chart below, compare
+non-null daily closes from daily_from using d0 plus x calendar days against
+the session set from October 1 through its December 30, 2026 asof date.
+All 372 prices match by date. The six site exports match the source charts.
+
+| Tickers | Bars each | Closed dates with prices | Open dates missing prices |
+|---|---:|---|---|
+| 000270.KS, 000660.KS, 005380.KS, 005930.KS, 035420.KS, 051910.KS | 62 | None | None |
+
+207940.KS and 373220.KS occur in the scan table only and have no daily chart
+to compare. There are no 2027 charts in this snapshot.
+
 ## Coverage limits
 
-- [KRX's annual calendar](https://open.krx.co.kr/contents/MKD/01/0110/01100305/MKD01100305.jsp) did not return readable dates.
-  Its [year-end notice](https://kind.krx.co.kr/external/2026/12/17/000119/20261216003059/99303.htm) alone is insufficient, so there is no KRX CSV.
 - Euronext lists half days but its detailed times require client access.
   Xetra has yet to confirm any shorter hours for 2027-12-30.
   HKEX uses noon on half days before its randomized auction. London and Xetra
@@ -57,17 +104,17 @@ Sydney goes from +11 to +10 April 4 and back October 3. No other listed zone cha
 Run `python data/calendars/audit.py` against this commit. Count one window per
 non-null ledger hit at each horizon, including repeat calls. Start after the
 stored entry and finish on the nth local session. The 2026-12-29 scan has 1,821
-five-day, 824 twenty-day and no completed sixty-day windows. Exclude 46 KRX
-windows from calendar comparisons.
+five-day, 824 twenty-day and no completed sixty-day windows. All 46 KRX
+windows (27 five-day and 19 twenty-day) match stored bars.
 
-- Of 2,599 comparable windows, 115 (39 five-day, 76 twenty-day) cross a date
+- Of 2,645 comparable windows, 142 (47 five-day, 95 twenty-day) cross a date
   where the US calendar used for repeat calls differs from local sessions.
-  In 21 the US was open while the venue was closed, in 112 the reverse, with
-  18 in both groups. The projected end differs in 100 (36 and 64).
+  In 21 the US was open while the venue was closed, in 139 the reverse, with
+  18 in both groups. The projected end differs in 127 (44 and 83).
 - 1,206 span a local early close, including nine outside the US. The union
-  with session mismatches is 1,321. None entered on a short day. Another 76
+  with session mismatches is 1,348. None entered on a short day. Another 76
   calls entered December 24 (74 US, one ASX, one HKEX), all still pending.
-- Grading counts stock bars. In the current daily chart data 2,578 sequences
+- Grading counts stock bars. In the current daily chart data 2,624 sequences
   match, four differ and 17 lack charts. Older charts at 637347c1 (KPTI),
   477f5c41 (PCRX) and 9b90bb80 (LVWR) confirm four more matches. The other
   13 lack enough bars to check. BHARTIARTL.NS lacks November 8 in

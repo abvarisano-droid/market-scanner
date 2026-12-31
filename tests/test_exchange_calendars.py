@@ -12,7 +12,7 @@ from scanner.paper import nyse_calendar
 
 ROOT = Path(__file__).resolve().parents[1] / "data" / "calendars"
 START, END = date(2026, 10, 1), date(2027, 12, 31)
-MARKETS = "nyse nasdaq tsx b3 lse xetra paris amsterdam madrid milan helsinki tokyo hkex shanghai nse asx"
+MARKETS = "nyse nasdaq tsx b3 lse xetra paris amsterdam madrid milan helsinki tokyo hkex shanghai nse asx krx"
 
 
 class ExchangeCalendars(unittest.TestCase):
@@ -36,6 +36,33 @@ class ExchangeCalendars(unittest.TestCase):
                     url = urlsplit(source)
                     self.assertTrue(url.scheme == "https" and url.hostname and not re.search(r"\s", source))
                 self.assertGreaterEqual(previous, START)
+
+    def test_krx(self):
+        from data.calendars.audit import market, sessions
+
+        for ticker in ("000001.KS", "000002.KQ"):
+            self.assertEqual(market(ticker), "krx")
+        with (ROOT / "krx.csv").open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        for row in rows:
+            host = urlsplit(row["source"]).hostname
+            if row["date"] == "2027-11-18":
+                self.assertEqual(host, "m.ktv.go.kr")  # Exam date only
+            else:
+                self.assertTrue(host.endswith(".krx.co.kr"))
+        self.assertEqual({r["date"]: r["closing_time"] for r in rows
+                          if r["kind"] == "special_session"}, {
+            "2026-11-19": "16:30", "2027-01-04": "15:30", "2027-11-18": "unknown",
+        })
+        calendars, early = sessions()
+        self.assertFalse(early["krx"])
+        for year, count in (("2026", 62), ("2027", 245)):
+            self.assertEqual(sum(d.startswith(year) for d in calendars["krx"]), count)
+        for day in ("2026-10-05", "2026-12-31", "2027-02-09", "2027-05-03",
+                    "2027-07-19", "2027-12-27", "2027-12-31"):
+            self.assertNotIn(day, calendars["krx"])
+        for day in ("2026-12-30", "2027-06-07", "2027-11-18", "2027-12-30"):
+            self.assertIn(day, calendars["krx"])
 
     def test_us(self):
         expected = {}
