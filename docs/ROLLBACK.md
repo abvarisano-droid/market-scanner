@@ -1,7 +1,7 @@
 # Going back from exchange calendars
 
-The change is three commits: `03b4503e` (tracker, calendars, watchdog), `4c8e0b04` (site and export),
-`e13a45bd` (ten-path simulator). Going back is a revert, never a reset or a history rewrite.
+The change is three commits: `7bf9058d` (tracker, calendars, watchdog), `17d1f29c` (site and export),
+`8eaacfe3` (ten-path simulator). Going back is a revert, never a reset or a history rewrite.
 
 **Kept:** every published grade, every window published as could not be graded, every stored entry date and
 entry close, `data/picks.csv` and its chain, `data/published.csv`, the snapshots. The tracker freezes what the
@@ -13,7 +13,7 @@ that guess, early closes outside the US are ignored and the weekly rate if misse
 first graded while back keeps that grade after going forward (a published grade stands).
 
 **Steps** (on a branch, open a PR, never on main):
-1. `git revert --no-edit e13a45bd 4c8e0b04 03b4503e`
+1. `git revert --no-edit 8eaacfe3 17d1f29c 7bf9058d`
 2. `python -m pytest -q` and `python scripts/check_call_log.py`
 3. Forward again: `git revert --no-edit HEAD` (the revert of the revert), then the same checks.
 
