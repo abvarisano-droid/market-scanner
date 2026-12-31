@@ -37,10 +37,38 @@
     return out;
   }
 
+  /* the date of the Russell 2000 list the scan used, said beside the scan date wherever freshness is claimed:
+     the export's russell_asof, else the saved list's date on a fallback night; "" when unknown */
+  function listDate(L) {
+    var d = L && L.russell_asof;
+    if (!d) (L && L.universe_fallbacks || []).forEach(function (x) { if (x.name === "Russell 2000" && x.asof) d = x.asof; });
+    return d ? "Russell 2000 list of " + d : "";
+  }
+
   /* "As of <date> · N stocks across K indexes": the provenance of every score table, straight from the summary */
   function provenance(L, hz) {
-    var f = L.funnel[hz] || {}, k = Object.keys(L.funnel.by_index || {}).length;
-    return "As of " + L.asof + " \u00b7 " + n(f.universe) + " stocks across " + k + " indexes";
+    var f = L.funnel[hz] || {}, k = Object.keys(L.funnel.by_index || {}).length, r = listDate(L);
+    return "As of " + L.asof + (r ? " (" + r + ")" : "") + " \u00b7 " + n(f.universe) + " stocks across " + k + " indexes";
+  }
+
+  /* the graded table's last cell: the color and the word follow the grade (the export's hit, else the same rule:
+     the call's excess, already signed for Bearish, above the round trip), never the sign of the excess alone */
+  function gradeCell(g, roundTripPct) {
+    if (g.excess == null) return { cls: "neg", text: "Miss, no price" };
+    var hit = typeof g.hit === "boolean" ? g.hit : g.excess > (typeof roundTripPct === "number" ? roundTripPct / 100 : 0);
+    return { cls: hit ? "pos" : "neg", text: (hit ? "Hit " : "Miss ") + pct(g.excess) + (g.repeat ? ". Repeat, not counted" : "") };
+  }
+  function bearishRule(p) {
+    return typeof p === "number" ? "Bearish calls hit when they do worse than the index by more than " + p + " points." : "Bearish calls hit when they do worse than the index.";
+  }
+  /* "3 could not be graded (2 at 5 days, 1 at 60 days)" from a view's windows; "" when none */
+  function ungradable(windows) {
+    var parts = [], total = 0;
+    Object.keys(windows || {}).sort(function (a, b) { return a - b; }).forEach(function (w) {
+      var k = (windows[w] || {}).ungradable;
+      if (k > 0) { total += k; parts.push(k + " at " + w + " days"); }
+    });
+    return total ? total + " could not be graded (" + parts.join(", ") + ")" : "";
   }
 
   /* "184 of 2,577 excluded: 96 illiquid, 58 short history, 30 no data"; empty when nothing was dropped */
@@ -120,6 +148,6 @@
     return first < last ? "Up" : first > last ? "Down" : "Flat";
   }
 
-  var api = { inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, panelDates: panelDates, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped };
+  var api = { inputDates: inputDates, direction: direction, weekly: weekly, scoreDate: scoreDate, panelDates: panelDates, badge: badge, sentence: sentence, metrics: metrics, provenance: provenance, dropped: dropped, listDate: listDate, gradeCell: gradeCell, bearishRule: bearishRule, ungradable: ungradable };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.ANSWER = api;
 })(this);
