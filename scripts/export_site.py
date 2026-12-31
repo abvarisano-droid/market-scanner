@@ -376,7 +376,7 @@ def build_track(scan: dict, sample: bool) -> dict:
 KRONOS_AIM_PCT = 80  # a 10th to 90th percentile band aims to hold 8 in 10
 
 
-def kronos_record(kronos_dir, charts: dict) -> dict:
+def kronos_record(kronos_dir, charts: dict, prev: dict | None = None) -> dict:
     """The real record of the Kronos ranges on the stock pages, from the stored range files and the stored chart closes.
 
     A range ends on the horizon-th real session of the stock's own chart after its base date (not the model's
@@ -418,8 +418,12 @@ def kronos_record(kronos_dir, charts: dict) -> dict:
         out["pages"][t] = {"asof": asof, "end": days[end], "mid": round(d["p50"][m - 1] / d["base"] - 1, 4),
                            "real": None if real is None else round(real, 4), "inside": inside}
         out["window"] = m
-        out["graded"] += inside is not None
-        out["inside"] += bool(inside)
+    # a result already on record stays when the chart can no longer show it (file gone, base date out of the daily candles)
+    for t, e in (prev or {}).get("pages", {}).items():
+        if e.get("real") is not None and pages.get(t) == e.get("asof") and (out["pages"].get(t) or {}).get("real") is None:
+            out["pages"][t] = e
+    out["graded"] = sum(e["inside"] is not None for e in out["pages"].values())
+    out["inside"] = sum(e["inside"] is True for e in out["pages"].values())
     return out
 
 
@@ -480,7 +484,9 @@ def export(scan: dict, site_dir, sample=False):
     (d / "track.json").write_text(json.dumps(tr, indent=1, sort_keys=True))
     (d / "method.json").write_text(json.dumps(build_method(), indent=1, sort_keys=True))
     from scripts import export_v5; export_v5.export(scan, latest, site_dir, store)  # v5 data: stock pages, changes, report card
-    (d / "kronos_record.json").write_text(json.dumps(kronos_record(d / "kronos", store), separators=(",", ":"), sort_keys=True))
+    rec = d / "kronos_record.json"
+    prev = json.loads(rec.read_text()) if rec.exists() else None
+    rec.write_text(json.dumps(kronos_record(d / "kronos", store, prev), separators=(",", ":"), sort_keys=True))
     from scripts import prerender
     if (Path(site_dir) / "index.html").exists():
         prerender.run(site_dir)  # refresh the static Today shell from the files just written

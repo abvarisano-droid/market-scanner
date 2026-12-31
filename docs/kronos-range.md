@@ -1,5 +1,7 @@
 # Kronos model range on stock pages
 
+**Taken off on December 31, 2026, because it did not work.** Stock pages show one sentence with the record instead of the range. The stored range files, the record and the log stay. What follows describes how it was built.
+
 Status: built on branch `claude/kronos-fan` (2026-11-02), PR only; Ashton merges. Asked for by Ashton on 2026-11-02 ("Yes please" to the Kronos plan): a Kronos range fan on stock pages next to the existing replay fan, showing how often its p10 to p90 range actually held over the last 20 trading days. The look is Grok's (design owner since 2026-11-01); this pass reuses the replay's tokens and panel cells and leaves the visual pass to Grok.
 
 A model range, not a prediction. Not investment advice.

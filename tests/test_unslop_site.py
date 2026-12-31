@@ -73,8 +73,7 @@ def test_no_glow_in_js():
 
 def test_cyan_is_selection_only_in_chart_palettes():
     v5 = read("v5.js")
-    pals = [re.search(r"var RGC = \{[^}]*\}", v5).group(0), re.search(r"var COL = \{[^}]*\}", v5).group(0),
-            re.search(r"var COL = \{[^}]*\}", read("kronos.js")).group(0)]
+    pals = [re.search(r"var RGC = \{[^}]*\}", v5).group(0), re.search(r"var COL = \{[^}]*\}", v5).group(0)]
     for pal in pals:
         assert len(re.findall(r"#34e0d6", pal, re.I)) <= 1, pal
         assert "sel:" in pal or "#34e0d6" not in pal, pal

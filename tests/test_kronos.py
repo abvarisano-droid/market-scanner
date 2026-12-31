@@ -134,7 +134,7 @@ def test_pins_and_vendored_code():
 
 def test_site_copy_is_honest():
     js = (ROOT / "site" / "kronos.js").read_text()
-    assert "A model range, not a prediction. Not investment advice." in js
+    assert "taken off on December 31, 2026, because it did not work" in js
     assert not re.search(r"\b(buy|sell|target)\b", js, re.I)
     assert "\u2014" not in js and "\u2013" not in js
     assert 'kronos.js?v=' in (ROOT / "site" / "index.html").read_text()

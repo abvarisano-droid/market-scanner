@@ -734,6 +734,7 @@
     var wv = P.weights_pct;
     app.innerHTML = '<section class="hero"><h1>Rules you can <em>read.</em></h1>' +
       '<p class="lede">Everything below is taken from the scanner\'s own code, and the numbers on this page are read from the same constants the scan uses. Mechanical rules on public price and valuation data: not forecasts, and nothing here is a recommendation. <strong>Not investment advice.</strong></p></section>' +
+      '<section class="mx"><h2>AI price range, taken off</h2><p class="lede" id="airange">' + (window.KRONOS ? KRONOS.sentence(null) : "") + '</p><p class="note">The record is kept: <a href="data/kronos_record.json">every range that ended, beside the real return</a> and <a href="data/kronos/index.json">the list of stored range files</a>.</p></section>' +
       '<section class="mx"><h2>1. The universe</h2><p class="lede">Stocks come from the index lists. ' + esc(live) + ' are pulled live from Wikipedia when it is reachable. The other ' + bk.length + ' indexes use a fixed basket of large names (' + bn + ' tickers in total), so global coverage is thin. ' + U.index_levels + ' index levels and ' + esc(U.benchmark) + ' (the S&amp;P 500 fund used as the yardstick) are tracked for context and are not scored as stocks. The Russell 2000 uses its real constituents from the ' + esc(U.russell.source) + ' file (a pull under ' + U.russell.min_equities.toLocaleString() + ' equities is rejected as a bad file). Prices and fundamentals come from Yahoo Finance, which is free and can be delayed or wrong.</p>' + dropNote() + '</section>' +
       '<section class="mx"><h2>2. The funnel</h2><p class="lede">Each stock must clear these data checks before any lens scores it. A stock that fails is dropped, and the site counts why.</p><ul class="mlist">' +
       "<li><b>History:</b> at least " + F.min_bars + " daily bars (about a year).</li>" +
@@ -766,6 +767,8 @@
       "<li>The global baskets are fixed lists, not full index membership.</li></ul>" +
       '<p class="disc" style="margin-top:24px"><strong>Not investment advice.</strong> Read the <a href="#/track">track record</a> before trusting any lens.</p></section>';
     window.scrollTo(0, 0);
+    var air = document.getElementById("airange");
+    if (window.KRONOS) KRONOS.load().then(function (r) { if (air.isConnected) air.textContent = KRONOS.sentence(r); });
   }
   function loadMethod() {
     app.innerHTML = skeleton(5);
