@@ -124,3 +124,30 @@ def test_tokyo_open_mark_uses_friday_spy_on_labor_day():
     missing = tracker.evaluate(call, {"X.T": stock}, spy.drop(pd.Timestamp("2027-09-03")))
     assert missing.ret_now.item() == pytest.approx(-.10)
     assert pd.isna(missing.alpha_now.item())
+
+
+@pytest.mark.parametrize("ticker,market", [("X.KQ", "KRX"), ("X.SZ", "Shenzhen")])
+def test_legacy_foreign_calls_hold_with_market_and_keep_publications(ticker, market):
+    days = pd.bdate_range("2026-12-22", "2027-01-29")
+    prices = pd.Series(100., days)
+    call = ledger("Bullish", days[0], ticker=ticker, rule="", entry=99., bench_entry=100.)
+    first = tracker.evaluate(call, {ticker: prices}, prices.iloc[:10])
+    assert pd.isna(first.hit_5d.item()) and market in first.held_5d.item()
+    assert pd.isna(first.alpha_now.item())
+    final = tracker.evaluate(call, {ticker: prices}, prices, first)
+    assert market in final.ungradable_5d.item()
+    prior = first.assign(hit_5d=True, alpha_5d=.1, ret_5d=.1, held_5d=None, entry_close=99.)
+    frozen = tracker.evaluate(call, {ticker: prices}, prices, prior)
+    assert frozen.hit_5d.item() and frozen.alpha_5d.item() == .1 and frozen.entry_close.item() == 99.
+
+
+def test_legacy_us_ignores_holiday_trap_and_holds_missing_close():
+    days = pd.bdate_range("2027-01-11", "2027-01-19")
+    prices = pd.Series([100., 100., 100., 100., 100., 130., 90.], days)
+    spy = pd.Series(100., days)
+    call = ledger("Bullish", days[0], rule="", entry=100., bench_entry=100.)
+    assert tracker.evaluate(call, {"AAA": prices}, spy).alpha_5d.item() == pytest.approx(-.10)
+    spy = spy.drop(days[-1])
+    spy.loc["2027-01-20"] = 100.
+    held = tracker.evaluate(call, {"AAA": prices}, spy)
+    assert pd.isna(held.hit_5d.item()) and "SPY" in held.held_5d.item()

@@ -162,12 +162,6 @@ def expected_evaluation(row, n: int) -> str | None:
     return end if exchanges.covers(suffix, date.fromisoformat(end)) else None
 
 
-def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
-    """Benchmark closes on the stock's own dates (last known close carried forward), so position n means the same
-    calendar day for both. Dates before the benchmark's first bar are dropped."""
-    return bench.reindex(bench.index.union(index)).ffill().reindex(index).dropna()
-
-
 def _calendar(ticker: str, bench: pd.Series) -> pd.DatetimeIndex:
     """The sessions of the stock's own market. US listings count NYSE sessions. Outside file coverage
     preserve historical observed weekdays as well. Elsewhere: the sessions of
@@ -263,29 +257,6 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         if not sg:
             for k in out: out[k].append(None)
             continue
-        if legacy:  # old rule: same-day entry price as logged, windows counted from the signal date
-            if s is None or len(s) == 0:
-                for k in out: out[k].append(None)
-                continue
-            a = s[s.index >= r["date"]]
-            b = _align(bench, a.index)
-            e, be = r["entry"], r["bench_entry"]
-            if len(a) == 0 or len(b) == 0:  # no bars on or after the signal date (stale or delisted): not gradable yet
-                for k in out: out[k].append(None)
-                continue
-            out["entry_date"].append(str(r["date"])[:10])
-            out["entry_close"].append(None)
-            after = a[a.index > r["date"]]
-            for h, n in HORIZONS.items():
-                if len(after) < n or after.index[n - 1] not in b.index:
-                    out[f"ret_{h}"].append(None); out[f"alpha_{h}"].append(None); out[f"hit_{h}"].append(None)
-                    continue
-                ret, bret = after.iloc[n - 1] / e - 1, b.loc[after.index[n - 1]] / be - 1
-                rel = sg * (ret - bret)
-                out[f"ret_{h}"].append(ret); out[f"alpha_{h}"].append(rel); out[f"hit_{h}"].append(record.is_hit(rel))
-            ret = a.iloc[-1] / e - 1
-            out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
-            continue
         # The market calendar decides which sessions exist; a stock's own rows on other days are ignored.
         suffix = exchanges.suffix(r["ticker"])
         cal = calendars.get(suffix)
@@ -303,6 +274,15 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         rejected[i] = [str(d.date()) for d in tb] or None
         tb = [d for d in tb if d in cal]
         ed = pd.Timestamp(str(p["entry_date"])[:10]) if _known(p.get("entry_date")) else None
+        if legacy:
+            ed = ed if ed is not None else r["date"]
+            if suffix or not watchdog.is_trading_day(ed.date()):
+                reason = f"legacy same-day entry cannot be verified for {exchanges.name(suffix)}"
+                blocked[i] = {h: reason for h, n in HORIZONS.items() if len(bench) and
+                              local_day_after(suffix, str(ed.date()), n) <= str(bench.index[-1].date())}
+                for k in out:
+                    out[k].append(str(ed.date()) if k == "entry_date" else None)
+                continue
         nocal = _uncovered(suffix, r["date"] if ed is None else ed, bench)
         if nocal:  # held and named, never counted on a guessed calendar
             start = r["date"] if ed is None else ed
@@ -331,7 +311,10 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         else:
             stored = True
         gone = s is None or len(s) == 0
-        if ed not in bench.index:
+        if legacy:  # US same-day prices were logged, so the signal bar need not be downloaded again.
+            if gone:
+                hold = "no price for the stock in tonight's download"
+        elif ed not in bench.index:
             hold = f"the download lacks the SPY entry close of {ed:%Y-%m-%d}"
         elif ed not in (() if gone else s.index):
             hold = (f"bad price data on {ed:%Y-%m-%d}" if ed in tb
@@ -347,7 +330,7 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             if not stored:
                 out["entry_date"][-1] = out["entry_close"][-1] = None
             continue
-        e, be = s.loc[ed], bench.loc[ed]
+        e, be = (r["entry"], r["bench_entry"]) if legacy else (s.loc[ed], bench.loc[ed])
         out["entry_date"].append(str(ed)[:10])
         out["entry_close"].append(float(p["entry_close"]) if _known(p.get("entry_close")) else float(e))
         for h, n in HORIZONS.items():
@@ -370,8 +353,8 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             ret, bret = s.loc[end] / e - 1, bench.loc[ref] / be - 1
             rel = sg * (ret - bret)
             out[f"ret_{h}"].append(ret); out[f"alpha_{h}"].append(rel); out[f"hit_{h}"].append(record.is_hit(rel))
-        a = s.loc[ed:]
-        if len(a) < 2:  # entry bar only, nothing to mark yet
+        a = s[s.index > ed]
+        if not len(a):  # nothing after entry to mark yet
             out["ret_now"].append(None); out["alpha_now"].append(None)
         else:
             ret = a.iloc[-1] / e - 1
@@ -399,7 +382,7 @@ def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: 
     for i, r in enumerate(led.to_dict("records")):
         p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
         for k in ("entry_date", "entry_close"):
-            if _known(p.get(k)) and r.get("entry_rule") == NEXT_CLOSE:
+            if _known(p.get(k)):
                 out[k][i] = p[k]
         for h in HORIZONS:
             if _known(p.get(f"ungradable_{h}")):
