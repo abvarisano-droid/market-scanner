@@ -321,6 +321,7 @@ def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: 
     """Choice B (docs/MISSING-CLOSE.md): what the last scan published stands, and a held window is held for at most
     HOLD_SESSIONS sessions, then published as could not be graded. Never a win, never dropped."""
     tonight = str(bench.index[-1])[:10]
+    expired = {}
     for k in [f"{c}_{h}" for h in HORIZONS for c in ("held", "held_since", "ungradable")]:
         out[k] = [None] * len(led)
     for i, r in enumerate(led.to_dict("records")):
@@ -345,7 +346,12 @@ def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: 
             if not _known(reason) or _known(out[f"hit_{h}"][i]):
                 continue
             since = p[f"held_since_{h}"] if _known(p.get(f"held_since_{h}")) and _known(p.get(f"held_{h}")) else tonight
-            if tonight >= trading_day_after(str(since)[:10], HOLD_SESSIONS):
+            # Same clock as US windows, including observed weekdays. A clipped
+            # benchmark must not erase sessions since the first hold.
+            if since not in expired:
+                days = pd.bdate_range(since, tonight, inclusive="right")
+                expired[since] = sum(d in bench.index or watchdog.is_trading_day(d.date()) for d in days) >= HOLD_SESSIONS
+            if expired[since]:
                 out[f"ungradable_{h}"][i] = UNGRADABLE + reason
             else:
                 out[f"held_{h}"][i] = reason
