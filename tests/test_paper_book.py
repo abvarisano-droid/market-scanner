@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
+from scanner import calllog
 from scanner.paper import book, journal, nyse_calendar
 
 
@@ -280,3 +281,82 @@ def test_page_data_has_an_empty_live_part_then_the_journals_trades(tmp_path):
     assert (t["ticker"], t["market"], t["side"], t["entry"], t["exit"], t["reason"]) == (
         "AAA", "NYSE", "long", 100.0, 100.0, "time")
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_the_nightly_workflow_runs_the_book_so_that_it_cannot_stop_the_scan():
+    text = (book.config.ROOT / ".github/workflows/daily-scan.yml").read_text(encoding="utf-8")
+    step = text[text.index("- name: Paper book"):text.index("- name: Commit reports")]
+    assert "continue-on-error: true" in step and "python -m scanner.paper.book nightly" in step
+    assert "secrets." not in step and "token" not in step.lower()
+    assert text.index("- name: Call log check") < text.index("- name: Paper book")
+    assert "data/paper/book/journal.csv data/paper/book/marks.csv site/data" in text
+
+
+def feed(changes=None, scale=1.0, gone=()):
+    """A fake fetch: flat bars with `changes`, every price times `scale`, tickers in `gone` missing."""
+    def fetch(tickers):
+        return {t: [(d, *(x * scale for x in ohlc)) for d, *ohlc in flat_bars(changes=None if t == "SPY" else changes)]
+                for t in tickers if t not in gone}
+    return fetch
+
+
+def test_the_first_run_decides_entries_fill_20_days_then_it_ends_by_itself(tmp_path):
+    days = nyse_calendar.sessions("2027-01-04", 20)
+    picks = [pick("2026-12-31", "AAA"), pick("2026-12-31", "INFY.NS"),
+             pick(days[-2], "LAST"), pick(days[-1], "AFTER")]
+    path = tmp_path / "journal.csv"
+    first = book.nightly(path, picks, pubs(picks), feed(), ts("2026-12-31T23:00:00"))
+    assert pay(of(first, "DECISION", "AAA")[0])["entry_session"] == "2027-01-04"
+    assert "outside" in pay(of(first, "SKIP", "INFY.NS")[0])["reason"]  # India opens on 1 January, before day 1
+    for night in (days[-2], days[-1], "2027-02-10"):
+        book.nightly(path, picks, pubs(picks), feed(), ts(night + "T23:00:00"))
+    rows = journal.read(path)
+    assert pay(of(rows, "DECISION", "LAST")[0])["entry_session"] == days[-1]
+    assert not of(rows, "DECISION", "AFTER") and len(of(rows, "EXIT")) == 2
+
+    def refuse(tickers):
+        raise AssertionError("fetched after the end")
+
+    assert book.nightly(path, picks, pubs(picks), refuse, ts("2027-02-11T23:00:00")) == []
+
+
+def test_every_night_marks_open_positions_and_a_vanished_stock_closes_at_the_last_one(tmp_path):
+    picks = [pick("2026-12-31", "AAA")]
+    path, marks = tmp_path / "journal.csv", tmp_path / "marks.csv"
+    up = {"2027-01-04": (100, 102, 99, 101), "2027-01-05": (101, 104, 100, 103)}
+    for night in ("2026-12-31", "2027-01-05"):
+        book.nightly(path, picks, pubs(picks), feed(up), ts(night + "T23:00:00"))
+    before = marks.read_text()
+    book.nightly(path, picks, pubs(picks), feed(up), ts("2027-01-05T23:00:00"))
+    assert marks.read_text() == before  # a second run adds nothing
+    book.nightly(path, picks, pubs(picks), feed(up), ts("2027-01-06T23:00:00"))
+    after = marks.read_text()
+    assert after.startswith(before) and calllog.compare_to_base(before, after, book.MARK_COLS, strict=True) == []
+    assert calllog.verify(after, book.MARK_COLS)["ok"] and "2027-01-05,103.0" in after
+    book.nightly(path, picks, pubs(picks), feed(up, gone=("AAA",)), ts("2027-01-25T23:00:00"))
+    ex = pay(of(journal.read(path), "EXIT")[0])
+    assert (ex["reason"], ex["exit_price"]) == ("price stopped", 103.0)
+    assert ex["exit_session"] > "2027-01-05"
+
+
+def test_a_split_rescales_the_position_and_an_unclear_change_is_not_booked_as_a_win(tmp_path):
+    picks = [pick("2026-12-31", "AAA")]
+    up = {"2027-01-04": (100, 102, 99, 101), "2027-01-08": (101, 104, 100, 103)}
+
+    def play(name, later):
+        path = tmp_path / name / "journal.csv"
+        for night, fetch in (("2026-12-31", feed(up)), ("2027-01-05", feed(up)), ("2027-01-20", later)):
+            book.nightly(path, picks, pubs(picks), fetch, ts(night + "T23:00:00"))
+        return journal.read(path)
+
+    plain, split = play("plain", feed(up)), play("split", feed(up, scale=0.5))
+    s = pay(of(split, "SPLIT")[0])
+    fill = pay(of(split, "FILL")[0])
+    assert (s["factor"], s["entry_price"], s["stop"], s["target"]) == (
+        0.5, 50.0, fill["stop"] / 2, fill["target"] / 2)
+    assert s["shares"] == pytest.approx(2 * fill["notional"] / fill["entry_price"])
+    a, b = pay(of(plain, "EXIT")[0]), pay(of(split, "EXIT")[0])
+    assert (b["reason"], b["exit_price"]) == (a["reason"], a["exit_price"] / 2) and b["pnl"] == a["pnl"] > 0
+    odd = play("odd", feed({**up, "2027-01-04": (100, 202, 99, 202)}))  # only the close moved: no split explains it
+    ex = pay(of(odd, "EXIT")[0])
+    assert ex["history_unclear"] is True and ex["pnl"] == 0 == ex["return"] and not of(plain, "SPLIT")

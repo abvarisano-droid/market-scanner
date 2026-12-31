@@ -12,7 +12,7 @@ from pathlib import Path
 from scanner import calllog
 
 COLS = ["date", "ticker", "event", "arm", "session", "decided_at", "payload"]
-EVENTS = ("GENESIS", "DECISION", "SKIP", "FILL", "EXIT", "VOID", "VERSION", "LESSON", "INTERVENTION")
+EVENTS = ("GENESIS", "DECISION", "SKIP", "FILL", "SPLIT","EXIT", "VOID", "VERSION", "LESSON", "INTERVENTION")
 ONCE_EVENTS = ("FILL", "EXIT", "VOID")
 CLOSING_EVENTS = ("EXIT", "VOID")
 

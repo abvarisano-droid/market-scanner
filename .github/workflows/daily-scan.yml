@@ -112,6 +112,13 @@ jobs:
           python -m pytest -q -rf 2>&1 | tee "$RUNNER_TEMP/pytest.log" && exit 0
           grep -E '^(FAILED|ERROR) ' "$RUNNER_TEMP/pytest.log" | head -20 | sed 's/^/::error title=Test failed::/'
           exit 1
+      # Play money, no orders (scanner/paper/book.py). After the tests and before the commit. It can never stop or change
+      # the scan: it writes only journal.csv, marks.csv (data/paper/book) and site/data/paper.json, each whole or not at all, and a failure or time-out only warns.
+      # The next night's run names the missed day as a gap. No secret, no token, no paid call.
+      - name: Paper book (a failure warns and never stops the scan)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python -m scanner.paper.book nightly || { echo "::warning title=Paper book::not updated tonight; the next run names the gap"; exit 1; }
       - name: Commit reports, picks and site data (bot branch and pull request, never main)
         id: commit
         env:
@@ -122,7 +129,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           # add only the paths that exist: data/universe is created only when the iShares Russell 2000 pull works,
           # data/snapshots only once the first weekly snapshot is written
-          for p in reports data/picks.csv data/published.csv data/snapshots data/latest_scan.json data/charts.json data/ai_usage.json data/universe data/health_log.csv data/trend_log.csv site/data site/index.html; do
+          for p in reports data/picks.csv data/published.csv data/snapshots data/latest_scan.json data/charts.json data/ai_usage.json data/universe data/health_log.csv data/trend_log.csv data/paper/book/journal.csv data/paper/book/marks.csv site/data site/index.html; do
             if [ -e "$p" ]; then git add "$p"; else echo "::warning::$p not present, skipped (Russell 2000 pull may have failed, or no snapshot yet)"; fi
           done
           # title with the scan's US market as-of date, not the run date: a late start after midnight UTC must not

@@ -21,7 +21,7 @@ import os
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from scanner import calendars
+from scanner import calendars, calllog
 from scanner.labels import BEARISH, BULLISH, normalize
 from scanner.paper import bars_fetch, bars_stats, config, costs, journal, nyse_calendar, pins, sim
 
@@ -31,7 +31,12 @@ JOURNAL_PATH = config.ROOT / "data/paper/book/journal.csv"
 REBUILT_DIR = config.ROOT / "data/paper/book/rebuilt"
 ARM = "book"
 VIEWS = ("mispricing", "swing", "short_term")
+# marks.csv beside the journal: each open position's last real close, night by night, sealed and append-only.
+# `basis` is the entry price the close belongs with, so a mark from before a split can still be read after it.
+MARK_COLS = ["date", "ticker", "entry_session", "close_date", "close", "basis"]
+SAME, PAIR = 0.01, 0.005  # how far a restated entry bar may move and still be the same; how close open and close agree
 PAGE_PATH = config.ROOT / "site/data/paper.json"
+FIRST_VERSION_END = 104428.68  # the same 40 days under the first rules (ties by alphabet), replaced before the live log
 # Yahoo suffix -> (time zone, regular opening time). The dates come from data/calendars (scanner.calendars).
 OPENS = {
     "": ("America/New_York", "09:30"), "TO": ("America/Toronto", "09:30"), "SA": ("America/Sao_Paulo", "10:00"),
@@ -103,7 +108,7 @@ def positions(rows):
     """One dict per DECISION, with its FILL and EXIT or VOID merged in."""
     out = {}
     for r in rows:
-        if r["event"] not in ("DECISION", "FILL", "EXIT", "VOID"):
+        if r["event"] not in ("DECISION", "FILL", "SPLIT", "EXIT", "VOID"):
             continue
         p = _pay(r)
         pos = out.setdefault((r["ticker"], p["entry_session"]), {"ticker": r["ticker"]})
@@ -120,18 +125,54 @@ def _ret(pos, price):
     return (out - entry) / entry if long else (entry - out) / entry
 
 
-def equity(filled, bars, through):
+def history(pos, bars):
+    """How the feed's entry day now compares with the prices recorded at the fill: 1.0 the same, a factor when open
+    and close both moved by it (a split), None when nothing explains the change."""
+    bar = _bar_on(bars, pos["ticker"], pos["entry_session"])
+    if not bar or "entry_close" not in pos:
+        return 1.0
+    at_open, at_close = bar[1] / pos["entry_price"], bar[4] / pos["entry_close"]
+    if abs(at_open - 1) <= SAME and abs(at_close - 1) <= SAME:
+        return 1.0
+    if abs(at_open - 1) > SAME and abs(at_open / at_close - 1) <= PAIR:
+        return at_open
+    return None
+
+
+def latest_marks(marks):
+    return {(m["ticker"], m["entry_session"]): m for m in marks}
+
+
+def _marked(pos, marks):
+    """(date, close) of the last real price on record, in the position's current price basis."""
+    m = marks.get((pos["ticker"], pos["entry_session"]))
+    if m:
+        return m["close_date"], float(m["close"]) * pos["entry_price"] / float(m["basis"])
+    return pos["entry_session"], pos.get("entry_close", pos["entry_price"])
+
+
+def _last_price(pos, bars, through, marks):
+    """(price, unclear): the newest real close up to `through`, from the feed or the marks file."""
+    factor = history(pos, bars)
+    held = [b for b in bars.get(pos["ticker"], []) if pos["entry_session"] <= b[0] <= through and min(b[1:5]) > 0]
+    day, price = _marked(pos, marks)
+    if held and (held[-1][0] >= day or day > through):
+        price = held[-1][4] / (factor or 1.0)
+    return price, factor is None or bool(pos.get("history_unclear"))
+
+
+def equity(filled, bars, through, marks=None):
     """Start money, plus exits up to `through`, plus open positions marked at their last close up to `through`."""
     total = RULES["start_equity"]
     for p in filled:
         if p.get("EXIT") and p["exit_session"] <= through:
             total += p["pnl"]
         elif p["entry_session"] <= through:
-            closes = [b[4] for b in bars.get(p["ticker"], []) if p["entry_session"] <= b[0] <= through]
             # the entry cost is paid already; the exit cost is not
-            mark = closes[-1] if closes else p["entry_price"]
+            mark, unclear = _last_price(p, bars, through, marks or {})
             entry = costs.apply_cost(p["entry_price"], "buy" if p["side"] == "long" else "sell", p["cost_bps"])
-            total += p["notional"] * (mark - entry) / entry * (1 if p["side"] == "long" else -1)
+            gain = p["notional"] * (mark - entry) / entry * (1 if p["side"] == "long" else -1)
+            total += min(gain, 0.0) if unclear else gain
     return total
 
 
@@ -156,14 +197,17 @@ def _walk(pos, bars, today):
     sign = 1 if pos["side"] == "long" else -1
     stop, target = pos["stop"], pos["target"]
     held = missing = 0
-    last, flags = pos["entry_price"], {}
+    mark_day, mark = pos.get("mark") or (pos["entry_session"], pos.get("entry_close", pos["entry_price"]))
+    last, flags = mark, {}
     for d in _sessions_from(sfx, date.fromisoformat(pos["entry_session"])):
         d, held = d.isoformat(), held + 1
         if d >= today:
             return None
         bar = _bar_on(bars, pos["ticker"], d)
         price = why = None
-        if bar is None:
+        if bar is None and d <= mark_day:  # a real price for this session is on record
+            missing, last = 0, mark
+        elif bar is None:
             missing += 1
             if missing >= RULES["price_stopped_sessions"]:
                 price, why = last, "price stopped"
@@ -187,13 +231,29 @@ def _walk(pos, bars, today):
                 price, why = c, "time"
         if why:
             ret = _ret(pos, price)
+            if pos.get("history_unclear"):
+                flags["history_unclear"] = True
+            if flags:  # prices that cannot be trusted are never booked as a win
+                ret = min(ret, 0.0)
             return {"entry_session": pos["entry_session"], "exit_session": d, "exit_price": price,
                     "reason": why, "return": round(ret, 8), "pnl": round(pos["notional"] * ret, 6), **flags}
     return None
 
 
-def settle(rows, published, bars, now):
-    """FILL, EXIT and VOID rows for everything that can be resolved from bars dated before today."""
+def _restate(pos, bars):
+    """The SPLIT payload when the feed restated the entry day since the fill, or None."""
+    factor = history(pos, bars)
+    if factor == 1.0 or pos.get("history_unclear"):
+        return None
+    if factor is None:
+        return {"entry_session": pos["entry_session"], "history_unclear": True}
+    out = {k: round(pos[k] * factor, 6) for k in ("entry_price", "entry_close", "atr", "stop", "target")}
+    return dict(out, entry_session=pos["entry_session"], factor=round(factor, 8),
+                shares=round(pos["notional"] / out["entry_price"], 6))
+
+
+def settle(rows, published, bars, now, marks=None):
+    """FILL, SPLIT, EXIT and VOID rows for everything that can be resolved from bars dated before today."""
     today = now.date().isoformat()
     every = positions(rows)
     filled = [p for p in every if p.get("FILL") and not p.get("VOID")]
@@ -206,6 +266,11 @@ def settle(rows, published, bars, now):
             pos.update(result, EXIT=True)
 
     for pos in [p for p in filled if not p.get("EXIT")]:
+        split = _restate(pos, bars)
+        if split:
+            out.append(_row(now, pos["ticker"], "SPLIT", split))
+            pos.update(split)
+        pos["mark"] = _marked(pos, marks or {})
         close(pos)
     pending = [p for p in every if not (p.get("FILL") or p.get("VOID"))]
     for pos in sorted(pending, key=lambda p: (p["entry_session"], p["rank"])):
@@ -236,7 +301,7 @@ def settle(rows, published, bars, now):
         if not atr:
             void(f"no ATR{RULES['atr_period']}: not enough bars before the entry")
             continue
-        money = equity(filled, bars, day_before)
+        money = equity(filled, bars, day_before, marks)
         size = money * RULES["weight"]
         gross = sum(p["notional"] for p in filled
                     if p["entry_session"] <= d and (not p.get("EXIT") or p["exit_session"] >= d))
@@ -244,7 +309,7 @@ def settle(rows, published, bars, now):
             void("gross cap: 100 percent of equity is already invested")
             continue
         price, sign = bar[1], 1 if pos["side"] == "long" else -1
-        fill = {"entry_session": d, "entry_price": price, "atr": round(atr, 6), "notional": round(size, 6),
+        fill = {"entry_session": d, "entry_price": price, "entry_close": bar[4],"atr": round(atr, 6), "notional": round(size, 6),
                 "cost_bps": costs.cost_bps(None, None),
                 "stop": round(price - sign * RULES["stop_atr"] * atr, 6),
                 "target": round(price + sign * RULES["target_atr"] * atr, 6)}
@@ -275,8 +340,9 @@ def _tie(scan, ticker, view):
     return hashlib.sha256(f"{scan}|{ticker}|{view}|v{RULES['version']}".encode()).hexdigest()
 
 
-def decide(rows, picks, published, bars, now, sessions):
-    """DECISION and SKIP rows for the newest scan; named gaps for window sessions whose night was missed."""
+def decide(rows, picks, published, bars, now, sessions, entries=None):
+    """DECISION and SKIP rows for the newest scan; named gaps for window sessions whose night was missed.
+    `sessions` are the scan days; `entries`, when given, the first and last day a trade may open."""
     today = now.date().isoformat()
     picks = [p for p in picks if p["date"] <= today]
     done = {_pay(r)["scan"] for r in rows if r["event"] in ("DECISION", "SKIP")}
@@ -316,6 +382,8 @@ def decide(rows, picks, published, bars, now, sessions):
             skip(newest, ticker, "already held")
         elif d is None:
             skip(newest, ticker, f"no calendar for {calendars.name(calendars.suffix(ticker))}")
+        elif entries and not entries[0] <= d <= entries[1]:
+            skip(newest, ticker, f"entry {d} is outside the days of entries, {entries[0]} to {entries[1]}")
         elif refused := short_refusal(ticker, side, bars, today):
             skip(newest, ticker, refused)
         else:
@@ -350,15 +418,15 @@ def decide(rows, picks, published, bars, now, sessions):
     return out
 
 
-def night(rows, picks, published, bars, now, sessions):
+def night(rows, picks, published, bars, now, sessions, marks=None, entries=None):
     """The new rows of one night. Exits are settled first, so a ticker that left can be decided again."""
     today = now.date().isoformat()
     seen = {t: [b for b in v if b[0] < today] for t, v in bars.items()}
-    new = settle(rows, published, seen, now)
-    return new + decide(rows + new, picks, published, seen, now, sessions)
+    new = settle(rows, published, seen, now, marks)
+    return new + decide(rows + new, picks, published, seen, now, sessions, entries)
 
 
-def report(rows, bars, days):
+def report(rows, bars, days, marks=None):
     """What the page and the summary say about a journal: totals, the equity line beside SPY, and the trades."""
     every = positions(rows)
     filled = [p for p in every if p.get("FILL") and not p.get("VOID")]
@@ -367,7 +435,7 @@ def report(rows, bars, days):
     spy = {b[0]: b for b in bars.get("SPY", [])}
     curve, peak, worst, last = [], RULES["start_equity"], 0.0, RULES["start_equity"]
     for d in days:
-        value = equity(filled, bars, d)
+        value = equity(filled, bars, d, marks)
         peak = max(peak, value)
         worst = min(worst, value / peak - 1)
         if start in spy and d in spy and d >= start:
@@ -376,15 +444,16 @@ def report(rows, bars, days):
     trades = {"open": [], "closed": []}
     for p in sorted(filled, key=lambda p: (p["entry_session"], p["ticker"])):
         closed = bool(p.get("EXIT"))
-        closes = [b[4] for b in bars.get(p["ticker"], []) if days and p["entry_session"] <= b[0] <= days[-1]]
-        now_at = p["exit_price"] if closed else closes[-1] if closes else p["entry_price"]
+        now_at, unclear = (p["exit_price"], bool(p.get("history_unclear"))) if closed else \
+            _last_price(p, bars, days[-1] if days else "", marks or {})
+        result = p["return"] if closed else round(_ret(p, now_at), 8)
         trades["closed" if closed else "open"].append({
             "ticker": p["ticker"], "market": calendars.name(calendars.suffix(p["ticker"])), "side": p["side"],
             "view": p["lens"], "entry_day": p["entry_session"], "entry": p["entry_price"],
             "exit_day": p["exit_session"] if closed else None, "exit": now_at,
-            "result": p["return"] if closed else round(_ret(p, now_at), 8),
+            "result": min(result, 0.0) if unclear else result,
             "reason": p["reason"] if closed else "still open",
-            "flag": "split suspected" if p.get("split_suspected") else
+            "flag": "history unclear" if unclear else "split suspected" if p.get("split_suspected") else
                     "price stopped" if p.get("reason") == "price stopped" else ""})
     count = lambda key: {k: sum(key(p) == k for p in filled) for k in sorted({key(p) for p in filled})}  # noqa: E731
     return {"trades": len(filled), "longs": sum(p["side"] == "long" for p in filled),
@@ -407,6 +476,33 @@ def _replace(path, text):
     os.replace(tmp, path)
 
 
+def read_marks(path):
+    """The marks file as dicts; refused when it does not verify."""
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if not text.strip():
+        return []
+    if not calllog.verify(text, MARK_COLS)["ok"]:
+        raise journal.JournalError("marks file does not verify")
+    return [dict(zip(MARK_COLS, r)) for r in calllog.read_raw(text, MARK_COLS)]
+
+
+def add_marks(path, rows, bars, now):
+    """Append the last real close of every open position that the file does not hold yet."""
+    old, today = read_marks(path), now.date().isoformat()
+    have = {(m["ticker"], m["entry_session"], m["close_date"]) for m in old}
+    new = []
+    for p in positions(rows):
+        if not p.get("FILL") or p.get("EXIT") or p.get("VOID") or p.get("history_unclear"):
+            continue
+        held = [b for b in bars.get(p["ticker"], []) if p["entry_session"] <= b[0] < today and min(b[1:5]) > 0]
+        if held and (p["ticker"], p["entry_session"], held[-1][0]) not in have:
+            new.append([today, p["ticker"], p["entry_session"], held[-1][0], str(held[-1][4]), str(p["entry_price"])])
+    if new:
+        tmp = path.with_name(path.name + ".tmp")
+        calllog.write_sealed(tmp, [[m[c] for c in MARK_COLS] for m in old] + new, MARK_COLS)
+        os.replace(tmp, path)
+
+
 def write_page(page, journal_path, rebuilt_dir, bars, now):
     """site/data/paper.json: the live part from the journal beside the stored rebuild."""
     rows = journal.read(journal_path)
@@ -415,15 +511,29 @@ def write_page(page, journal_path, rebuilt_dir, bars, now):
         nyse_calendar.next_session(today), RULES["live_sessions"])
     seen = {t: [b for b in v if b[0] < today] for t, v in bars.items()}
     days = [d for d in sessions if d <= today] if rows else []
-    live = dict(report(rows, seen, days), start=sessions[0], of=len(sessions), days_done=len(days))
+    done = len(days)
+    while days and nyse_calendar.next_session(days[-1]) <= today:  # exits run on after the last day of entries
+        days.append(nyse_calendar.next_session(days[-1]))
+    marks = latest_marks(read_marks(journal_path.with_name("marks.csv")))
+    waiting = sum(not (p.get("FILL") or p.get("VOID")) for p in positions(rows))
+    live = report(rows, seen, days, marks)
+    live.update(start=sessions[0], of=len(sessions), days_done=done, waiting=waiting,
+                ended=bool(rows) and today > sessions[-1] and not (waiting or live["open"]))
     stored = rebuilt_dir / "report.json"
     rebuilt = json.loads(stored.read_text(encoding="utf-8")) if stored.exists() else None
-    _replace(page, json.dumps({"as_of": _stamp(now), "live": live, "rebuilt": rebuilt},
+    if rebuilt:
+        rebuilt["made"] = json.loads((rebuilt_dir / "summary.json").read_text(encoding="utf-8"))["as_of"][:10]
+    rules = {k: RULES[k] for k in ("start_equity", "weight", "max_new_per_day", "max_hold_sessions", "cost_bps_per_side")}
+    rules.update(min_price=config.MIN_PRICE, min_dollar_volume=config.LIQUID_MIN_DOLLAR_ADV,
+                 first_version_end=FIRST_VERSION_END)
+    _replace(page, json.dumps({"as_of": _stamp(now), "rules": rules, "live": live, "rebuilt": rebuilt},
                               separators=(",", ":")) + "\n")
 
 
 def nightly(path, picks, published, fetch, now, page=None, rebuilt_dir=REBUILT_DIR):
-    """One night on the live journal. The first run writes GENESIS, which fixes the 20 sessions."""
+    """One night on the live journal. The first run writes GENESIS, which fixes the 20 sessions of entries, and
+    decides the same night. The scan days are those sessions moved one back. After the last entry only exits are
+    left; once nothing is open a later run does nothing."""
     rows = journal.read(path)
     if rows:
         if not journal.verify_file(path)["ok"]:
@@ -437,13 +547,21 @@ def nightly(path, picks, published, fetch, now, page=None, rebuilt_dir=REBUILT_D
         genesis = {"rules_version": RULES["version"], "rules_sha256": pins.file_sha256(RULES_PATH),
                    "start": sessions[0], "sessions": sessions, "start_equity": RULES["start_equity"]}
         new = [_row(now, "*", "GENESIS", genesis)]
+    sessions = genesis["sessions"]
+    scan_days = [nyse_calendar.add_sessions(sessions[0], -1)] + sessions[:-1]
+    if (rows and now.date().isoformat() > sessions[-1]
+            and set(scan_days) <= {_pay(r)["scan"] for r in rows if r["event"] in ("DECISION", "SKIP")}
+            and all(p.get("EXIT") or p.get("VOID") for p in positions(rows))):
+        return []
+    marks_path = path.with_name("marks.csv")
+    marks = latest_marks(read_marks(marks_path))
     newest = max((p["date"] for p in picks if p["date"] <= now.date().isoformat()), default="")
     need = {p["ticker"] for p in positions(rows) if not p.get("VOID")}
-    if newest in genesis["sessions"]:  # the short limits are measured before the call is taken
+    if newest in scan_days:  # the short limits are measured before the call is taken
         need |= {p["ticker"] for p in picks if p["date"] == newest and normalize(p["call"]) == BEARISH
                  and not calendars.suffix(p["ticker"])}
     bars = fetch(sorted(need | {"SPY"}))
-    new += night(rows + new, picks, published, bars, now, genesis["sessions"])
+    new += night(rows + new, picks, published, bars, now, scan_days, marks, (sessions[0], sessions[-1]))
     if new:
         tmp = path.with_name(path.name + ".tmp")
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -451,6 +569,7 @@ def nightly(path, picks, published, fetch, now, page=None, rebuilt_dir=REBUILT_D
             tmp.write_bytes(path.read_bytes())
         journal.append(tmp, new)
         os.replace(tmp, path)
+    add_marks(marks_path, rows + new, bars, now)
     if page:
         write_page(page, path, rebuilt_dir, bars, now)
     return new
