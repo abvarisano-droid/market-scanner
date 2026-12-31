@@ -149,7 +149,8 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
                                    "excess": _f(r[f"alpha_{h}"], 4),
                                    "hit": bool(r[f"hit_{h}"]), "counted": (r["_i"], h) in counted,
                                    "counted_if_misses": (r["_i"], h) in pooled,
-                                   **({"late_entry": True} if r.get("late_entry") is True else {})})
+                                   **({"late_entry": True} if r.get("late_entry") is True else {}),
+                                   **({"corrected": True} if pd.notna(r.get(f"was_{h}")) else {})})
                 elif isinstance(r.get(f"ungradable_{h}"), str):  # published as could not be graded: final, not pending
                     void.append({"date": r["d"], "lens": r["lens"], "call": r["call"], "window": n,
                                  "reason": r[f"ungradable_{h}"], "counted_if_misses": (r["_i"], h) in pooled})

@@ -316,6 +316,22 @@ def repeat_rows(led: pd.DataFrame) -> set:
     return out
 
 
+def corrections_block(led: pd.DataFrame) -> list[dict]:
+    """Every listed correction that applies to the ledger (tracker.corrected): the published grade, the right one, why
+    and since when."""
+    out = []
+    for c in tracker.load_corrections():
+        was = led.get(f"was_{c['window']}")
+        hit = was is not None and bool(((led["ticker"] == c["ticker"]) & (led["lens"] == c["lens"])
+                                        & (led["date"].astype(str).str[:10] == c["date"]) & was.notna()).any())
+        if hit:
+            out.append({"date": c["date"], "ticker": c["ticker"], "lens": c["lens"], "window": int(c["window"][:-1]),
+                        "old_excess_pct": round(100 * c["old_excess"], 2), "old_hit": record.is_hit(c["old_excess"]),
+                        "new_excess_pct": round(100 * c["new_excess"], 2), "new_hit": record.is_hit(c["new_excess"]),
+                        "reason": c["reason"], "approved_on": c["approved_on"]})
+    return out
+
+
 def build_track(scan: dict, sample: bool) -> dict:
     led = tracker.regrade(pd.DataFrame(scan["ledger"]))
     pub = {}
@@ -370,7 +386,8 @@ def build_track(scan: dict, sample: bool) -> dict:
             "calls_logged": len(led), "pending": pending, "could_not_grade": no_grade, "graded": graded[-300:], "disclaimer": DISCLAIMER,
             "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan), "published_late": published_late,
             "held": held_calls(led), "ungradable": ungradable_calls(led), "hold_sessions": tracker.HOLD_SESSIONS,
-            "rule_version": record.RULE_VERSION, "correction": None if sample else correction()}
+            "rule_version": record.RULE_VERSION, "correction": None if sample else correction(),
+            "corrections": [] if sample else corrections_block(led)}
 
 
 KRONOS_AIM_PCT = 80  # a 10th to 90th percentile band aims to hold 8 in 10
