@@ -1,6 +1,6 @@
 {
  "mark": "rebuilt afterwards on 2026-12-31, from calls published at the time",
- "as_of": "2026-12-31T10:30:34Z",
+ "as_of": "2026-12-31T10:37:06Z",
  "rules_version": "2.0",
  "not_modelled": "Returns are in the stock's own currency. Exchange rates, borrow fees, short availability and dividends are not modelled.",
  "sessions": [
@@ -45,6 +45,33 @@
   "2026-12-29",
   "2026-12-30"
  ],
+ "trades": 277,
+ "longs": 214,
+ "shorts": 63,
+ "wins": 101,
+ "views": {
+  "mispricing": 99,
+  "short_term": 87,
+  "swing": 91
+ },
+ "markets": {
+  "ASX": 1,
+  "B3": 4,
+  "HKEX": 13,
+  "KRX": 7,
+  "London": 3,
+  "NSE India": 1,
+  "NYSE": 246,
+  "TSX": 1,
+  "Xetra": 1
+ },
+ "end_equity": 94885.99,
+ "worst_fall": -0.052029,
+ "spy_from": "2026-11-05",
+ "spy_return": -0.046847,
+ "short_refused": 610,
+ "missed": 0,
+ "no_trade": 3,
  "no_scan": [
   "2026-11-06",
   "2026-11-09",
@@ -59,22 +86,6 @@
   "2026-12-10",
   "2026-12-30"
  ],
- "trades": 278,
- "longs": 113,
- "shorts": 165,
- "closed": 231,
- "open": 47,
- "wins": 108,
- "markets": {
-  "NYSE": 257,
-  "HKEX": 14,
-  "Tokyo": 3,
-  "KRX": 3,
-  "TSX": 1
- },
- "no_trade": 2,
- "end_equity": 104428.68,
- "worst_fall": -0.053498,
- "spy_from": "2026-11-05",
- "spy_return": -0.046847
+ "closed": 232,
+ "open": 45
 }

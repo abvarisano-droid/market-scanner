@@ -1,4 +1,5 @@
 """Paper book v2.0 (scanner.paper.book): all markets, long and short, live journal and rebuild. No network."""
+import hashlib
 import json
 import socket
 from datetime import date, datetime, timedelta, timezone
@@ -29,6 +30,10 @@ def flat_bars(start="2026-10-01", end="2027-02-26", price=100.0, changes=None):
             out.append((iso, *(changes or {}).get(iso, (price, price + 1, price - 1, price))))
         d += timedelta(days=1)
     return out
+
+
+def with_volume(bars, volume):
+    return [(*b, volume) for b in bars]
 
 
 def pick(day, ticker, call="Bullish", lens="swing", score=None, confidence=None):
@@ -79,7 +84,7 @@ def test_short_stop_target_and_both_in_one_bar():
     down = flat_bars(changes={"2027-01-06": (99, 99, 93, 95)})
     both = flat_bars(changes={"2027-01-06": (100, 104, 93, 100)})
     picks = [pick("2027-01-04", "DOWN", "Bearish"), pick("2027-01-04", "BOTH", "Bearish")]
-    rows = run(picks, {"DOWN": down, "BOTH": both}, [NIGHT1, LATE])
+    rows = run(picks, {"DOWN": with_volume(down, 1_000_000), "BOTH": with_volume(both, 1_000_000)}, [NIGHT1, LATE])
     d, b = pay(of(rows, "EXIT", "DOWN")[0]), pay(of(rows, "EXIT", "BOTH")[0])
     assert (d["reason"], d["exit_price"], b["reason"], b["exit_price"]) == ("target", 94.0, "stop", 103.0)
     assert d["return"] == pytest.approx((100 * 0.9985 - 94 * 1.0015) / (100 * 0.9985))
@@ -134,24 +139,68 @@ def test_missed_night_is_a_named_gap_and_never_backdated():
     assert not of(late, "DECISION") and "open had passed" in pay(of(late, "SKIP", "AAA")[0])["reason"]
 
 
-def test_ten_strongest_one_per_ticker_conflicts_and_no_calendar():
-    picks = [pick("2027-01-04", f"T{i:02d}", score=60.0 + i) for i in range(11)]
+def test_ten_take_turns_between_views_one_per_ticker_conflicts_and_no_calendar():
+    picks = [pick("2027-01-04", f"S{i}", score=90.0) for i in range(8)]
+    picks += [pick("2027-01-04", f"Q{i}", lens="short_term", score=70.0) for i in range(8)]
+    picks += [pick("2027-01-04", "CONF", lens="mispricing", confidence=55.0)]
     picks += [pick("2027-01-04", "BOTH"), pick("2027-01-04", "BOTH", "Bearish", "short_term")]
     picks += [pick("2027-01-04", "000001.SZ", score=100.0)]
-    picks += [pick("2027-01-04", "CONF", lens="mispricing", confidence=95.0)]
     rows = run(picks, {}, [NIGHT1])
-    got = [r["ticker"] for r in of(rows, "DECISION")]
-    assert got == ["CONF"] + [f"T{i:02d}" for i in range(10, 1, -1)]
+    got = [(pay(r)["lens"], r["ticker"]) for r in of(rows, "DECISION")]
+    assert [v for v, _ in got] == ["mispricing"] + ["swing", "short_term"] * 4 + ["swing"]
+
+    def by_hash(names, view):  # equal strength: sha256 of date|ticker|view|v2.0, lowest first
+        return sorted(names, key=lambda t: hashlib.sha256(f"2027-01-04|{t}|{view}|v2.0".encode()).hexdigest())
+
+    assert [t for v, t in got if v == "swing"] == by_hash([f"S{i}" for i in range(8)], "swing")[:5]
+    assert [t for v, t in got if v == "short_term"] == by_hash([f"Q{i}" for i in range(8)], "short_term")[:4]
     why = {r["ticker"]: pay(r)["reason"] for r in of(rows, "SKIP")}
-    assert "opposite" in why["BOTH"] and "no calendar" in why["000001.SZ"] and "10" in why["T00"]
+    assert "opposite" in why["BOTH"] and "no calendar" in why["000001.SZ"]
     again = run(picks + [pick("2027-01-05", "CONF")], {}, [NIGHT1, "2027-01-05T23:00:00"])
-    assert "held" in pay([r for r in of(again, "SKIP", "CONF")][0])["reason"]
+    assert "held" in pay(of(again, "SKIP", "CONF")[0])["reason"]
 
 
-def test_missing_bar_is_no_trade_with_the_reason():
-    bars = [b for b in flat_bars() if b[0] != "2027-01-05"]
-    rows = run([pick("2027-01-04", "AAA")], {"AAA": bars}, [NIGHT1, LATE])
-    assert not of(rows, "FILL") and "no bar" in pay(of(rows, "VOID")[0])["reason"]
+def test_us_shorts_need_price_and_dollar_volume_and_buys_do_not():
+    picks = [pick("2027-01-04", t, "Bearish") for t in ("PENNY", "THIN", "BIG", "NOBARS", "0005.HK")]
+    picks += [pick("2027-01-04", "PENNYBUY")]
+    cheap, deep = with_volume(flat_bars(price=4.99), 10_000_000), with_volume(flat_bars(), 200_000)
+    bars = {"PENNY": cheap, "PENNYBUY": cheap, "THIN": with_volume(flat_bars(), 199_999), "BIG": deep}
+    rows = book.night([], picks, pubs(picks), bars, ts(NIGHT1), ["2027-01-04"])
+    assert sorted(r["ticker"] for r in of(rows, "DECISION")) == ["0005.HK", "BIG", "PENNYBUY"]
+    why = {r["ticker"]: pay(r)["reason"] for r in of(rows, "SKIP")}
+    assert "under 5 dollars" in why["PENNY"] and "20 million" in why["THIN"] and "short refused" in why["NOBARS"]
+
+
+def test_a_position_stays_when_prices_stop_and_closes_after_ten_sessions():
+    bars = [b for b in flat_bars(changes={"2027-01-05": (100, 101, 99, 101)}) if b[0] <= "2027-01-05"]
+    picks = [pick("2027-01-04", "AAA")]
+    early = run(picks, {"AAA": bars}, [NIGHT1, "2027-01-15T23:00:00"])
+    assert of(early, "FILL") and not of(early, "EXIT") and not of(early, "VOID")
+    ex = pay(of(run(picks, {"AAA": bars}, [NIGHT1, "2027-01-25T23:00:00"]), "EXIT")[0])
+    # sessions without a bar: 01-06 on, NYSE closed 01-18, so the tenth is 01-20
+    assert (ex["reason"], ex["exit_price"], ex["exit_session"]) == ("price stopped", 101.0, "2027-01-20")
+    none = run(picks, {"AAA": bars}, [NIGHT1, "2027-01-06T23:00:00"])  # the feed then drops the stock altogether
+    none += book.night(none, picks, pubs(picks), {}, ts("2027-01-25T23:00:00"), ["2027-01-04"])
+    assert (pay(of(none, "EXIT")[0])["reason"], of(none, "VOID")) == ("price stopped", [])
+
+
+def test_a_missing_last_session_leaves_at_the_next_open_and_a_split_size_gap_is_flagged():
+    bars = [b for b in flat_bars(changes={"2027-01-12": (102, 103, 101, 102)}) if b[0] != "2027-01-11"]
+    ex = pay(of(run([pick("2027-01-04", "AAA")], {"AAA": bars}, [NIGHT1, LATE]), "EXIT")[0])
+    assert (ex["reason"], ex["exit_session"], ex["exit_price"]) == ("time", "2027-01-12", 102)
+    split = flat_bars(changes={"2027-01-06": (40, 41, 39, 40)})
+    ex = pay(of(run([pick("2027-01-04", "AAA")], {"AAA": split}, [NIGHT1, LATE]), "EXIT")[0])
+    assert ex["split_suspected"] is True
+    at_entry = flat_bars(changes={"2027-01-05": (40, 41, 39, 40)})
+    rows = run([pick("2027-01-04", "AAA")], {"AAA": at_entry}, [NIGHT1, LATE])
+    assert not of(rows, "FILL") and "split suspected" in pay(of(rows, "VOID")[0])["reason"]
+
+
+def test_a_late_run_writes_the_trade_as_missed_without_a_substitute():
+    picks = [pick("2027-01-04", f"S{i:02d}") for i in range(12)]
+    rows = run(picks, {}, ["2027-01-05T15:00:00"])  # NYSE opened 14:30 UTC, but publication was the evening before
+    assert not of(rows, "DECISION")
+    assert sum(pay(r)["reason"].startswith("missed") for r in of(rows, "SKIP")) == 10
 
 
 def test_publication_later_than_planned_voids_the_entry():
@@ -182,17 +231,17 @@ def test_live_journal_is_sealed_append_only_and_the_window_is_computed(tmp_path)
     book.nightly(path, picks, pubs(picks), fetch, ts(LATE))
     after = path.read_text()
     assert after.startswith(before) and journal.verify_file(path)["ok"]
-    assert journal.compare_to_base_strict(before, after) == [] and fetched == [["AAA"], ["AAA"]]
+    assert journal.compare_to_base_strict(before, after) == [] and fetched[-1] == ["AAA", "SPY"]
 
 
 def test_rebuild_is_marked_repeatable_offline_and_never_in_the_journal(tmp_path):
     picks = [pick("2026-12-01", "AAA"), pick("2026-12-02", "BBB", "Bearish")]
-    bars = {t: flat_bars() for t in ("AAA", "BBB", "SPY")}
+    bars = {t: with_volume(flat_bars(), 1_000_000) for t in ("AAA", "BBB", "SPY")}
     s = book.rebuild(tmp_path, picks, pubs(picks), lambda tickers: bars, ts("2026-12-31T12:00:00"))
     first = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
     book.rebuild(tmp_path, picks, pubs(picks), None, ts("2027-03-01T12:00:00"))  # offline, from the saved bars
     assert first == {p.name: p.read_bytes() for p in tmp_path.iterdir()}
-    assert set(first) == {"trades.csv", "bars.csv.gz", "summary.json"}
+    assert set(first) == {"trades.csv", "bars.csv.gz", "summary.json", "report.json"}
     import csv
     rows = list(csv.DictReader((tmp_path / "trades.csv").open()))
     mark = "rebuilt afterwards on 2026-12-31, from calls published at the time"
@@ -200,3 +249,34 @@ def test_rebuild_is_marked_repeatable_offline_and_never_in_the_journal(tmp_path)
     assert s["mark"] == mark and s["trades"] == 2 and s["shorts"] == 1
     assert len(s["sessions"]) == 40 and s["sessions"][-1] == "2026-12-30" and len(s["no_scan"]) == 38
     assert s["end_equity"] == pytest.approx(100000 - 2 * 2000 * 0.0030, abs=0.05)
+
+
+def test_rebuild_fetches_only_what_the_saved_bars_lack(tmp_path):
+    picks = [pick("2026-12-01", "AAA"), pick("2026-12-02", "BBB", "Bearish")]
+    bars = {t: with_volume(flat_bars(), 1_000_000) for t in ("AAA", "BBB", "SPY")}
+    book._write_bars(tmp_path / "bars.csv.gz", {"AAA": flat_bars(end="2026-12-30"), "SPY": flat_bars(end="2026-12-30")})
+    asked = []
+
+    def fetch(tickers):
+        asked.append(tickers)
+        return {t: bars[t] for t in tickers}
+
+    s = book.rebuild(tmp_path, picks, pubs(picks), fetch, ts("2026-12-31T12:00:00"))
+    assert asked == [["BBB"]] and s["trades"] == 2
+
+
+def test_page_data_has_an_empty_live_part_then_the_journals_trades(tmp_path):
+    picks = [pick("2027-01-04", "AAA")]
+    journal_path, page, fetch = tmp_path / "journal.csv", tmp_path / "paper.json", None
+    fetch = lambda tickers: {t: flat_bars() for t in tickers}  # noqa: E731
+    book.write_page(page, journal_path, tmp_path / "none", {}, ts("2026-12-31T12:00:00"))
+    live = json.loads(page.read_text())["live"]
+    assert (live["start"], live["days_done"], live["of"], live["closed"]) == ("2027-01-04", 0, 20, [])
+    for night in ("2026-12-31T23:00:00", NIGHT1, LATE):
+        book.nightly(journal_path, picks, pubs(picks), fetch, ts(night), page=page)
+    live = json.loads(page.read_text())["live"]
+    assert (live["days_done"], live["trades"], live["longs"]) == (12, 1, 1)  # NYSE is closed 01-18
+    t = live["closed"][0]
+    assert (t["ticker"], t["market"], t["side"], t["entry"], t["exit"], t["reason"]) == (
+        "AAA", "NYSE", "long", 100.0, 100.0, "time")
+    assert not list(tmp_path.glob("*.tmp"))
