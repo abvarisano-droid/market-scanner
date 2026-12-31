@@ -152,8 +152,8 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
 
 
 def _calendar(ticker: str, bench: pd.Series) -> pd.DatetimeIndex:
-    """The sessions of the stock's own market. A US listing (no suffix): SPY's sessions and every NYSE session between
-    SPY's first and last bar, so a session SPY's download lacks still counts in the window. Elsewhere: the sessions of
+    """The sessions of the stock's own market. US listings count NYSE sessions. Outside file coverage
+    preserve historical observed weekdays as well. Elsewhere: the sessions of
     the exchange's file in data/calendars, inside the dates the file covers and up to SPY's last bar. Other listings
     and the stock's own rows never add or remove a session. No file: no sessions (the caller holds and names it)."""
     suffix = exchanges.suffix(ticker)
@@ -161,8 +161,8 @@ def _calendar(ticker: str, bench: pd.Series) -> pd.DatetimeIndex:
         if not len(bench):
             return bench.index
         days = pd.bdate_range(bench.index[0], bench.index[-1])
-        observed = bench.index[bench.index.day_of_week < 5]  # even a matching SPY row cannot make Saturday a session
-        return observed.union(pd.DatetimeIndex([d for d in days if watchdog.is_trading_day(d.date())]))
+        return days[[watchdog.is_trading_day(d.date()) or (not exchanges.covers("", d.date()) and d in bench.index)
+                     for d in days]]
     span = exchanges.span(suffix)
     if span is None or not len(bench):
         return pd.DatetimeIndex([])
@@ -399,14 +399,14 @@ def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: 
             if not _known(reason) or _known(out[f"hit_{h}"][i]):
                 continue
             since = p[f"held_since_{h}"] if _known(p.get(f"held_since_{h}")) and _known(p.get(f"held_{h}")) else tonight
-            # The sessions of the stock's own exchange (data/calendars). A US listing, a day the file does not cover
-            # and an exchange with no file use the US clock, including observed weekdays. A clipped benchmark must
+            # The sessions of the stock's own exchange (data/calendars). Outside coverage use the US clock
+            # including observed weekdays. A clipped benchmark must
             # not erase sessions since the first hold.
             sfx = exchanges.suffix(r["ticker"])
             if (since, sfx) not in expired:
                 days = pd.bdate_range(since, tonight, inclusive="right")
                 expired[since, sfx] = sum(
-                    exchanges.is_session(sfx, d.date()) if sfx and exchanges.covers(sfx, d.date())
+                    exchanges.is_session(sfx, d.date()) if exchanges.covers(sfx, d.date())
                     else d in bench.index or watchdog.is_trading_day(d.date()) for d in days) >= HOLD_SESSIONS
             if expired[since, sfx]:
                 out[f"ungradable_{h}"][i] = UNGRADABLE + reason
