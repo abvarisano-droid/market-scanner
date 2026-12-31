@@ -202,9 +202,11 @@ jobs:
   # the model with the network cut. kronos-commit runs no model code: it copies the trusted scripts first, treats the model
   # output as data, and commits only site/data/kronos/ and data/kronos_log.csv. Both are continue-on-error, so a Kronos
   # problem never touches the scan. Runtime cap: the model step stops starting tickers after 13 minutes.
+  # Off since 2026-12-31: the AI price range did not work and no page shows it. No new ranges are made; kronos-commit
+  # needs this job's success, so it is skipped too. The stored ranges, the record and data/kronos_log.csv stay.
   kronos-forecast:
     needs: scan
-    if: needs.scan.outputs.branch != ''
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
