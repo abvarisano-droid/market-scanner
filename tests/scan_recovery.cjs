@@ -409,7 +409,7 @@ test("stopped stocks, waiting calls and the correction are told in plain words",
   const track = extra => ({track:()=>record({round_trip_pct:.3,ungraded_overdue:10,by_lens:{swing},graded:[miss],...extra})});
   const p = await boot({hash:"#/track",asof:next,files:track({correction:{date:"2026-12-29",old_hit_rate_pct:61.8,old_graded:325}})});
   assert.match(p.app.innerHTML,/Corrected on Dec 29, 2026: repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as 61\.8% of 325 calls, is 52\.7% of 129 separate bets as of Dec 14, 2026\./);
-  assert.match(p.app.innerHTML,/graded at its last real closing price/);
+  assert.match(p.app.innerHTML,/never graded at another day\u2019s price/);assert.match(p.app.innerHTML,/A published grade stays as published, even if the price source later corrects a price\./);
   assert.match(p.app.innerHTML,/10 calls past a 5, 20 or 60 day window still wait for a grade/);
   assert.match(p.app.innerHTML,/neg" data-label="Vs S&amp;P">Miss, no price</);
   assert.match(p.app.innerHTML,/20d, late entry</);

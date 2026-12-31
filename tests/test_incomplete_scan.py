@@ -235,7 +235,7 @@ def test_a_long_silent_call_is_held_never_graded_as_a_miss():
         assert grades(ev) == [None] * 3 and ev["silent_scans"].tolist() == [n, 0], n
     row = ev.iloc[0]
     assert row["held_5d"] == row["held_20d"] == "no price for the stock in tonight's download"
-    assert pd.isna(row["alpha_5d"]) and row["entry_date"] is None
+    assert pd.isna(row["alpha_5d"]) and pd.isna(row["entry_date"])
 
 
 def test_an_incomplete_scan_leaves_the_count_and_a_price_resets_it():
