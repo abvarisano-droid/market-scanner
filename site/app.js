@@ -37,15 +37,16 @@
   function emptyState(what, creates) { return '<div class="empty" role="status"><b>' + what + "</b>" + creates + "</div>"; }
 
   /* persistent as-of badge with the age in days; the words (and the icon) carry the state, not the color */
-  function showBadge(asof) {
+  /* `warning`: the scan-status line beside it. When it says a scan was missed the badge never says "Fresh". */
+  function showBadge(asof, warning) {
     var el = document.getElementById("asofbadge"); if (!el || !window.ANSWER) return;
-    var b = ANSWER.badge(asof, today());
-    el.classList.toggle("stale", b.stale);
+    var b = ANSWER.badge(asof, today()), missed = !b.stale && !!warning;
+    el.classList.toggle("stale", b.stale || missed);
     var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(asof), dd = d && new Date(Date.UTC(+d[1], +d[2] - 1, +d[3]));
     var when = dd ? dd.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "") : "";
-    var text = when ? "Daily scan as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + (b.stale ? "Stale, " + b.days + " days old" : "Fresh") : esc(b.text);
+    var text = when ? "Daily scan as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + (b.stale ? "Stale, " + b.days + " days old" : missed ? "Scan missed, " + b.days + (b.days === 1 ? " day old" : " days old") : "Fresh") : esc(b.text);
     el.setAttribute("data-asof", asof);
-    el.innerHTML = (b.stale ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + text + "</span>";
+    el.innerHTML = (b.stale || missed ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + text + "</span>";
   }
 
   /* answer-first header: one sentence, then 5 to 7 metrics, each with a comparison (no prior where the data has none) */
@@ -837,7 +838,7 @@
     var watchdog = null;
     function showScanStatus() {
       var message = STALE.staleNote(S.latest.asof, watchdog && watchdog.missed, new Date().toISOString().slice(0, 10));
-      showBadge(S.latest.asof);
+      showBadge(S.latest.asof, message);
       var el = document.getElementById("wd");
       el.textContent = message;
       el.hidden = !message;

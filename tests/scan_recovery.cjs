@@ -79,6 +79,19 @@ test("delayed history, failed watchdog and next-day recovery on both routes", as
   }
 });
 
+test("a missed-scan warning and a Fresh badge never stand side by side", async () => {
+  // Owner check 2026-12-31: the newest scan was 0 days old, the watchdog listed a missed day, and the badge said "Fresh".
+  for (const hash of ["#/scan", stock]) {
+    const p = await boot({hash, asof:next, files:{watchdog:()=>({missed:["2026-12-09"]})}});
+    assert.match(p.wd.textContent, /Scan missed on 2026-12-09\.$/);
+    assert.doesNotMatch(p.asofbadge.innerHTML, /Fresh/);
+    assert.match(p.asofbadge.innerHTML, /Scan missed/);
+    const ok = await boot({hash, asof:next});
+    assert.equal(ok.wd.hidden, true);
+    assert.match(ok.asofbadge.innerHTML, /Fresh/);
+  }
+});
+
 test("an unavailable track record cannot block the scan or its delay warning", async () => {
   for (const track of [()=>new Promise(()=>{}), ()=>undefined, ()=>"{"]) {
     const p = await boot({files:{track}});
