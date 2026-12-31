@@ -19,6 +19,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from scanner import calendars
+
 ROOT = Path(__file__).resolve().parent.parent
 LOOKBACK_DAYS = 10
 DEADLINE_HOUR_UTC = 12
@@ -83,10 +85,9 @@ def us_market_holidays(year: int) -> set[date]:
 
 
 def us_early_closes(year: int) -> set[date]:
-    """NYSE sessions that close at 13:00 New York time: July 3 and December 24 when they are sessions, and the day
-    after Thanksgiving."""
-    days = {date(year, 7, 3), date(year, 12, 24), _nth_weekday(year, 11, 3, 4) + timedelta(days=1)}
-    return {d for d in days if is_trading_day(d)}
+    """NYSE early closes of that year, from data/calendars/nyse.csv (the only list of them). A year the file does not
+    cover has none known."""
+    return {d for d in calendars.early_closes("") if d.year == year}
 
 
 def is_trading_day(d: date) -> bool:
@@ -226,6 +227,22 @@ def arb_freshness(arb_as_of: str | None, now: datetime) -> dict:
     return {"as_of": arb_as_of, "stale": arb_as_of is None or date.fromisoformat(arb_as_of) < prev}
 
 
+CALENDAR_WARN_DAYS = 60  # warn this many days before the last date any exchange calendar file covers
+
+
+def calendar_warnings(today: date) -> list[str]:
+    """One sentence per file in data/calendars whose covered range ends within CALENDAR_WARN_DAYS days (or has
+    ended). After that date the scanner holds every window of that exchange instead of counting its sessions."""
+    out = []
+    for stem, (_, last) in sorted(calendars.coverage().items(), key=lambda kv: (kv[1][1], kv[0])):
+        left = (last - today).days
+        if left <= CALENDAR_WARN_DAYS:
+            when = f"ends on {last.isoformat()}, in {left} days" if left >= 0 else f"ended on {last.isoformat()}"
+            out.append(f"The {stem} trading calendar (data/calendars/{stem}.csv) {when}. Add the next year's "
+                       "dates and extend data/calendars/coverage.json, or its windows will be held.")
+    return out
+
+
 def build_report(scan_dates, now: datetime, arb_as_of: str | None = None, incomplete: dict | None = None) -> dict:
     """{checked_at, missed, status, market_date, last_scan, catch_up}. The site reads `missed`; the Brain can read
     `status` and `last_scan`. catch_up is true when the newest closed session has no scan, so the workflow asks
@@ -238,6 +255,9 @@ def build_report(scan_dates, now: datetime, arb_as_of: str | None = None, incomp
            "last_scan": have[-1].isoformat() if have else None, "catch_up": bool(have) and need_scan(have, now)}
     if arb_as_of is not None:
         rep["arb"] = arb_freshness(arb_as_of, now)
+    cal = calendar_warnings(now.date())
+    if cal:
+        rep["calendars"] = cal
     if incomplete and incomplete.get("note"):  # the newest scan ran, but the price source refused too many tickers
         rep["incomplete"] = {k: incomplete.get(k) for k in ("date", "refused", "requested", "note")}
     return rep
@@ -286,6 +306,8 @@ def main(argv=None) -> int:
     rep = build_report(dates, now, arb_as_of, latest_incomplete(ROOT / "site" / "data" / "summary.json"))
     if rep.get("arb", {}).get("unreadable"):  # reported, not fatal: the file is optional
         print("Arb prices unreadable: site/data/arb.json is malformed.", file=sys.stderr)
+    for line in rep.get("calendars", []):  # reported, not fatal: a GitHub warning in time to add the next year
+        print("::warning::" + line, file=sys.stderr)
     if rep.get("incomplete"):  # reported, not fatal: the scan ran, the sentence says what it is missing
         print(rep["incomplete"]["note"], file=sys.stderr)
     if rep.get("arb", {}).get("stale"):

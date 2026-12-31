@@ -1,16 +1,18 @@
-"""NYSE session calendar for the paper run, a hand-written table with no dependency.
+"""NYSE session calendar for the paper run: a hand-written holiday table, early closes from the calendar file.
 
 Covers 2026-01-01 to 2027-12-31. Any date outside that range raises ValueError, because the table
 cannot say whether it is a session. Dates are ISO strings (a ``datetime.date`` is also accepted) and
 every function returns ISO strings.
 
 Full-day holidays follow the NYSE rules: a holiday on a Saturday is observed the Friday before, one on
-a Sunday the Monday after, and Good Friday is closed. Early closes (13:00 ET) are the day after
-Thanksgiving and Christmas Eve when it is a trading day.
+a Sunday the Monday after, and Good Friday is closed. Early closes come from
+data/calendars/nyse.csv (scanner.calendars), the one list of them.
 """
 from __future__ import annotations
 
 from datetime import date, timedelta
+
+from scanner import calendars  # early closes: data/calendars/nyse.csv, the only list
 
 FIRST = date(2026, 1, 1)
 LAST = date(2027, 12, 31)
@@ -21,7 +23,6 @@ HOLIDAYS = frozenset(date.fromisoformat(d) for d in (
     "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
     "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
 ))
-EARLY_CLOSES = frozenset(date.fromisoformat(d) for d in ("2026-11-27", "2026-12-24", "2027-11-26"))
 
 
 def _d(value) -> date:
@@ -41,7 +42,7 @@ def is_session(d) -> bool:
 
 def is_early_close(d) -> bool:
     d = _d(d)
-    return _open(d) and d in EARLY_CLOSES
+    return _open(d) and calendars.early_close("", d) is not None
 
 
 def next_session(d) -> str:

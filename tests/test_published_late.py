@@ -26,7 +26,8 @@ def test_entry_close_is_the_close_on_the_stocks_own_exchange_in_utc():
     assert tracker.entry_close_utc("AAPL", "2026-12-23") == ts("2026-12-23 21:00")  # 16:00 New York, winter
     assert tracker.entry_close_utc("AAPL", "2026-07-01") == ts("2026-07-01 20:00")  # summer time
     assert tracker.entry_close_utc("7203.T", "2026-12-24") == ts("2026-12-24 06:30")
-    assert tracker.entry_close_utc("0700.HK", "2026-12-24") == ts("2026-12-24 08:00")
+    assert tracker.entry_close_utc("0700.HK", "2026-12-23") == ts("2026-12-23 08:00")
+    assert tracker.entry_close_utc("0700.HK", "2026-12-24") == ts("2026-12-24 04:00")  # HKEX half day, data/calendars
     assert tracker.entry_close_utc("BP.L", "2026-07-01") == ts("2026-07-01 15:30")
     assert tracker.entry_close_utc("VALE3.SA", "2026-12-23") == ts("2026-12-23 21:00")  # 18:00 Sao Paulo, the later
     assert tracker.entry_close_utc("X.ZZ", "2026-12-23") is None  # an exchange not in the table: no mark

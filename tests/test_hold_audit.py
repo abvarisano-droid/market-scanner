@@ -103,9 +103,14 @@ def test_joint_entry_and_late_publication():
     assert tracker.mark_published_late(second, pub).published_late.item()
     held = tracker.evaluate(call, {"AAA": prices.drop(days[2])}, spy, first)  # a US stock lacks a US session
     assert held.entry_date.item() is None
-    foreign = ledger("Bullish", days[0], ticker="AAA.T")  # its own market shut on Nov 27
+    foreign = ledger("Bullish", days[0], ticker="AAA.T")  # Tokyo was open on Nov 27 (data/calendars/tokyo.csv)
     first = tracker.evaluate(foreign, {"AAA.T": prices.iloc[:1]}, spy.iloc[:1])
-    assert tracker.evaluate(foreign, {"AAA.T": prices.drop(days[2])}, spy, first).entry_date.item() == "2026-11-30"
+    assert tracker.evaluate(foreign, {"AAA.T": prices.drop(days[2])}, spy, first).entry_date.item() is None
+    tdays = pd.to_datetime(["2026-11-20", "2026-11-23", "2026-11-24"])  # Tokyo shut on Nov 23, NYSE open
+    foreign = ledger("Bullish", tdays[0], ticker="AAA.T")
+    tspy, tprices = pd.Series(100., tdays), pd.Series([99., 100.], tdays.drop(tdays[1]))
+    first = tracker.evaluate(foreign, {"AAA.T": tprices.iloc[:1]}, tspy.iloc[:1])
+    assert tracker.evaluate(foreign, {"AAA.T": tprices}, tspy, first).entry_date.item() == "2026-11-24"
 
 
 def test_first_published_price_wins_over_vendor_correction():

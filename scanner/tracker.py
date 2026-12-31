@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import calllog, record, watchdog
+from . import calendars as exchanges, calllog, record, watchdog
 from .labels import BEARISH, BULLISH, normalize, sign
 
 LEDGER = Path(__file__).resolve().parent.parent / "data" / "picks.csv"
@@ -105,6 +105,27 @@ def _naive(s: pd.Series) -> pd.Series:
     return s
 
 
+@lru_cache(maxsize=8192)
+def local_day_after(suffix: str, d: str, n: int) -> str:
+    """The n-th session of the stock's own exchange after d (data/calendars). A day the exchange's file does not
+    cover, or an exchange with no file, is counted on the NYSE calendar."""
+    day = date.fromisoformat(d)
+    while n > 0:
+        day += timedelta(days=1)
+        if (exchanges.is_session(suffix, day) if exchanges.covers(suffix, day) else watchdog.is_trading_day(day)):
+            n -= 1
+    return day.isoformat()
+
+
+def _spy_day(day: pd.Timestamp) -> pd.Timestamp:
+    """The SPY close that stands for a stock's close on `day`: that day's when NYSE was open, else the last NYSE
+    session before it. Never a later close. The caller holds the window when this close is not in the download."""
+    d = day.date()
+    while not watchdog.is_trading_day(d):
+        d -= timedelta(days=1)
+    return pd.Timestamp(d)
+
+
 @lru_cache(maxsize=2048)
 def trading_day_after(d: str, n: int) -> str:
     """Expected NYSE dates only. Actual grades use observed closes."""
@@ -130,21 +151,35 @@ def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
     return bench.reindex(bench.index.union(index)).ffill().reindex(index).dropna()
 
 
-def _calendar(ticker: str, hist: dict, bench: pd.Series, bad: dict) -> pd.DatetimeIndex:
+def _calendar(ticker: str, bench: pd.Series) -> pd.DatetimeIndex:
     """The sessions of the stock's own market. A US listing (no suffix): SPY's sessions and every NYSE session between
-    SPY's first and last bar, so a session SPY's download lacks still counts in the window. Elsewhere, where no exchange
-    calendar is at hand: every date on which any listing with the same suffix has a close or a rejected close tonight,
-    so a day the whole market was shut is a holiday and a day only this stock lacks is a gap."""
-    suffix = ticker.rsplit(".", 1)[1] if "." in ticker else ""
+    SPY's first and last bar, so a session SPY's download lacks still counts in the window. Elsewhere: the sessions of
+    the exchange's file in data/calendars, inside the dates the file covers and up to SPY's last bar. Other listings
+    and the stock's own rows never add or remove a session. No file: no sessions (the caller holds and names it)."""
+    suffix = exchanges.suffix(ticker)
     if not suffix:
         if not len(bench):
             return bench.index
         days = pd.bdate_range(bench.index[0], bench.index[-1])
         observed = bench.index[bench.index.day_of_week < 5]  # even a matching SPY row cannot make Saturday a session
         return observed.union(pd.DatetimeIndex([d for d in days if watchdog.is_trading_day(d.date())]))
-    days = [s.index for t, s in hist.items() if t.endswith("." + suffix)]
-    days += [pd.DatetimeIndex(v) for t, v in bad.items() if t.endswith("." + suffix)]
-    return pd.DatetimeIndex(sorted(set().union(*days))) if days else pd.DatetimeIndex([])
+    span = exchanges.span(suffix)
+    if span is None or not len(bench):
+        return pd.DatetimeIndex([])
+    days = pd.bdate_range(span[0], min(span[1], bench.index[-1].date()))
+    return pd.DatetimeIndex([d for d in days if exchanges.is_session(suffix, d.date())])
+
+
+def _uncovered(suffix: str, start: pd.Timestamp, bench: pd.Series) -> str | None:
+    """Why a foreign call starting after `start` cannot be counted in its exchange's sessions, or None."""
+    if not suffix:
+        return None
+    span = exchanges.span(suffix)
+    if span is None:
+        return f"no trading calendar for {exchanges.name(suffix)} (.{suffix})"
+    if start.date() < span[0]:
+        return f"no {exchanges.name(suffix)} calendar before {span[0]}"
+    return None
 
 
 def _silent_scans(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, prior: pd.DataFrame | None,
@@ -234,10 +269,13 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
             continue
         # The market calendar decides which sessions exist; a stock's own rows on other days are ignored.
-        suffix = r["ticker"].rsplit(".", 1)[1] if "." in r["ticker"] else ""
+        suffix = exchanges.suffix(r["ticker"])
         cal = calendars.get(suffix)
         if cal is None:
-            cal = calendars[suffix] = _calendar(r["ticker"], hist, bench, bad)
+            cal = calendars[suffix] = _calendar(r["ticker"], bench)
+        span = exchanges.span(suffix) if suffix else None
+        ends = (f"the {exchanges.name(suffix)} calendar ends on {span[1]}"
+                if span and len(bench) and bench.index[-1].date() > span[1] else None)
         s = None if s is None else s[s.index.isin(cal)]
         # Absence is not a correction. Only an observed good close clears a rejected date.
         unresolved = set(bad.get(r["ticker"], ()))
@@ -247,6 +285,14 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         rejected[i] = [str(d.date()) for d in tb] or None
         tb = [d for d in tb if d in cal]
         ed = pd.Timestamp(str(p["entry_date"])[:10]) if _known(p.get("entry_date")) else None
+        nocal = _uncovered(suffix, r["date"] if ed is None else ed, bench)
+        if nocal:  # held and named, never counted on a guessed calendar
+            start = r["date"] if ed is None else ed
+            blocked[i] = {h: nocal for h, n in HORIZONS.items() if (bench.index > start).sum() >= n + (ed is None)}
+            for k in out:
+                out[k].append(p.get(k) if k in ("ret_now", "alpha_now", "entry_date", "entry_close") and _known(p.get(k))
+                              else None)
+            continue
         if ed is not None and ed not in bench.index:
             # _align may carry SPY forward after entry, never at entry itself.
             blocked[i] = {h: f"the download lacks the SPY entry close of {ed:%Y-%m-%d}"
@@ -259,7 +305,11 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         hold = None
         if ed is None:
             joint = cal[(cal > r["date"]) & cal.isin(bench.index)]
+            if suffix:  # both markets open: a stray SPY row on a NYSE holiday is not an entry
+                joint = joint[[watchdog.is_trading_day(d.date()) for d in joint]]
             if not len(joint):
+                if ends:
+                    blocked[i] = {h: ends for h, n in HORIZONS.items() if (bench.index > r["date"]).sum() > n}
                 for k in out: out[k].append(None)
                 continue
             ed = joint[0]
@@ -284,20 +334,23 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         out["entry_date"].append(str(ed)[:10])
         out["entry_close"].append(float(p["entry_close"]) if _known(p.get("entry_close")) else float(e))
         for h, n in HORIZONS.items():
-            if len(sessions) < n:  # not due
+            if len(sessions) < n:  # not due, or due after the end of the exchange's calendar
+                if ends and (bench.index > ed).sum() >= n:
+                    blocked.setdefault(i, {})[h] = ends
                 out[f"ret_{h}"].append(None); out[f"alpha_{h}"].append(None); out[f"hit_{h}"].append(None)
                 continue
             end = sessions[n - 1]
             bad_day = next((d for d in tb if ed < d <= end), None)
             gap = next((d for d in sessions[:n] if d not in s.index), None)
-            spy_gap = None if suffix or end in bench.index else end  # a US exit needs SPY's own close that day
+            ref = _spy_day(end) if suffix else end  # SPY on the same date, or the last NYSE session before it
+            spy_gap = None if ref in bench.index else ref
             if bad_day is not None or gap is not None or spy_gap is not None:  # every session must be there
                 blocked.setdefault(i, {})[h] = (f"bad price data on {bad_day:%Y-%m-%d}" if bad_day is not None
                                                 else f"the download lacks the close of {gap:%Y-%m-%d}" if gap is not None
                                                 else f"the download lacks the SPY close of {spy_gap:%Y-%m-%d}")
                 out[f"ret_{h}"].append(None); out[f"alpha_{h}"].append(None); out[f"hit_{h}"].append(None)
                 continue
-            ret, bret = s.loc[end] / e - 1, bench.asof(end) / be - 1
+            ret, bret = s.loc[end] / e - 1, bench.loc[ref] / be - 1
             rel = sg * (ret - bret)
             out[f"ret_{h}"].append(ret); out[f"alpha_{h}"].append(rel); out[f"hit_{h}"].append(record.is_hit(rel))
         a = s.loc[ed:]
@@ -346,12 +399,16 @@ def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: 
             if not _known(reason) or _known(out[f"hit_{h}"][i]):
                 continue
             since = p[f"held_since_{h}"] if _known(p.get(f"held_since_{h}")) and _known(p.get(f"held_{h}")) else tonight
-            # Same clock as US windows, including observed weekdays. A clipped
-            # benchmark must not erase sessions since the first hold.
-            if since not in expired:
+            # The sessions of the stock's own exchange (data/calendars). A US listing, a day the file does not cover
+            # and an exchange with no file use the US clock, including observed weekdays. A clipped benchmark must
+            # not erase sessions since the first hold.
+            sfx = exchanges.suffix(r["ticker"])
+            if (since, sfx) not in expired:
                 days = pd.bdate_range(since, tonight, inclusive="right")
-                expired[since] = sum(d in bench.index or watchdog.is_trading_day(d.date()) for d in days) >= HOLD_SESSIONS
-            if expired[since]:
+                expired[since, sfx] = sum(
+                    exchanges.is_session(sfx, d.date()) if sfx and exchanges.covers(sfx, d.date())
+                    else d in bench.index or watchdog.is_trading_day(d.date()) for d in days) >= HOLD_SESSIONS
+            if expired[since, sfx]:
                 out[f"ungradable_{h}"][i] = UNGRADABLE + reason
             else:
                 out[f"held_{h}"][i] = reason
@@ -367,10 +424,20 @@ def trading_days(led: pd.DataFrame, bench: pd.Series) -> int:
 
 
 def once(df: pd.DataFrame, window: int) -> pd.DataFrame:
-    """The rows that count as separate bets over a window of that many sessions (record.independent)."""
+    """The rows that count as separate bets over a window of that many sessions (record.independent), counted in the
+    sessions of each stock's own exchange (local_day_after). A repeat is always the same ticker, so each exchange's
+    calls are filtered on their own."""
     if not len(df) or not {"ticker", "call", "entry_date"} <= set(df.columns):
         return df
-    return df.iloc[record.independent(df[["ticker", "call", "entry_date"]].to_dict("records"), window, trading_day_after)]
+    calls = df[["ticker", "call", "entry_date"]].to_dict("records")
+    groups = {}
+    for i, c in enumerate(calls):
+        groups.setdefault(exchanges.suffix(str(c["ticker"])), []).append(i)
+    keep = []
+    for sfx, idx in groups.items():
+        after = trading_day_after if not sfx else (lambda d, n, sfx=sfx: local_day_after(sfx, d, n))
+        keep += [idx[j] for j in record.independent([calls[i] for i in idx], window, after)]
+    return df.iloc[sorted(keep)]
 
 
 def regrade(ev: pd.DataFrame) -> pd.DataFrame:
@@ -449,9 +516,9 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
     return out
 
 
-# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). A US early close (watchdog.
-# us_early_closes) is 13:00 New York time. Early closes elsewhere and closing auctions a few minutes past the close are
-# not modelled. B3 (.SA) closes at 17:00 or 18:00 local depending on the season: the
+# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). An early close of the exchange's own
+# file in data/calendars (US ones too, the only list of them) replaces it; an early close whose time the file gives as
+# `unknown` gives no mark. Closing auctions a few minutes past the close are not modelled. B3 (.SA) closes at 17:00 or 18:00 local depending on the season: the
 # later is used, so no call is marked on the earlier guess. A suffix not listed gets no mark (None).
 EXCHANGE_CLOSE = {
     "": ("America/New_York", 16, 0), "TO": ("America/Toronto", 16, 0), "SA": ("America/Sao_Paulo", 18, 0),
@@ -480,8 +547,11 @@ def entry_close_utc(ticker: str, entry_date) -> pd.Timestamp | None:
         return None
     zone, hour, minute = EXCHANGE_CLOSE[suffix]
     day = pd.Timestamp(str(entry_date)[:10])
-    if not suffix and day.date() in watchdog.us_early_closes(day.year):
-        hour, minute = 13, 0
+    early = exchanges.early_close(suffix, day.date())
+    if early == "unknown":
+        return None
+    if early:
+        hour, minute = (int(x) for x in early.split(":"))
     return day.replace(hour=hour, minute=minute).tz_localize(zone).tz_convert("UTC")
 
 

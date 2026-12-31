@@ -196,7 +196,9 @@ def test_track_json_shows_graded_rows_after_5_days(tmp_path, monkeypatch):
     ev = tracker.evaluate(tracker.load(), hist, hist["SPY"])
     scan = {"date": END, "scorecard": tracker.scorecard(ev, 6), "ledger": pipeline._clean_records(ev)}
     tr = export_site.build_track(json.loads(json.dumps(scan, default=str)), sample=False)
-    assert tr["calls_logged"] == n0 and len(tr["graded"]) == n0 and tr["pending"] == 0
+    krx = ev[ev["ticker"].str.endswith(".KS")]  # no KRX calendar in data/calendars: held and named, never graded
+    assert len(krx) and (krx["held_5d"] == "no trading calendar for KRX (.KS)").all()
+    assert tr["calls_logged"] == n0 and len(tr["graded"]) == n0 - len(krx) and tr["pending"] == len(krx)
     assert all(g["window"] == 5 for g in tr["graded"])
 
 
