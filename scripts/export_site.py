@@ -332,6 +332,17 @@ def corrections_block(led: pd.DataFrame) -> list[dict]:
     return out
 
 
+def late_unchecked(led: pd.DataFrame) -> list[dict]:
+    """Grades that started late (late_entry) and have no listed correction: the page names them."""
+    out = []
+    for r in led.to_dict("records"):
+        if r.get("late_entry") is not True:
+            continue
+        out += [{"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing", "window": n}
+                for h, n in tracker.HORIZONS.items() if pd.notna(r.get(f"hit_{h}")) and pd.isna(r.get(f"was_{h}"))]
+    return out
+
+
 def build_track(scan: dict, sample: bool) -> dict:
     led = tracker.regrade(pd.DataFrame(scan["ledger"]))
     pub = {}
@@ -387,7 +398,8 @@ def build_track(scan: dict, sample: bool) -> dict:
             "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan), "published_late": published_late,
             "held": held_calls(led), "ungradable": ungradable_calls(led), "hold_sessions": tracker.HOLD_SESSIONS,
             "rule_version": record.RULE_VERSION, "correction": None if sample else correction(),
-            "corrections": [] if sample else corrections_block(led)}
+            "corrections": [] if sample else corrections_block(led),
+            "late_unchecked": [] if sample else late_unchecked(led)}
 
 
 KRONOS_AIM_PCT = 80  # a 10th to 90th percentile band aims to hold 8 in 10

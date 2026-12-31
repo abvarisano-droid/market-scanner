@@ -432,6 +432,11 @@ def once(df: pd.DataFrame, window: int) -> pd.DataFrame:
     if not len(df) or not {"ticker", "call", "entry_date"} <= set(df.columns):
         return df
     calls = df[["ticker", "call", "entry_date"]].to_dict("records")
+    own = f"entry_{window}d"  # a corrected entry date for this window alone (corrected)
+    if own in df:
+        for c, day in zip(calls, df[own]):
+            if pd.notna(day):
+                c["entry_date"] = day
     groups = {}
     for i, c in enumerate(calls):
         groups.setdefault(exchanges.suffix(str(c["ticker"])), []).append(i)
@@ -445,14 +450,14 @@ def once(df: pd.DataFrame, window: int) -> pd.DataFrame:
 # The public corrections list (2026-12-31). A published grade is sealed in the ledger (_freeze) and never rewritten. A
 # wrong one gets a row in data/grade_corrections.csv (append-only, a test compares it with main); everything that reads
 # grades goes through regrade, so the figures count the right grade and the page lists both.
-CORRECTION_COLS = ["date", "ticker", "lens", "window", "old_excess", "new_excess", "new_return", "reason", "source",
+CORRECTION_COLS = ["date", "ticker", "lens", "window", "new_entry_date", "old_excess", "new_excess", "new_return", "reason", "source",
                    "approved_on"]
 
 
 def load_corrections() -> list[dict]:
     """Every row of the list, checked; [] without the file. It sits next to the call log. Raises ValueError on an empty
-    cell, an unknown window, a number or date that does not parse, a new value equal to the old one, or a second row
-    for the same grade."""
+    cell, an unknown window, a number or date that does not parse, a new value equal to the old one, an entry date
+    not after the call, or a second row for the same grade."""
     f = LEDGER.with_name("grade_corrections.csv")
     if not f.exists():
         return []
@@ -466,7 +471,9 @@ def load_corrections() -> list[dict]:
             raise ValueError(f"{where}: every cell is needed")
         if r["window"] not in HORIZONS:
             raise ValueError(f"{where}: window {r['window']!r} is not one of {list(HORIZONS)}")
-        date.fromisoformat(r["date"]), date.fromisoformat(r["approved_on"])
+        date.fromisoformat(r["approved_on"])
+        if date.fromisoformat(r["new_entry_date"]) <= date.fromisoformat(r["date"]):
+            raise ValueError(f"{where}: the entry date must be after the call")
         num = {k: float(r[k]) for k in ("old_excess", "new_excess", "new_return")}
         key = (r["date"], r["ticker"], r["lens"], r["window"])
         if num["old_excess"] == num["new_excess"] or key in seen:
@@ -478,7 +485,8 @@ def load_corrections() -> list[dict]:
 
 def corrected(ev: pd.DataFrame) -> pd.DataFrame:
     """A copy of the graded ledger with the listed corrections, for figures and pages only (never stored as the ledger).
-    A row applies only while the published excess is the one it names; was_<h> keeps that published value."""
+    A row applies only while the published excess is the one it names; was_<h> keeps that published value.
+    entry_<h> holds the right entry date for the once rule of that window; entry_date itself stays."""
     out = ev.copy()
     rows = {(c["date"], c["ticker"], c["lens"], c["window"]): c for c in load_corrections()}
     for i, r in zip(out.index, out.to_dict("records")):
@@ -488,6 +496,7 @@ def corrected(ev: pd.DataFrame) -> pd.DataFrame:
             if c is None or a is None or pd.isna(a) or abs(float(a) - c["old_excess"]) > 1e-9:
                 continue
             out.loc[i, f"was_{h}"] = float(a)
+            out.loc[i, f"entry_{h}"] = c["new_entry_date"]
             out.loc[i, f"ret_{h}"], out.loc[i, f"alpha_{h}"] = c["new_return"], c["new_excess"]
             out.loc[i, f"hit_{h}"] = record.is_hit(c["new_excess"])
     return out

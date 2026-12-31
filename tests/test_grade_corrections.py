@@ -12,7 +12,7 @@ from scripts import export_site as ex
 
 ROOT = Path(__file__).resolve().parents[1]
 HEAD = ",".join(tracker.CORRECTION_COLS)
-ROW = "2026-11-03,AAA,swing,5d,-0.031,0.0108,0.0016,Wrong window,stored bars,2026-12-31"
+ROW = "2026-11-03,AAA,swing,5d,2026-11-04,-0.031,0.0108,0.0016,Wrong window,stored bars,2026-12-31"
 
 
 def use(tmp_path, monkeypatch, *rows):
@@ -42,7 +42,7 @@ def test_a_row_that_names_another_published_value_changes_nothing(tmp_path, monk
 
 @pytest.mark.parametrize("bad", [
     ROW.replace("Wrong window", ""), ROW.replace("stored bars", ""), ROW.replace(",2026-12-31", ","),
-    ROW.replace(",5d,", ",7d,"), ROW.replace("0.0108", "much"), ROW.replace("0.0108", "-0.031"),
+    ROW.replace(",5d,", ",7d,"), ROW.replace("2026-11-04", "soon"), ROW.replace("2026-11-04", "2026-11-03"), ROW.replace("0.0108", "much"), ROW.replace("0.0108", "-0.031"),
     ROW + "\n" + ROW,
 ])
 def test_a_row_that_does_not_check_out_is_refused(tmp_path, monkeypatch, bad):
@@ -60,6 +60,59 @@ def test_the_two_pcrx_grades_are_corrected_and_the_sealed_rows_are_not():
     sealed = {r["date"][:10]: round(r["alpha_5d"], 4) for r in scan["ledger"]
               if r["ticker"] == "PCRX" and r["lens"] == "swing" and r["date"][:10] in ("2026-11-03", "2026-11-05")}
     assert sealed == {"2026-11-03": -0.031, "2026-11-05": 0.023}
+
+
+def calls(*rows):
+    """One ticker, one direction: (call date, published entry); every call graded at 5 and 20 days."""
+    return pd.DataFrame([{"date": f"{d} 00:00:00", "ticker": "AAA", "lens": "swing", "call": "Bullish", "entry_date": e,
+                          **{f"{k}_{h}": v for h in ("5d", "20d") for k, v in (("ret", 0.01), ("alpha", 0.02), ("hit", True))}}
+                         for d, e in rows])
+
+
+def fix(call, window, entry):
+    return f"{call},AAA,swing,{window},{entry},0.02,-0.01,-0.005,Late start,stored bars,2026-12-31"
+
+
+def test_a_corrected_entry_date_decides_the_once_rule(tmp_path, monkeypatch):
+    # counted from 10-30, the 5 day window is free again on 11-06: published 11-10 is a new bet, right 11-04 is not
+    led = calls(("2026-10-29", "2026-10-30"), ("2026-11-03", "2026-11-10"))
+    use(tmp_path, monkeypatch)
+    assert tracker.scorecard(tracker.regrade(led))["n_5d"] == 2
+    use(tmp_path, monkeypatch, fix("2026-11-03", "5d", "2026-11-04"))
+    sc = tracker.scorecard(tracker.regrade(led))
+    assert (sc["n_5d"], sc["hit_rate_5d"]) == (1, 1.0)
+    assert list(led["entry_date"]) == ["2026-10-30", "2026-11-10"]
+
+
+def test_a_corrected_entry_date_counts_for_its_own_window_only(tmp_path, monkeypatch):
+    # counted from 10-07, the 20 day window is free again on 11-04: the right entry 11-03 would be a repeat there
+    led = calls(("2026-10-06", "2026-10-07"), ("2026-11-02", "2026-11-10"))
+    use(tmp_path, monkeypatch, fix("2026-11-02", "5d", "2026-11-03"))
+    assert tracker.scorecard(tracker.regrade(led))["n_20d"] == 2
+
+
+def test_the_late_pcrx_call_is_a_repeat_at_five_days_once_its_entry_is_right():
+    scan = json.loads((ROOT / "data" / "latest_scan.json").read_text())
+    led = tracker.regrade(pd.DataFrame(scan["ledger"])).reset_index(drop=True)
+    at = led.index[(led["ticker"] == "PCRX") & (led["lens"] == "swing") & led["date"].str.startswith("2026-11-05")][0]
+    assert (at, "5d") in ex.repeat_rows(led)
+    assert (at, "20d") in ex.repeat_rows(led)  # as published: the 20 day window keeps the stored entry
+
+
+def test_the_late_grades_that_could_not_be_checked_are_named():
+    scan = json.loads((ROOT / "data" / "latest_scan.json").read_text())
+    got = {(g["ticker"], g["date"], g["lens"], g["window"]) for g in ex.build_track(scan, sample=False)["late_unchecked"]}
+    assert got >= {("PCRX", "2026-11-03", "swing", 20), ("KPTI", "2026-11-04", "short_term", 5),
+                   ("KPTI", "2026-11-04", "short_term", 20), ("PCRX", "2026-11-05", "swing", 20),
+                   ("PCRX", "2026-11-10", "swing", 5)}
+    assert not got & {("PCRX", "2026-11-03", "swing", 5), ("PCRX", "2026-11-05", "swing", 5)}
+
+
+def test_the_page_says_which_late_grades_were_not_checked():
+    app = (ROOT / "site" / "app.js").read_text()
+    assert "It stands unless it is listed under Corrected grades." in app
+    for text in ("T.late_unchecked", "could not be checked"):
+        assert text in app, text
 
 
 def test_the_list_is_append_only_against_main():
