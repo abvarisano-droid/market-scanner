@@ -31,7 +31,8 @@ def _split(raw: pd.DataFrame, chunk: list[str], bad_values: dict[str, list[str]]
            cleaned: dict[str, pd.DataFrame] | None = None) -> dict[str, pd.DataFrame]:
     """{ticker: frame} for the scan. A ticker with a bad close (zero, negative, infinite, not a number) stays out of
     the scan as before; its bad dates go to `bad_values` and its other days to `cleaned`, so grading loses only those
-    days (scanner/tracker.py)."""
+    days (scanner/tracker.py). A series of 30 bars or fewer is too short to scan and also goes to `cleaned`: grading
+    uses it when it holds a whole window."""
     out = {}
     multi = isinstance(raw.columns, pd.MultiIndex)
     if not multi and len(chunk) != 1:
@@ -49,10 +50,12 @@ def _split(raw: pd.DataFrame, chunk: list[str], bad_values: dict[str, list[str]]
             ok = (num > 0) & (num < float("inf"))
             bad_values[t] = sorted({str(d)[:10] for d in close.index[~ok]})
             good = df[ok].assign(Close=num[ok])
-            if cleaned is not None and len(good) > 30:
+            if cleaned is not None and len(good):
                 cleaned[t] = good
         elif len(df) > 30:
             out[t] = df
+        elif cleaned is not None and len(df):  # too short to scan, but it may hold a whole grading window
+            cleaned[t] = df
     return out
 
 
