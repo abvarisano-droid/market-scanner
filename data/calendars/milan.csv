@@ -1,0 +1,9 @@
+date,kind,closing_time,source
+2026-12-24,holiday,,https://live.euronext.com/en/resources/trading-hours-holidays
+2026-12-25,holiday,,https://live.euronext.com/en/resources/trading-hours-holidays
+2026-12-31,holiday,,https://live.euronext.com/en/resources/trading-hours-holidays
+2027-01-01,holiday,,https://www.euronext.com/en/trading/trading-hours-holidays
+2027-03-26,holiday,,https://www.euronext.com/en/trading/trading-hours-holidays
+2027-03-29,holiday,,https://www.euronext.com/en/trading/trading-hours-holidays
+2027-12-24,early_close,unknown,https://www.euronext.com/en/trading/trading-hours-holidays
+2027-12-31,early_close,unknown,https://www.euronext.com/en/trading/trading-hours-holidays
