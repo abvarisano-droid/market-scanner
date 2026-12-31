@@ -140,7 +140,7 @@ def _calendar(ticker: str, hist: dict, bench: pd.Series, bad: dict) -> pd.Dateti
         if not len(bench):
             return bench.index
         days = pd.bdate_range(bench.index[0], bench.index[-1])
-        observed = bench.index[bench.index.weekday < 5]  # even a matching SPY row cannot make Saturday a session
+        observed = bench.index[bench.index.day_of_week < 5]  # even a matching SPY row cannot make Saturday a session
         return observed.union(pd.DatetimeIndex([d for d in days if watchdog.is_trading_day(d.date())]))
     days = [s.index for t, s in hist.items() if t.endswith("." + suffix)]
     days += [pd.DatetimeIndex(v) for t, v in bad.items() if t.endswith("." + suffix)]
@@ -345,7 +345,7 @@ def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: 
             if not _known(reason) or _known(out[f"hit_{h}"][i]):
                 continue
             since = p[f"held_since_{h}"] if _known(p.get(f"held_since_{h}")) and _known(p.get(f"held_{h}")) else tonight
-            if (bench.index > pd.Timestamp(since)).sum() >= HOLD_SESSIONS:
+            if tonight >= trading_day_after(str(since)[:10], HOLD_SESSIONS):
                 out[f"ungradable_{h}"][i] = UNGRADABLE + reason
             else:
                 out[f"held_{h}"][i] = reason

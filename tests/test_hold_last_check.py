@@ -28,6 +28,10 @@ def replay(case):
             s *= .1
         if case in ("spy_exit", "repair_split") and 6 <= night < (7 if case == "spy_exit" else 16):
             s = s.drop(days[6])
+        if case == "clock_gap":
+            s = s.drop(days[3], errors="ignore")
+            if night >= 9:
+                spy = spy.drop(days[8])
         raw[ticker] = s
         for t, series in raw.items():
             frames.update(data._split(series.sort_index().to_frame("Close"), [t], bad, frames))
@@ -51,3 +55,10 @@ def test_calendar_and_repair(case):
             else:
                 assert row[f"alpha_{w}d"] == pytest.approx(want), (case, n, w)
                 assert row[f"hit_{w}d"] == (want > .003)
+
+
+def test_missing_spy_history_cannot_extend_a_hold():
+    rows = list(replay("clock_gap"))
+    assert rows[14]["held_5d"]
+    assert rows[15]["ungradable_5d"]
+    assert all(r["ungradable_5d"] and r["hit_5d"] is None for r in rows[15:])
