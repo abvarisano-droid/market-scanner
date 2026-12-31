@@ -219,7 +219,7 @@ def test_the_nightly_scan_dates_calls_from_main_before_the_export():
     scan = yaml.safe_load((pipeline.ROOT / ".github" / "workflows" / "daily-scan.yml").read_text())["jobs"]["scan"]
     checkout = scan["steps"][0]
     assert checkout["uses"].startswith("actions/checkout@")
-    assert checkout["with"] == {"persist-credentials": False, "fetch-depth": 0}
+    assert checkout["with"] == {"ref": "main", "persist-credentials": False, "fetch-depth": 0}
     runs = [s.get("run", "").strip() for s in scan["steps"]]
     at = runs.index("python scripts/published_from_git.py --ref HEAD")
     assert runs.index("python -m scanner.watchdog --accept-scan") < at < runs.index("python scripts/export_site.py")
