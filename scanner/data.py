@@ -30,13 +30,17 @@ DOWNLOAD_BUDGET = 25 * 60  # stop starting new chunks after this many seconds in
 def _split(raw: pd.DataFrame, chunk: list[str]) -> dict[str, pd.DataFrame]:
     out = {}
     multi = isinstance(raw.columns, pd.MultiIndex)
+    if not multi and len(chunk) != 1:
+        return {}  # No ticker labels to tell us whose prices these are.
     for t in chunk:
         try:
             df = raw[t] if multi else raw
-            df = df.dropna(how="all")
+            df = df.dropna(subset=["Close"])
         except KeyError:
             continue
-        if len(df) > 30:
+        close = df["Close"]
+        if (len(df) > 30 and pd.api.types.is_numeric_dtype(close)
+                and (close > 0).all() and (close < float("inf")).all()):
             out[t] = df
     return out
 

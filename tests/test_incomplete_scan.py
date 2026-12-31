@@ -542,3 +542,29 @@ def test_the_report_of_an_incomplete_night_says_so_and_lists_no_calls(tmp_path, 
         said = "No new calls were logged because this scan was incomplete." in text
         assert said is bool(refused) and ("## Short-term technical signals" in text) is not bool(refused)
         assert qualifying(res) and bool([x for x in listed if "Bullish" in x or "Bearish" in x]) is not bool(refused)
+
+
+def test_unlabelled_prices_cannot_stand_in_for_multiple_tickers(monkeypatch):
+    import yfinance
+    frame = fake_prices(["AAA"])["AAA"]
+    monkeypatch.setattr(yfinance, "download", lambda *a, **k: frame)
+    batch = data.prices(["AAA", "SPY"])
+    assert batch.fetch["refused"] == 2
+    assert not batch
+    pd.testing.assert_frame_equal(data.prices(["AAA"])["AAA"], frame)
+
+
+@pytest.mark.parametrize("bad", [None, float("nan"), 0, -1, float("inf")])
+def test_unusable_closes_do_not_count_as_delivered(monkeypatch, bad):
+    import yfinance
+    frames = fake_prices(["AAA", "SPY"])
+    if bad is None:
+        del frames["AAA"]["Close"]
+    elif pd.isna(bad):
+        frames["AAA"]["Close"] = bad  # volume still arrived
+    else:
+        frames["AAA"].loc[frames["AAA"].index[-1], "Close"] = bad
+    monkeypatch.setattr(yfinance, "download", lambda *a, **k: pd.concat(frames, axis=1))
+    got = data.prices(["AAA", "SPY"])
+    assert set(got) == {"SPY"}
+    assert got.fetch["refused"] == 1
