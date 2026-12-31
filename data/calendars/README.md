@@ -1,7 +1,7 @@
 # Cash equity calendars
 
-Research only, 2026-10-01 through 2027-12-31 inclusive. All linked exchange pages and
-CSV sources were read on 2026-12-31. The scanner does not load these files.
+2026-10-01 through 2027-12-31 inclusive (`coverage.json`). All linked exchange pages and
+CSV sources were read on 2026-12-31. The tracker loads these files (`scanner/calendars.py`).
 Dates and HH:MM times are local. A holiday has no regular session and a blank time.
 An early_close is still a session. Unknown times are literal `unknown`.
 Use the normal market cutoff below, excluding after-hours trading. Where an auction
