@@ -516,8 +516,8 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
     return out
 
 
-# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). An early close of the exchange's own
-# file in data/calendars (US ones too, the only list of them) replaces it; an early close whose time the file gives as
+# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). An early or special close of the exchange's own
+# file in data/calendars (US ones too, the only list of them) replaces it; a close whose time the file gives as
 # `unknown` gives no mark. Closing auctions a few minutes past the close are not modelled. B3 (.SA) closes at 17:00 or 18:00 local depending on the season: the
 # later is used, so no call is marked on the earlier guess. A suffix not listed gets no mark (None).
 EXCHANGE_CLOSE = {
@@ -526,7 +526,8 @@ EXCHANGE_CLOSE = {
     "AS": ("Europe/Amsterdam", 17, 30), "MC": ("Europe/Madrid", 17, 30), "MI": ("Europe/Rome", 17, 30),
     "HE": ("Europe/Helsinki", 18, 30), "T": ("Asia/Tokyo", 15, 30), "HK": ("Asia/Hong_Kong", 16, 0),
     "SS": ("Asia/Shanghai", 15, 0), "SZ": ("Asia/Shanghai", 15, 0), "NS": ("Asia/Kolkata", 15, 30),
-    "BO": ("Asia/Kolkata", 15, 30), "KS": ("Asia/Seoul", 15, 30), "AX": ("Australia/Sydney", 16, 0),
+    "BO": ("Asia/Kolkata", 15, 30), "KS": ("Asia/Seoul", 15, 30), "KQ": ("Asia/Seoul", 15, 30),
+    "AX": ("Australia/Sydney", 16, 0),
 }
 # The run of 2026-12-23 19:54 UTC had no 12-22 close of SPY and of US stocks and used those of 12-21 for the 12-22 calls
 # (stocks in Asia had their own). A run without the session's SPY bar now stops (pipeline.StaleSession), so no date joins.
@@ -547,11 +548,11 @@ def entry_close_utc(ticker: str, entry_date) -> pd.Timestamp | None:
         return None
     zone, hour, minute = EXCHANGE_CLOSE[suffix]
     day = pd.Timestamp(str(entry_date)[:10])
-    early = exchanges.early_close(suffix, day.date())
-    if early == "unknown":
+    override = exchanges.close_override(suffix, day.date())
+    if override == "unknown":
         return None
-    if early:
-        hour, minute = (int(x) for x in early.split(":"))
+    if override:
+        hour, minute = (int(x) for x in override.split(":"))
     return day.replace(hour=hour, minute=minute).tz_localize(zone).tz_convert("UTC")
 
 

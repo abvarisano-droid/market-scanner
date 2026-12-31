@@ -15,7 +15,7 @@ from scanner import tracker
 DATA = Path(__file__).resolve().parents[1] / "data"
 FILES = {"": "nyse", "TO": "tsx", "SA": "b3", "L": "lse", "DE": "xetra", "PA": "paris",
          "AS": "amsterdam", "MC": "madrid", "MI": "milan", "HE": "helsinki", "T": "tokyo",
-         "HK": "hkex", "SS": "shanghai", "NS": "nse", "AX": "asx"}
+         "HK": "hkex", "SS": "shanghai", "NS": "nse", "AX": "asx", "KS": "krx", "KQ": "krx"}
 DAYS = pd.date_range("2026-10-01", "2027-12-31")
 WINDOWS = (5, 20, 60)
 
@@ -72,7 +72,7 @@ def independent(pool, markets, n, use_local):
     for i, row in pool.sort_values("entry_date", kind="stable").iterrows():
         ticker = row.ticker
         suffix = ticker.rsplit(".", 1)[1] if "." in ticker else ""
-        days = markets[suffix if use_local and suffix != "KS" else ""]
+        days = markets[suffix if use_local else ""]
         key = ticker, row.call
         pos = bisect_right(days, pd.Timestamp(row.entry_date))
         if key not in starts or pos - starts[key] >= n:

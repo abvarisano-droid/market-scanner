@@ -2,7 +2,7 @@
 
 Each file lists holidays, early closes (local HH:MM or `unknown`) and special sessions. data/calendars/coverage.json
 holds the first and last date each file covers. Inside that range a weekday is a session unless it is a holiday;
-weekends never are. Outside it, and for an exchange with no file (KRX, Shenzhen, Bombay), nothing is known:
+weekends never are. Outside it, and for an exchange with no file (Shenzhen, Bombay), nothing is known:
 the caller holds the window and names the exchange, it never guesses.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ MARKETS = {
     "PA": ("paris", "Euronext Paris"), "AS": ("amsterdam", "Euronext Amsterdam"), "MC": ("madrid", "BME Madrid"),
     "MI": ("milan", "Milan"), "HE": ("helsinki", "Nasdaq Helsinki"), "T": ("tokyo", "Tokyo"), "HK": ("hkex", "HKEX"),
     "SS": ("shanghai", "Shanghai"), "NS": ("nse", "NSE India"), "AX": ("asx", "ASX"),
-    "KS": (None, "KRX"), "SZ": (None, "Shenzhen"), "BO": (None, "BSE India"),
+    "KS": ("krx", "KRX"), "KQ": ("krx", "KRX"), "SZ": (None, "Shenzhen"), "BO": (None, "BSE India"),
 }
 
 
@@ -66,12 +66,16 @@ def is_session(sfx: str, d: date) -> bool:
     return d.weekday() < 5 and rows(stem(sfx)).get(d, ("",))[0] != "holiday"
 
 
-def early_close(sfx: str, d: date) -> str | None:
-    """Local HH:MM (or 'unknown') when d is an early close of the exchange, else None."""
+def close_override(sfx: str, d: date) -> str | None:
+    """Local HH:MM (or 'unknown') for an early or special close of the exchange, else None."""
     if not covers(sfx, d):
         return None
     kind, close = rows(stem(sfx)).get(d, ("", ""))
-    return close if kind == "early_close" else None
+    return close if kind in ("early_close", "special_session") else None
+
+
+def early_close(sfx: str, d: date) -> str | None:
+    return close_override(sfx, d) if d in early_closes(sfx) else None
 
 
 def early_closes(sfx: str) -> set[date]:

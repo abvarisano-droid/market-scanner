@@ -4,7 +4,7 @@ Run python3 -m scripts.audit_calendar. Each path feeds the real splitter and tra
 per NYSE session. The oracle reads data/calendars/*.csv with the csv module only (not scanner.calendars): the
 entry is the first local session after the signal on which NYSE was also open, the exit the n-th local session
 after it, and SPY is read on the exit day or, when NYSE was shut that day, on the last NYSE session before it.
-No calendar (KRX) or a window past the file's last date has no truth: any grade there is wrong.
+No calendar (Shenzhen) or a window past the file's last date has no truth: any grade there is wrong.
 States as in scripts/audit_hold.py: = agrees, X a published grade that differs, U could not be graded, H held,
 ? due without a hold, . not due."""
 import csv
@@ -56,7 +56,7 @@ PATHS = {
     "hkex_half_day": ("F.HK", "hkex", date(2026, 12, 21), None),
     "lse_christmas": ("G.L", "lse", date(2026, 12, 21), None),
     "b3_carnival": ("H.SA", "b3", date(2027, 2, 3), "spy_interior_gap"),
-    "krx_no_calendar": ("I.KS", None, date(2027, 3, 1), None),
+    "shenzhen_no_calendar": ("I.SZ", None, date(2027, 3, 1), None),
     "tokyo_calendar_end": ("J.T", "tokyo", date(2027, 11, 15), None),
 }
 

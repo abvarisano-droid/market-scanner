@@ -92,10 +92,10 @@ def test_a_saturday_bar_is_not_a_session():
 def test_an_exchange_without_a_calendar_is_held_and_named():
     stock = pd.Series(100., us_days("2027-03-01", "2027-03-31").index)
     stock.iloc[-1] = 200.
-    out = tracker.evaluate(ledger("Bullish", "2027-03-01", ticker="005930.KS"), {"005930.KS": stock},
+    out = tracker.evaluate(ledger("Bullish", "2027-03-01", ticker="000001.SZ"), {"000001.SZ": stock},
                            us_days("2027-02-22", "2027-03-31"))
     assert out.hit_5d.item() is None and out.hit_20d.item() is None
-    assert "KRX" in out.held_5d.item()
+    assert "Shenzhen" in out.held_5d.item()
 
 
 def test_a_window_past_the_end_of_the_calendar_is_held():
@@ -157,6 +157,33 @@ def test_us_early_closes_come_from_the_calendar_file_only():
 def test_watchdog_warns_sixty_days_before_a_calendar_ends():
     assert watchdog.calendar_warnings(date(2027, 10, 31)) == []
     warn = watchdog.calendar_warnings(date(2027, 11, 1))
-    assert len(warn) == 16 and all("2027-12-31" in w for w in warn)
+    assert len(warn) == 17 and all("2027-12-31" in w for w in warn)
     rep = watchdog.build_report([date(2027, 11, 1)], pd.Timestamp("2027-11-02 12:00", tz="UTC").to_pydatetime())
     assert rep["calendars"] and rep["calendars"][0].startswith("The ")
+
+
+@pytest.mark.parametrize("suffix", ["KS", "KQ"])
+def test_korean_sessions_and_frozen_outcomes(suffix):
+    ticker = "X." + suffix
+    days = pd.bdate_range("2026-12-22", "2027-01-04")
+    prices = pd.Series(100., days)
+    prices.loc["2026-12-31"] = 200.
+    prices.iloc[-1] = 90.
+    spy = us_days(days[0], days[-1])
+    call = ledger("Bullish", days[0], ticker=ticker)
+    result = tracker.evaluate(call, {ticker: prices}, spy)
+    assert result.entry_date.item() == "2026-12-23"
+    assert result.alpha_5d.item() == pytest.approx(-.10)
+    final = "could not be graded: no trading calendar for KRX"
+    prior = result.assign(hit_5d=None, alpha_5d=None, ret_5d=None, ungradable_5d=final)
+    frozen = tracker.evaluate(call, {ticker: prices}, spy, prior)
+    assert frozen.ungradable_5d.item() == final and frozen.hit_5d.item() is None
+    assert tracker.evaluate(call, {ticker: spy}, spy, result).alpha_5d.item() == pytest.approx(-.10)
+
+
+@pytest.mark.parametrize("ticker", ["X.KS", "X.KQ"])
+def test_korean_exam_sessions(ticker):
+    assert tracker.entry_close_utc(ticker, "2026-11-19") == pd.Timestamp("2026-11-19T07:30Z")
+    assert tracker.entry_close_utc(ticker, "2027-01-04") == pd.Timestamp("2027-01-04T06:30Z")
+    assert calendars.is_session(ticker[-2:], date(2027, 11, 18))
+    assert tracker.entry_close_utc(ticker, "2027-11-18") is None

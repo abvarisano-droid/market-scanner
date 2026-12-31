@@ -42,7 +42,7 @@ Sydney goes from +11 to +10 April 4 and back October 3. No other listed zone cha
 
 Sources checked 2026-12-31. The [annual calendar](https://open.krx.co.kr/contents/MKD/01/0110/01100305/MKD01100305.jsp)
 denied access. These are scheduled cash sessions under the published rules and
-notices. The scanner does not use them. Times are Korea Standard Time.
+notices. The scanner uses them for .KS and .KQ. Times are Korea Standard Time.
 
 - The [KOSPI](https://global.krx.co.kr/contents/GLB/06/0602/0602010201/GLB0602010201T1.jsp)
   and [KOSDAQ](https://global.krx.co.kr/contents/GLB/06/0602/0602020204/GLB0602020204T1.jsp)

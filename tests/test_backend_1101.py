@@ -191,14 +191,15 @@ def test_track_json_shows_graded_rows_after_5_days(tmp_path, monkeypatch):
     n0 = len(tracker.load())
     led = tracker.load()
     led["date"] = pd.Timestamp("2026-10-22")  # pretend the calls were logged six trading days before END
+    led["ticker"] = led["ticker"].str.replace(".KS", ".SZ", regex=False)  # exercise a market without coverage
     led.to_csv(tracker.LEDGER, index=False)
     hist = {t: d["Close"] for t, d in fake_prices(list(led.ticker) + ["SPY"]).items()}
     ev = tracker.evaluate(tracker.load(), hist, hist["SPY"])
     scan = {"date": END, "scorecard": tracker.scorecard(ev, 6), "ledger": pipeline._clean_records(ev)}
     tr = export_site.build_track(json.loads(json.dumps(scan, default=str)), sample=False)
-    krx = ev[ev["ticker"].str.endswith(".KS")]  # no KRX calendar in data/calendars: held and named, never graded
-    assert len(krx) and (krx["held_5d"] == "no trading calendar for KRX (.KS)").all()
-    assert tr["calls_logged"] == n0 and len(tr["graded"]) == n0 - len(krx) and tr["pending"] == len(krx)
+    shenzhen = ev[ev["ticker"].str.endswith(".SZ")]  # no Shenzhen calendar in data/calendars: held and named, never graded
+    assert len(shenzhen) and (shenzhen["held_5d"] == "no trading calendar for Shenzhen (.SZ)").all()
+    assert tr["calls_logged"] == n0 and len(tr["graded"]) == n0 - len(shenzhen) and tr["pending"] == len(shenzhen)
     assert all(g["window"] == 5 for g in tr["graded"])
 
 

@@ -99,7 +99,7 @@ def test_calendar_annotations_are_grouped_and_do_not_repeat_nightly(tmp_path, mo
         monkeypatch.setattr(watchdog, "_now", lambda: now)
         watchdog.main([])
         report = json.loads((folder / "watchdog.json").read_text())
-        assert len(report.get("calendars", [])) == (0 if d.month == 10 else 16)
+        assert len(report.get("calendars", [])) == (0 if d.month == 10 else 17)
         assert capsys.readouterr().err.count("::warning::") == count
 
 
