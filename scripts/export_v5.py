@@ -78,10 +78,12 @@ def report_card(led: pd.DataFrame, trading_days: int) -> dict:
         v = sc.get("by_lens", {}).get(lens, {})
         w = {}
         for h, n in tracker.HORIZONS.items():
-            hr, al = v.get(f"hit_rate_{h}"), v.get(f"avg_alpha_{h}")
+            hr, al, worst = v.get(f"hit_rate_{h}"), v.get(f"avg_alpha_{h}"), v.get(f"hit_rate_if_misses_{h}")
             w[str(n)] = {"graded": v.get(f"n_{h}", 0), "graded_calls": v.get(f"n_all_{h}", 0),
                          "hit_rate_pct": None if hr is None else round(100 * hr, 1),
-                         "avg_excess_pct": None if al is None else round(100 * al, 2)}
+                         "avg_excess_pct": None if al is None else round(100 * al, 2),
+                         "ungradable": v.get(f"ungradable_{h}", 0),  # could not be graded, beside the rate
+                         **({} if worst is None else {"hit_rate_if_misses_pct": round(100 * worst, 1)})}
         lenses[lens] = {"calls": v.get("calls", 0), "windows": w}
     return {"trading_days": int(trading_days), "min_days": tracker.MIN_DAYS,
             "still_noise": trading_days < tracker.MIN_DAYS, "lenses": lenses,
@@ -133,7 +135,7 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
                              "reasons": [_plain(x) for x in r.get("reasons", []) if not BANNED.search(x)]}
         if "mispricing" in cur:
             cur["mispricing"]["fund_date"] = rec["mp"].get("fund_date")
-        hist, graded = [], []
+        hist, graded, void = [], [], []
         for r in g.sort_values(["d", "lens"]).to_dict("records"):
             item = {"date": r["d"], "lens": r["lens"], "call": r["call"], "score": _score(r)}
             hist.append(item)
@@ -144,10 +146,14 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
                                    "excess": _f(r[f"alpha_{h}"], 4),
                                    "hit": bool(r[f"hit_{h}"]), "counted": (r["_i"], h) in counted,
                                    **({"late_entry": True} if r.get("late_entry") is True else {})})
+                elif isinstance(r.get(f"ungradable_{h}"), str):  # published as could not be graded: final, not pending
+                    void.append({"date": r["d"], "lens": r["lens"], "call": r["call"], "window": n,
+                                 "reason": r[f"ungradable_{h}"]})
                 elif "next_evaluation" not in item and r["call"] in (BULLISH, BEARISH):
                     item["next_evaluation"] = tracker.trading_day_after(tracker.expected_entry(r), n)
         pages[t] = {"name": _plain(rec.get("n") or t), "index": rec.get("i") or _clean(g["index"].iloc[0]),
                     "sector": rec.get("s"), "price_date": rec.get("price_date"), "current": cur, "history": hist, "graded": graded,
+                    "ungradable": void,
                     "fund": fundamentals((table or {}).get(t))}
     return pages
 

@@ -401,6 +401,12 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
                     o[f"avg_alpha_{col}"] = round(float(graded[f"alpha_{col}"].dropna().mean()), 4)
                 o[f"n_{col}"] = int(len(graded))
                 o[f"n_all_{col}"] = int(h.notna().sum())
+            if f"ungradable_{col}" in o:  # the same rate if every window that could not be graded were a miss
+                pool = df[h.notna() | u.notna()]
+                dated = pool["entry_date"].notna() if "entry_date" in pool else pd.Series(True, pool.index)
+                bets = once(pool[dated], window)  # a window with no entry date at all is one bet of its own
+                hits = int((bets[f"hit_{col}"] == True).sum())  # noqa: E712
+                o[f"hit_rate_if_misses_{col}"] = round(hits / (len(bets) + int((~dated).sum())), 3)
         if "alpha_now" in df:
             marked = once(df[df["alpha_now"].notna()], max(HORIZONS.values()))
             if len(marked):
@@ -408,6 +414,13 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
                 o["open_win_rate"] = round(float(a.map(record.is_hit).mean()), 3)
                 o["open_avg_alpha"] = round(float(a.mean()), 4)
                 o["open_n"] = int(len(marked))
+            cols = [c for c in df if c.startswith(("held_", "ungradable_")) and not c.startswith("held_since")]
+            if cols:  # calls with a price problem and no mark at all: beside the open rate, and the rate if all missed
+                held = df[df["alpha_now"].isna() & df[cols].notna().any(axis=1)]
+                if len(held):
+                    o["open_unmarked"] = int(len(held))
+                    hits = int(marked["alpha_now"].astype(float).map(record.is_hit).sum()) if len(marked) else 0
+                    o["open_win_rate_if_misses"] = round(hits / (len(marked) + len(held)), 3)
         return o
 
     def both(df):
@@ -422,8 +435,9 @@ def scorecard(ev: pd.DataFrame, days: int | None = None) -> dict:
     return out
 
 
-# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). Early closes and closing auctions a
-# few minutes past the close are not modelled. B3 (.SA) closes at 17:00 or 18:00 local depending on the season: the
+# Regular session close, local time, by Yahoo ticker suffix ("" is a US listing). A US early close (watchdog.
+# us_early_closes) is 13:00 New York time. Early closes elsewhere and closing auctions a few minutes past the close are
+# not modelled. B3 (.SA) closes at 17:00 or 18:00 local depending on the season: the
 # later is used, so no call is marked on the earlier guess. A suffix not listed gets no mark (None).
 EXCHANGE_CLOSE = {
     "": ("America/New_York", 16, 0), "TO": ("America/Toronto", 16, 0), "SA": ("America/Sao_Paulo", 18, 0),
@@ -452,6 +466,8 @@ def entry_close_utc(ticker: str, entry_date) -> pd.Timestamp | None:
         return None
     zone, hour, minute = EXCHANGE_CLOSE[suffix]
     day = pd.Timestamp(str(entry_date)[:10])
+    if not suffix and day.date() in watchdog.us_early_closes(day.year):
+        hour, minute = 13, 0
     return day.replace(hour=hour, minute=minute).tz_localize(zone).tz_convert("UTC")
 
 

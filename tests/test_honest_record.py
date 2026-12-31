@@ -219,7 +219,7 @@ def test_no_page_says_stopped_stocks_are_left_out():
         text = (ROOT / f).read_text()
         for phrase in ("not graded yet (", "not graded yet;", "stay ungraded", "unless the stock stops trading", "mostly stocks that stopped"):
             assert phrase not in text, (f, phrase)
-    assert "last real close" in (ROOT / "README.md").read_text()
+    assert "never graded at another day's close" in (ROOT / "README.md").read_text()
 
 
 def test_a_late_entry_is_marked_on_every_page():

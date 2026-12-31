@@ -244,6 +244,9 @@ def lens_windows(by_lens: dict) -> dict:
                                           "graded": v.get(f"n_{h}", 0),  # separate bets
                                           "graded_calls": v.get(f"n_all_{h}", 0),
                                           "ungradable": v.get(f"ungradable_{h}", 0),  # could not be graded, its own number
+                                          # the hit rate if every one of those were a miss, when there is one
+                                          **({"hit_rate_if_misses_pct": round(100 * v[f"hit_rate_if_misses_{h}"], 1)}
+                                             if f"hit_rate_if_misses_{h}" in v else {}),
                                           **record.interval_pct(v.get(f"hit_rate_{h}"), v.get(f"n_{h}", 0))}
                                  for h, n in tracker.HORIZONS.items()}}
     return out

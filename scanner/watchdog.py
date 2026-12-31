@@ -82,6 +82,13 @@ def us_market_holidays(year: int) -> set[date]:
     return out
 
 
+def us_early_closes(year: int) -> set[date]:
+    """NYSE sessions that close at 13:00 New York time: July 3 and December 24 when they are sessions, and the day
+    after Thanksgiving."""
+    days = {date(year, 7, 3), date(year, 12, 24), _nth_weekday(year, 11, 3, 4) + timedelta(days=1)}
+    return {d for d in days if is_trading_day(d)}
+
+
 def is_trading_day(d: date) -> bool:
     return d.weekday() < 5 and d not in us_market_holidays(d.year)
 

@@ -112,6 +112,14 @@
         row.week.bets++;
         if (g.hit) row.week.hits++;
       });
+      /* a five-day window published as could not be graded is final: counted on its own, never pending */
+      (stock.ungradable || []).forEach(function (u) {
+        if (u.window !== 5) return;
+        var key = u.date + "/" + u.lens, row = calls.get(key);
+        if (!row || row.call !== u.call) throw new Error("Invalid grade");
+        calls.delete(key);
+        row.week.ungradable = (row.week.ungradable || 0) + 1;
+      });
     });
     if (total !== expected) throw new Error("Incomplete history");
     return Array.from(weeks.values()).sort(function (a, b) { return b.monday.localeCompare(a.monday); });
