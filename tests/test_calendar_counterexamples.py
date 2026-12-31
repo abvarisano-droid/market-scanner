@@ -101,3 +101,14 @@ def test_calendar_annotations_are_grouped_and_do_not_repeat_nightly(tmp_path, mo
         report = json.loads((folder / "watchdog.json").read_text())
         assert len(report.get("calendars", [])) == (0 if d.month == 10 else 16)
         assert capsys.readouterr().err.count("::warning::") == count
+
+
+def test_stored_entry_missing_spy_when_calendar_runs_out():
+    days = pd.bdate_range("2027-12-29", "2028-01-19")
+    prices = pd.Series(100., days)
+    call = ledger("Bullish", days[0], ticker="X.L")
+    first = tracker.evaluate(call, {"X.L": prices}, prices.iloc[:2])
+    held = tracker.evaluate(call, {"X.L": prices}, prices.iloc[2:], first)
+    assert held.entry_date.item() == "2027-12-30"
+    assert held.hit_5d.item() is None
+    assert held.held_5d.item()

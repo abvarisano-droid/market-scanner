@@ -322,7 +322,8 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
                     else f"the download lacks the entry close of {ed:%Y-%m-%d}")
         sessions = cal[cal > ed]
         if hold:
-            blocked[i] = {h: hold for h, n in HORIZONS.items() if len(sessions) >= n}
+            blocked[i] = {h: hold if len(sessions) >= n else ends for h, n in HORIZONS.items()
+                          if len(sessions) >= n or (ends and (bench.index > ed).sum() >= n)}
             for k in out:
                 out[k].append(p.get(k) if k in ("ret_now", "alpha_now", "entry_date", "entry_close") and _known(p.get(k))
                               else None)
