@@ -11,7 +11,7 @@ SPAN = re.compile(r"<span>([^<]*)</span>")
 MORE = re.compile(r'<details class="more">(.*?)</details>', re.S)
 
 PRIMARY = [("home", "Today"), ("scan", "Scan"), ("lookup", "Lookup"), ("track", "Track record")]
-MORE_LINKS = [("market", "Market"), ("longterm", "Long-term"), ("arb", "Arb desk (separate page)"), ("how", "How it works")]
+MORE_LINKS = [("market", "Market"), ("paper", "Paper trades"), ("longterm", "Long-term"), ("arb", "Arb desk (separate page)"), ("how", "How it works")]
 
 
 def pairs_in(block):

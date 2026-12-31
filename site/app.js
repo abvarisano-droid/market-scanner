@@ -693,7 +693,7 @@
       }).join("") + "</tbody></table>", "Graded calls table", "graded") : emptyState("No graded calls yet", "Graded calls will appear here once the first 5 trading day window closes. The daily scan logs every call; grading runs by itself after each window.");
     var C = T.correction, W = ((T.by_lens.swing || {}).windows || {})["20"];
     var fixed = C && W && W.hit_rate_pct != null ? '<p class="note" id="correction">Corrected on ' + day(C.date) + ", " + C.date.slice(0, 4) + ": repeated calls now count once, trading costs are included and a stock that stops trading is graded at its last real price, so the hit rate for swing calls over 20 trading days, shown before as " + C.old_hit_rate_pct + "% of " + C.old_graded + " calls, is " + windowRate(W) + (W.ungradable ? ", based on " : " of ") + W.graded + " separate bets as of " + day(T.asof) + ", " + T.asof.slice(0, 4) + ".</p>" : "";
-    app.innerHTML = '<section class="hero"><h1>Track record</h1>' + fixed +
+    app.innerHTML = '<section class="hero"><h1>Track record</h1><p class="note"><a href="#/paper">Paper trades: what these calls would have done with play money</a></p>' + fixed +
       '<h2 class="weekly-title">Weekly hit rate</h2><p class="note">Five trading days after entry, across all views, with the same rules as the record below: a Bullish call hit when it beat the S&amp;P 500' + costs(T.round_trip_pct) + ', and a repeat call counts once. ' + ANSWER.bearishRule(T.round_trip_pct) + ' ' + esc(T.note) + ' Not investment advice.</p>' +
       '<p class="note">Weeks start Monday and group calls by scan date. Each view counts separately. A rate appears when every five-day window has a grade or a final reason it could not be graded. We show the lower of two rates first. One counts windows that could not be graded as misses and the other leaves them out.</p>' + lateNote(T) + heldNote(T) +
       '<div id="weekly" aria-live="polite" aria-busy="true">Checking the call history…</div>' +
@@ -789,6 +789,7 @@
       if (pg === "stock" && window.V5) V5.stock(app, decodeURIComponent(parts[1] || ""));
       else if (pg === "lookup") lookup(decodeURIComponent(parts[1] || ""));
       else if (pg === "track") track();
+      else if (pg === "paper" && window.PAPER) PAPER.show(app);
       else if (pg === "market" && window.TREND) TREND.show(app);
       else if (pg === "how") { if (S.method) methodology(); else loadMethod(); }
       else if (pg === "longterm") { if (S.lt) longterm(); else loadLT(); }
