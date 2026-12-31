@@ -212,8 +212,8 @@ def test_site_shows_the_sentence_only_when_flagged():
 # ---- step 4: an incomplete scan never grades calls as misses because prices are missing ----
 def gone_ledger():
     """GONE was called Bullish 40 sessions before the last bar and has no price tonight. Its logged close is the signal
-    day's only, so no close after the signal is known: the third complete scan grades the 5 and 20 day windows as
-    misses with no return (tracker._grade_stopped). AAA has prices and grades the same on every night."""
+    day's only, so no close after the signal is known: its due windows are held, never graded as misses or at a logged
+    close (tracker.evaluate). AAA has prices and grades the same on every night."""
     spy, aaa = series(0.0), series(0.01)
     day = spy.index[-41]
     led = pd.concat([ledger("Bullish", day, ticker="GONE", entry=10.0, lens="swing"),
@@ -227,14 +227,15 @@ def grades(ev, ticker="GONE"):
     return [None if pd.isna(row[f"hit_{h}"]) else bool(row[f"hit_{h}"]) for h in tracker.HORIZONS]
 
 
-def test_the_third_complete_scan_grades_a_long_silent_call_as_a_miss():
+def test_a_long_silent_call_is_held_never_graded_as_a_miss():
     led, hist, spy = gone_ledger()
     ev = None
-    for n, want in ((1, [None] * 3), (2, [None] * 3), (3, [False, False, None]), (4, [False, False, None])):
+    for n in range(1, 5):
         ev = scans(led, hist, spy, ev, n=1)
-        assert grades(ev) == want and ev["silent_scans"].tolist() == [n, 0], n
+        assert grades(ev) == [None] * 3 and ev["silent_scans"].tolist() == [n, 0], n
     row = ev.iloc[0]
-    assert pd.isna(row["alpha_5d"]) and row["entry_date"]  # every graded row has an entry date
+    assert row["held_5d"] == row["held_20d"] == "no price for the stock in tonight's download"
+    assert pd.isna(row["alpha_5d"]) and row["entry_date"] is None
 
 
 def test_an_incomplete_scan_leaves_the_count_and_a_price_resets_it():
@@ -242,7 +243,7 @@ def test_an_incomplete_scan_leaves_the_count_and_a_price_resets_it():
     two = scans(led, hist, spy, n=2)
     part = scans(led, hist, spy, two, n=1, incomplete=True)
     assert part["silent_scans"].tolist() == [2, 0] and grades(part) == [None] * 3
-    assert grades(scans(led, hist, spy, part, n=1)) == [False, False, None]  # the third complete one
+    assert grades(scans(led, hist, spy, part, n=1)) == [None] * 3  # the third complete one: still held
     for flag in (False, True):  # a price is a price, on an incomplete night too
         back = scans(led, {**hist, "GONE": series(0.01)}, spy, two, n=1, incomplete=flag)
         assert back["silent_scans"].tolist() == [0, 0] and grades(back)[:2] == [True, True]
@@ -299,7 +300,8 @@ def test_an_incomplete_scan_keeps_grades_already_published_and_adds_none():
                            "entry_date": str(spy.index[-40])[:10], "ret_5d": 0.05, "alpha_5d": 0.05, "hit_5d": True,
                            "ret_now": -0.3, "alpha_now": -0.3}])
     full = scans(led, hist, spy, prior).set_index("ticker").loc["GONE"]
-    assert full["hit_20d"] == False and full["ret_20d"] == -0.3  # graded on a stored mark
+    assert pd.isna(full["hit_20d"]) and full["held_20d"]  # never graded on a stored mark
+    assert bool(full["hit_5d"]) and full["alpha_5d"] == 0.05
     prior["silent_scans"] = 3  # even for a stock already taken for stopped
     gone = tracker.evaluate(led, hist, spy, prior, incomplete=True).set_index("ticker").loc["GONE"]
     assert bool(gone["hit_5d"]) and gone["alpha_5d"] == 0.05 and gone["ret_5d"] == 0.05
@@ -321,18 +323,18 @@ def test_the_scan_tells_the_tracker_it_is_incomplete(tmp_path, monkeypatch):
 
 
 def test_the_count_is_carried_from_scan_to_scan(tmp_path, monkeypatch):
-    """Whole runs on three dates: GONE never has a price and is graded on the third; the same date again adds nothing."""
+    """Whole runs on three dates: GONE never has a price and is never graded; the same date again adds nothing."""
     from scanner import tracker
     patch_engine(monkeypatch, tmp_path)
     tracker.log_picks([{"ticker": "GONE", "call": "Bullish", "price": 10.0, "lens": "swing"}], 100.0, today="2026-08-03")
     real, cut = data.prices, 0
     monkeypatch.setattr(data, "prices", lambda tickers, **k: {t: df.iloc[:len(df) - cut] for t, df in real(tickers, **k).items() if t != "GONE"})
-    for cut, count, hit in ((2, 1, None), (2, 1, None), (1, 2, None), (0, 3, False)):
+    for cut, count, hit in ((2, 1, None), (2, 1, None), (1, 2, None), (0, 3, None)):
         pin_clock(monkeypatch, cut)
         res = pipeline.run(indexes=["Dow Jones"], live_constituents=False)
         row = next(r for r in json.loads(pipeline.LATEST.read_text())["ledger"] if r["ticker"] == "GONE")
         assert res["incomplete"] is None and (row["silent_scans"], row["hit_20d"]) == (count, hit)
-    assert row["entry_date"] == "2026-08-04"
+    assert row["entry_date"] is None  # no close of its own: no entry, not the logged price
 
 
 # ---- step 5: old scan files without the counts still work ----
@@ -606,7 +608,7 @@ def test_an_old_bad_close_is_one_missing_day_beside_stopped_stock(tmp_path, monk
         assert result["incomplete"] is None
         nights.append({r["ticker"]: r for r in result["ledger"] if str(r["date"]).startswith("2026-08-03")})
     assert [n["GONE"]["silent_scans"] for n in nights] == [1, 2, 3, 4]
-    assert [n["GONE"]["hit_20d"] for n in nights] == [None, None, False, False]
+    assert [n["GONE"]["hit_20d"] for n in nights] == [None] * 4 and all(n["GONE"]["held_20d"] for n in nights)
     assert [n[live]["silent_scans"] for n in nights] == [0] * 4
     # The bad close (2025-11-03) is long before the call: it is one missing day, not a hold on the whole stock
     # (docs/MISSING-CLOSE.md choice B and tests/test_bad_close_hold.py). The published grades stand; the 20 day window,

@@ -134,7 +134,7 @@ def test_an_old_row_without_a_stored_entry_is_held_not_guessed():
     r = tracker.evaluate(ledger("Bullish", DAYS[D], ticker="LIVE"), hist, SPY.iloc[:D + 9], pd.DataFrame([old]),
                          bad_values=bad).iloc[0]
     assert r["entry_date"] is None and r["hit_5d"] is None
-    assert r["held_5d"] == "no stored entry"
+    assert r["held_5d"] == f"the download lacks the entry close of {day(D + 1)}"
 
 
 def test_a_published_grade_stands_when_the_download_is_shorter_or_gappy():
@@ -173,10 +173,10 @@ def test_a_stopped_stock_with_an_old_bad_close_is_graded_like_one_without():
     for k in range(D + 15, D + 31):
         for key in ("entry_date", "hit_5d", "ret_5d", "hit_20d", "ret_20d"):
             assert got[k][key] == control[k][key], (k, key)
-    assert got[D + 30]["hit_20d"] is False
+    assert got[D + 30]["hit_20d"] is None and got[D + 30]["held_20d"]  # its closes stop: held, never flat
 
 
-def test_a_stock_gone_with_only_bad_closes_left_is_taken_for_stopped_after_three_scans():
+def test_a_stock_gone_with_only_bad_closes_left_is_held_never_taken_for_stopped():
     led = ledger("Bullish", DAYS[D], ticker="LIVE")
     hist, bad = download(stock(), D + 12)
     prior = tracker.evaluate(led, hist, SPY.iloc[:D + 13], None, bad_values=bad)
@@ -186,7 +186,7 @@ def test_a_stock_gone_with_only_bad_closes_left_is_taken_for_stopped_after_three
         prior = tracker.evaluate(led, {}, SPY.iloc[:k + 1], prior, bad_values={"LIVE": [day(D + 2)]})
         counts.append(int(prior.iloc[0]["silent_scans"])); hits.append(prior.iloc[0]["hit_20d"])
     assert counts == [1, 2, 3]
-    assert hits[:2] == [None, None] and hits[2] is not None
+    assert hits == [None] * 3 and prior.iloc[0]["held_20d"] and prior["hit_5d"].tolist() == [False]
 
 
 def test_the_site_lists_every_held_window_and_counts_all_three_windows():
