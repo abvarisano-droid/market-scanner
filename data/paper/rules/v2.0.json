@@ -1,0 +1,21 @@
+{
+  "version": "2.0",
+  "money": "Play money only. No broker, no order, no account.",
+  "start_equity": 100000.0,
+  "weight": 0.02,
+  "gross_cap": 1.0,
+  "max_new_per_day": 10,
+  "max_hold_sessions": 5,
+  "atr_period": 14,
+  "stop_atr": 1.5,
+  "target_atr": 3.0,
+  "cost_bps_per_side": 15.0,
+  "live_sessions": 20,
+  "rebuild_sessions": 40,
+  "candidates": "Every logged call of a scan day in any market. Bullish buys, Bearish sells short. One position per ticker. Opposite calls on one ticker the same day: no trade.",
+  "strength": "0 to 100 toward the called side, 50 is neutral. mispricing: the stored confidence. short_term and swing: the stored score for Bullish, 100 minus the score for Bearish. A ticker takes its strongest call. Ties by ticker.",
+  "entry": "Open of the first session of the stock's own exchange that opens after the call was published (data/published.csv).",
+  "exit": "Stop 1.5 ATR14 and target 3 ATR14 from the entry open, ATR from bars before the entry only, mirrored for shorts. Stop and target in one bar is the stop. A gap through the stop fills at the open, a gap through the target at the target. Otherwise the close of the 5th session of its exchange.",
+  "no_trade": "No calendar for the exchange, a missing bar, fewer than 15 bars before entry, publication after the planned open, or the gross cap: no trade, with the reason.",
+  "not_modelled": "Returns are in the stock's own currency. Exchange rates, borrow fees, short availability and dividends are not modelled."
+}
