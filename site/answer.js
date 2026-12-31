@@ -95,6 +95,14 @@
   }
 
   /* The stock export contains all horizons. track.json only includes the latest 300 rows. */
+  /* the pool behind the rate if every could-not-be-graded window were a miss, as the scorecard filters it: the export
+     flags each window counted_if_misses (exports from before the flag have none, and keep no pool) */
+  function pool(week, flag, hit) {
+    if (typeof flag !== "boolean") return;
+    week.bets_if_misses = (week.bets_if_misses || 0) + (flag ? 1 : 0);
+    week.hits_if_misses = (week.hits_if_misses || 0) + (flag && hit ? 1 : 0);
+  }
+
   function weekly(stocks, asof, expected) {
     var weeks = new Map(), total = 0;
     Object.values(stocks).forEach(function (stock) {
@@ -119,6 +127,8 @@
             typeof g.counted !== "boolean") throw new Error("Invalid grade");
         calls.delete(key);
         row.week.graded++;
+        // the rate if every could-not-be-graded window were a miss: the scorecard's own pool and repeat rule
+        pool(row.week, g.counted_if_misses, g.hit);
         // The export applies the main record's rules: a repeat inside a counted call's window is not a new bet,
         // and a hit beat the S&P 500 by more than a round trip. Without those flags there is no rate to show.
         if (!g.counted) return;
@@ -132,6 +142,7 @@
         if (!row || row.call !== u.call) throw new Error("Invalid grade");
         calls.delete(key);
         row.week.ungradable = (row.week.ungradable || 0) + 1;
+        pool(row.week, u.counted_if_misses, false);
       });
     });
     if (total !== expected) throw new Error("Incomplete history");

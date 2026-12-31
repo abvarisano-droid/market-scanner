@@ -115,13 +115,18 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
     led = tracker.regrade(led).reset_index(drop=True)
     # each graded row carries the main record's two rules, so the weekly table can follow them: "hit" (beat SPY by
     # more than a round trip) and "counted" (a separate bet, not a repeat inside a counted call's window, per lens)
-    counted = set()
+    counted, pooled = set(), set()
     for lens in LENSES:
         for h, n in tracker.HORIZONS.items():
             if f"hit_{h}" not in led:
                 continue
             rows = led[(led["lens"] == lens) & led[f"hit_{h}"].notna()]
             counted |= {(i, h) for i in tracker.once(rows, n).index}
+            # the pool of the rate if every could-not-be-graded window were a miss, filtered as the scorecard does
+            u = led[f"ungradable_{h}"].notna() if f"ungradable_{h}" in led else False
+            pool = led[(led["lens"] == lens) & (led[f"hit_{h}"].notna() | u)]
+            dated = pool["entry_date"].notna() if "entry_date" in pool else pd.Series(True, pool.index)
+            pooled |= {(i, h) for i in tracker.once(pool[dated], n).index} | {(i, h) for i in pool[~dated].index}
     led["_i"] = led.index
     for t, g in led.groupby("ticker"):
         rec = lookup.get(t) or {}
@@ -143,10 +148,11 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
                                    "stock_return": _f(r[f"ret_{h}"], 4),
                                    "excess": _f(r[f"alpha_{h}"], 4),
                                    "hit": bool(r[f"hit_{h}"]), "counted": (r["_i"], h) in counted,
+                                   "counted_if_misses": (r["_i"], h) in pooled,
                                    **({"late_entry": True} if r.get("late_entry") is True else {})})
                 elif isinstance(r.get(f"ungradable_{h}"), str):  # published as could not be graded: final, not pending
                     void.append({"date": r["d"], "lens": r["lens"], "call": r["call"], "window": n,
-                                 "reason": r[f"ungradable_{h}"]})
+                                 "reason": r[f"ungradable_{h}"], "counted_if_misses": (r["_i"], h) in pooled})
                 elif "next_evaluation" not in item and r["call"] in (BULLISH, BEARISH):
                     item["next_evaluation"] = tracker.trading_day_after(tracker.expected_entry(r), n)
         pages[t] = {"name": _plain(rec.get("n") or t), "index": rec.get("i") or _clean(g["index"].iloc[0]),

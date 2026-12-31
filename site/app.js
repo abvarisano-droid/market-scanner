@@ -588,7 +588,8 @@
       var rows = weeks.map(function (w) {
         var pending = w.calls - w.graded - (w.ungradable || 0), u = w.ungradable || 0;
         var rate = pending ? "Pending" : ANSWER.hitRate(w.bets ? 100 * w.hits / w.bets : null,
-          u ? 100 * w.hits / (w.bets + u) : null, u, true);
+          !u ? null : typeof w.bets_if_misses !== "number" ? 100 * w.hits / (w.bets + u) /* export without the flag */
+            : w.bets_if_misses ? 100 * w.hits_if_misses / w.bets_if_misses : null, u, true);
         var count = pending ? pending + " ungraded" : (!w.bets ? "No new bets" : w.hits + " of " + w.bets + " separate bets") + (u ? ", " + u + " could not be graded" : "");
         return '<tr><th scope="row">' + w.monday + '</th><td>' + count + '</td><td>' + rate + '</td></tr>';
       }).join("");
