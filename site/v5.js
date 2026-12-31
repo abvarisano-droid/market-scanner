@@ -731,6 +731,10 @@
           return ANSWER.scoreDate(h.date) + " " + chip(h.call) + (h.score == null ? "" : ' <span class="label" style="white-space:nowrap">score ' + Math.round(h.score) + "</span>") +
             (h.next_evaluation ? ' <span class="note">' + (h.next_evaluation > d.asof ? "Next evaluation expected " : "Awaiting data for ") +
               '<time>' + esc(h.next_evaluation) + '</time></span>' : "") +
+            (h.held || []).map(function (u) {
+              return ' <span class="note">' + esc(u.window) + " day window held" +
+                (u.since ? " since " + esc(u.since) : "") + ". " + esc(u.reason) + "</span>";
+            }).join("") +
             (s.ungradable || []).filter(function (u) { return u.date === h.date && u.lens === h.lens; }).map(function (u) {
               return ' <span class="note">' + u.window + " day window could not be graded: " + esc(String(u.reason).replace(/^could not be graded: /, "")) + "</span>";
             }).join("");

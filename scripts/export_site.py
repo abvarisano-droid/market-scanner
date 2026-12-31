@@ -185,7 +185,7 @@ OVERDUE_SLACK = 5  # sessions past a window's expected close before a missing gr
 
 def overdue_ungraded(scan: dict) -> int:
     """Bullish or Bearish calls with a 5, 20 or 60 day window that closed more than OVERDUE_SLACK sessions ago on the
-    NYSE calendar and still has no grade (and no "could not be graded"): a price that is late, a window held for a
+    stock exchange calendar and still has no grade (and no "could not be graded"): a price that is late, a window held for a
     price problem (held_calls), or a stock without a price that is not yet taken for stopped (tracker._grade_stopped).
     A call counts once, however many of its windows wait."""
     asof, n = str(scan.get("date") or "")[:10], 0
@@ -194,9 +194,9 @@ def overdue_ungraded(scan: dict) -> int:
     for r in scan.get("ledger") or []:
         if normalize(r.get("call")) not in (BULLISH, BEARISH):
             continue
-        entry = tracker.expected_entry(pd.Series(r))
-        if any(r.get(f"hit_{h}") is None and not r.get(f"ungradable_{h}") and trading_day_after(entry, w + OVERDUE_SLACK) <= asof
-               for h, w in ((f"{w}d", w) for w in tracker.HORIZONS.values())):
+        if any(r.get(f"hit_{h}") is None and not r.get(f"ungradable_{h}")
+               and (end := tracker.expected_evaluation(r, w + OVERDUE_SLACK)) and end <= asof
+               for h, w in tracker.HORIZONS.items()):
             n += 1
     return n
 
@@ -209,7 +209,8 @@ def held_calls(led: pd.DataFrame) -> list[dict]:
             reason = r.get(f"held_{h}")
             if isinstance(reason, str) and reason:
                 out.append({"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing",
-                            "window": n, "reason": reason, "since": r.get(f"held_since_{h}")})
+                            "window": n, "reason": reason, "since": r.get(f"held_since_{h}"),
+                            "expected": tracker.expected_evaluation(r, n)})
     return sorted(out, key=lambda c: (c["since"] or "", c["ticker"], c["window"]))
 
 

@@ -170,6 +170,15 @@ def build(summary, track, today=None):
     for key, name in HZ:
         parts.append(table(summary, key, name, label))
     parts.append(track_snapshot(track or {}))
+    holds = []
+    for h in (track or {}).get("held") or []:
+        since = f' since {esc(h["since"])}' if h.get("since") else ""
+        expected = f' Expected close {esc(h["expected"])}.' if h.get("expected") else ""
+        holds.append(f'<li>{esc(h["ticker"])} {esc(dict(HZ).get(h["lens"], h["lens"]))} '
+                     f'call of {esc(h["date"])}, {esc(h["window"])} day window held{since}. '
+                     f'{esc(h["reason"])}.{expected}</li>')
+    if holds:
+        parts.append('<noscript><h2>Calls on hold</h2><ul>' + "\n".join(holds) + '</ul></noscript>')
     parts.append('<noscript><p class="note">The interactive scan, lookup and charts need JavaScript. '
                  "The figures above are the latest saved scan.</p></noscript></section>")
     return "\n".join(p for p in parts if p)

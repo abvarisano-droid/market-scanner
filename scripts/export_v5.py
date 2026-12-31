@@ -153,8 +153,13 @@ def stock_pages(led: pd.DataFrame, lookup: dict, table: dict | None = None) -> d
                 elif isinstance(r.get(f"ungradable_{h}"), str):  # published as could not be graded: final, not pending
                     void.append({"date": r["d"], "lens": r["lens"], "call": r["call"], "window": n,
                                  "reason": r[f"ungradable_{h}"], "counted_if_misses": (r["_i"], h) in pooled})
-                elif "next_evaluation" not in item and r["call"] in (BULLISH, BEARISH):
-                    item["next_evaluation"] = tracker.trading_day_after(tracker.expected_entry(r), n)
+                elif r["call"] in (BULLISH, BEARISH):
+                    if "next_evaluation" not in item:
+                        item["next_evaluation"] = tracker.expected_evaluation(r, n)
+                    reason = r.get(f"held_{h}")
+                    if isinstance(reason, str) and reason:
+                        item.setdefault("held", []).append({"window": n, "reason": reason,
+                                                            "since": _clean(r.get(f"held_since_{h}"))})
         pages[t] = {"name": _plain(rec.get("n") or t), "index": rec.get("i") or _clean(g["index"].iloc[0]),
                     "sector": rec.get("s"), "price_date": rec.get("price_date"), "current": cur, "history": hist, "graded": graded,
                     "ungradable": void,

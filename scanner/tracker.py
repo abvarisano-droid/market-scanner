@@ -145,6 +145,23 @@ def expected_entry(row) -> str:
     return trading_day_after(signal, 1) if row.get("entry_rule") == NEXT_CLOSE else signal
 
 
+def expected_evaluation(row, n: int) -> str | None:
+    """Estimate a joint entry and local exit only where the foreign calendar is known."""
+    suffix = exchanges.suffix(row.get("ticker") or "")
+    entry = expected_entry(row)
+    if not suffix:
+        return trading_day_after(entry, n)
+    if not exchanges.covers(suffix, date.fromisoformat(entry)):
+        return None
+    if row.get("entry_rule") == NEXT_CLOSE and pd.isna(row.get("entry_date")):
+        while not exchanges.is_session(suffix, date.fromisoformat(entry)):
+            entry = trading_day_after(entry, 1)
+            if not exchanges.covers(suffix, date.fromisoformat(entry)):
+                return None
+    end = local_day_after(suffix, entry, n)
+    return end if exchanges.covers(suffix, date.fromisoformat(end)) else None
+
+
 def _align(bench: pd.Series, index: pd.Index) -> pd.Series:
     """Benchmark closes on the stock's own dates (last known close carried forward), so position n means the same
     calendar day for both. Dates before the benchmark's first bar are dropped."""
