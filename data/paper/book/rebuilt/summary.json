@@ -1,6 +1,6 @@
 {
  "mark": "rebuilt afterwards on 2026-12-31, from calls published at the time",
- "as_of": "2026-12-31T10:37:06Z",
+ "as_of": "2026-12-31T13:14:20Z",
  "rules_version": "2.0",
  "not_modelled": "Returns are in the stock's own currency. Exchange rates, borrow fees, short availability and dividends are not modelled.",
  "sessions": [
@@ -69,7 +69,7 @@
  "worst_fall": -0.052029,
  "spy_from": "2026-11-05",
  "spy_return": -0.046847,
- "short_refused": 610,
+ "short_refused": 637,
  "missed": 0,
  "no_trade": 3,
  "no_scan": [
@@ -83,8 +83,7 @@
   "2026-11-25",
   "2026-11-27",
   "2026-12-09",
-  "2026-12-10",
-  "2026-12-30"
+  "2026-12-10"
  ],
  "closed": 232,
  "open": 45
