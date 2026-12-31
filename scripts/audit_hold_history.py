@@ -11,7 +11,7 @@ import subprocess
 
 import pandas as pd
 
-from scanner import tracker, watchdog
+from scanner import calendars, tracker
 
 
 def chart_days(charts, cutoff):
@@ -24,21 +24,18 @@ def chart_days(charts, cutoff):
 
 
 def windows(rows, bars, cutoff):
-    """Match the current calendar rule using just the dates in the stored charts."""
-    markets = defaultdict(set)
-    day = min(r["entry"] for r in rows)
-    while day <= cutoff:
-        if watchdog.is_trading_day(day):
-            markets[""].add(day)
-        day += timedelta(days=1)
-    for ticker, dates in bars.items():
-        if "." in ticker:
-            markets[ticker.rsplit(".", 1)[1]].update(dates)
-    calendars = {suffix: sorted(days) for suffix, days in markets.items()}
+    """Check stock closes on covered sessions. Charts cannot verify SPY or explain a gap."""
+    schedules = {}
     for row in rows:
         ticker, entry = row["ticker"], row["entry"]
-        suffix = ticker.rsplit(".", 1)[1] if "." in ticker else ""
-        sessions = [d for d in calendars.get(suffix, ()) if d > entry]
+        suffix = calendars.suffix(ticker)
+        if not calendars.covers(suffix, entry):
+            continue
+        if suffix not in schedules:
+            first, last = calendars.span(suffix)
+            schedules[suffix] = [d for d in pd.bdate_range(first, min(last, cutoff)).date
+                                 if calendars.is_session(suffix, d)]
+        sessions = [d for d in schedules[suffix] if d > entry]
         dates = bars.get(ticker, set())
         for h, length in tracker.HORIZONS.items():
             if len(sessions) >= length:
