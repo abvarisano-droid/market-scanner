@@ -462,11 +462,11 @@ a.fig:hover,a.fig:focus-visible{color:var(--text);border-color:var(--text)}
 @media print{.top nav{position:static}.v8shell{display:block;border:0}}
 
 /* unslop job 3: answer-first header, stale badge, skeletons, empty states, sorted bars. Static, no looping motion. */
-.asofbadge{max-width:1200px;margin:0 auto;padding:16px 16px 0;font:400 12px/1.4 var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px}
+.asofbadge{box-sizing:border-box;min-height:33px;max-width:1200px;margin:0 auto;padding:16px 16px 0;font:400 12px/1.4 var(--mono);color:var(--muted);display:flex;align-items:center;gap:8px}
 .asofbadge svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
 .asofbadge.stale{color:var(--neg)}
-/* a stale date needs two lines on a phone: hold the room so the page below never moves */
-@media(max-width:479px){.asofbadge{box-sizing:border-box;min-height:50px}}
+/* the verdict arrives after the page: a narrow screen holds two lines and a wide one holds one, so nothing below moves */
+@media(max-width:599px){.asofbadge{min-height:50px}}
 @media(min-width:760px){.asofbadge{padding:16px 32px 0}}
 .answerline::after{content:"Not investment advice.";display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font:16px/1.5 var(--sans);color:var(--text)}
 .answer .answerline{font-size:18px;line-height:1.5;color:var(--text);margin:12px 0 0;max-width:64ch}

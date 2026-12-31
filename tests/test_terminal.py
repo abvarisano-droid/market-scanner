@@ -240,3 +240,46 @@ def test_missed_scan_has_no_fresh_verdict_anywhere(open_page):
     assert str(missed) in pg.inner_text("#asofbadge")
     assert str(day) in pg.inner_text("#tmlog")
     assert "Fresh" not in pg.inner_text("body")
+
+
+TOP = "document.getElementById('app').getBoundingClientRect().top + scrollY"
+
+
+@pytest.mark.parametrize("case,words", [("loaded", "Fresh"), ("missed", "Earlier scan missed on"),
+                                        ("late", "Scan missed, 1 day old"), ("failed", "could not be read")])
+def test_the_badge_keeps_its_height_from_built_page_to_verdict(open_page, base, case, words):
+    """The built badge, the pending one and every verdict take the same room, so the page under it never jumps."""
+    day = dt.date.fromisoformat(json.loads((SITE / "data" / "summary.json").read_text())["asof"])
+    missed = day + dt.timedelta(days=-1 if case == "missed" else 1)
+    for width in (320, 360, 375, 390, 479, 480, 599, 600, 768, 899, 900, 1024, 1280, 1600):
+        built = open_page(width, 900, java_script_enabled=False).evaluate(TOP)
+        held = []
+
+        def before(p):
+            p.clock.set_system_time(dt.datetime.fromisoformat(f"{day}T15:00:00+00:00") + dt.timedelta(days=case == "late"))
+            p.route("**/data/watchdog.json", held.append)
+        pg = open_page(width, 900, before=before)
+        pg.wait_for_selector("#asofbadge:has-text('Checking for missed scans')", timeout=20000)
+        pg.wait_for_selector("#app .metrics", timeout=20000)
+        assert pg.evaluate(TOP) == built, f"{width}px: pending"
+        assert "Fresh" not in pg.inner_text("#asofbadge")
+        if case == "failed":
+            held[0].fulfill(status=404, body="")
+        else:
+            held[0].fulfill(json={"missed": [] if case == "loaded" else [str(missed)]})
+        pg.wait_for_selector(f"#asofbadge:has-text('{words}')")
+        assert pg.evaluate(TOP) == built, f"{width}px: {case}"
+        for context in pg.context.browser.contexts:
+            context.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 600, 900, 1280])
+def test_the_arb_badge_holds_its_room_before_the_deals_load(open_page, base, width):
+    held = []
+    pg = open_page(width, 900, before=lambda p: p.route("**/data/arb.json", held.append))
+    pg.goto(base.replace("index.html", "arb.html"))
+    height = "document.getElementById('asofbadge').offsetHeight"
+    empty = pg.evaluate(height)
+    held[-1].fulfill(path=str(SITE / "data" / "arb.json"))
+    pg.wait_for_selector("#asofbadge:has-text('Prices:')")
+    assert pg.evaluate(height) == empty

@@ -175,9 +175,6 @@ def test_the_russell_list_date_stands_beside_the_scan_date():
     assert ans(f"A.listDate({json.dumps(dict(L, russell_asof='2026-12-26', universe_fallbacks=[]))})") == "Russell 2000 list of 2026-12-26"
     assert ans('A.listDate({"asof": "2026-12-29"})') == ""
     assert "Russell 2000 list of 2026-10-29" in ans(f"A.provenance({json.dumps(L)}, 'mispricing')")
-    js = (SITE / "app.js").read_text()
-    badge = js[js.index("function showBadge"):js.index("function answerHeader")]
-    assert "ANSWER.listDate(" in badge
 
 
 @node

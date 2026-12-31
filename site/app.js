@@ -50,7 +50,7 @@
       unread ? "Missed-scan check could not be read" : "Checking for missed scans";
     if (missed) verdict = missed < asof ? "Earlier scan missed on " + missed :
       "Scan missed, " + b.days + (b.days === 1 ? " day old" : " days old");
-    var list = ANSWER.listDate(S.latest), text = when ? "Daily scan as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time>" + (list ? " \u00b7 " + esc(list) : "") + " \u00b7 " + verdict : esc(b.text);
+    var text = when ? "Daily scan as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time>" + " \u00b7 " + verdict : esc(b.text);
     el.setAttribute("data-asof", asof);
     el.innerHTML = (b.stale || missed || unread ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + text + "</span>";
   }
