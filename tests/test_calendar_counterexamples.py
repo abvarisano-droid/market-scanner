@@ -112,3 +112,15 @@ def test_stored_entry_missing_spy_when_calendar_runs_out():
     assert held.entry_date.item() == "2027-12-30"
     assert held.hit_5d.item() is None
     assert held.held_5d.item()
+
+
+def test_tokyo_open_mark_uses_friday_spy_on_labor_day():
+    days = pd.bdate_range("2027-09-01", "2027-09-07")
+    spy = pd.Series([100., 100., 100., 60., 150.], days)
+    stock = pd.Series([100., 100., 100., 90.], days[:-1])
+    call = ledger("Bullish", days[0], ticker="X.T")
+    result = tracker.evaluate(call, {"X.T": stock}, spy)
+    assert result.alpha_now.item() == pytest.approx(-.10)
+    missing = tracker.evaluate(call, {"X.T": stock}, spy.drop(pd.Timestamp("2027-09-03")))
+    assert missing.ret_now.item() == pytest.approx(-.10)
+    assert pd.isna(missing.alpha_now.item())

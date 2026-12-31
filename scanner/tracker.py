@@ -358,7 +358,9 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
             out["ret_now"].append(None); out["alpha_now"].append(None)
         else:
             ret = a.iloc[-1] / e - 1
-            out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (bench.asof(a.index[-1]) / be - 1)))
+            ref = _spy_day(a.index[-1]) if suffix else a.index[-1]
+            out["ret_now"].append(ret)
+            out["alpha_now"].append(sg * (ret - (bench.loc[ref] / be - 1)) if ref in bench.index else None)
     if any(rejected):
         out["rejected_dates"] = rejected
     if len(bench):
