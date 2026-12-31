@@ -1,0 +1,28 @@
+newer gap [#/scan] badge="Daily scan as of Mon 14 Dec 2026 · Scan missed, 2 days old" wd="Latest scan is 2026-12-14, 2 days old. Scan missed on 2026-12-15."
+newer gap [#/stock/TEST] badge="Daily scan as of Mon 14 Dec 2026 · Scan missed, 2 days old" wd="Latest scan is 2026-12-14, 2 days old. Scan missed on 2026-12-15."
+older gap [#/scan] badge="Daily scan as of Mon 14 Dec 2026 · Earlier scan missed on 2026-12-09" wd="Latest scan is 2026-12-14, 1 day old. Scan missed on 2026-12-09."
+older gap [#/stock/TEST] badge="Daily scan as of Mon 14 Dec 2026 · Earlier scan missed on 2026-12-09" wd="Latest scan is 2026-12-14, 1 day old. Scan missed on 2026-12-09."
+two gaps, 3 days [#/scan] badge="Daily scan as of Mon 14 Dec 2026 · Scan missed, 3 days old" wd="Latest scan is 2026-12-14, 3 days old. Scans missed on 2026-12-15, 2026-12-16."
+two gaps, 3 days [#/stock/TEST] badge="Daily scan as of Mon 14 Dec 2026 · Scan missed, 3 days old" wd="Latest scan is 2026-12-14, 3 days old. Scans missed on 2026-12-15, 2026-12-16."
+two gaps, 5 days [#/scan] badge="Daily scan as of Thu 10 Dec 2026 · Stale, 5 days old" wd="Latest scan is 2026-12-10, 5 days old. The scan normally runs every weekday, so newer data is delayed. Scans missed on 2026-12-11, 2026-12-14."
+two gaps, 5 days [#/stock/TEST] badge="Daily scan as of Thu 10 Dec 2026 · Stale, 5 days old" wd="Latest scan is 2026-12-10, 5 days old. The scan normally runs every weekday, so newer data is delayed. Scans missed on 2026-12-11, 2026-12-14."
+older+newer gap [#/scan] badge="Daily scan as of Mon 14 Dec 2026 · Scan missed, 2 days old" wd="Latest scan is 2026-12-14, 2 days old. Scans missed on 2026-12-09, 2026-12-15."
+older+newer gap [#/stock/TEST] badge="Daily scan as of Mon 14 Dec 2026 · Scan missed, 2 days old" wd="Latest scan is 2026-12-14, 2 days old. Scans missed on 2026-12-09, 2026-12-15."
+Christmas, Thu->Mon [#/scan] badge="Daily scan as of Thu 24 Dec 2026 · Fresh" wd=(hidden)
+Christmas, Thu->Mon [#/stock/TEST] badge="Daily scan as of Thu 24 Dec 2026 · Fresh" wd=(hidden)
+Christmas listed by watchdog [#/scan] badge="Daily scan as of Thu 24 Dec 2026 · Scan missed, 4 days old" wd="Latest scan is 2026-12-24, 4 days old. Scan missed on 2026-12-25."
+Christmas listed by watchdog [#/stock/TEST] badge="Daily scan as of Thu 24 Dec 2026 · Scan missed, 4 days old" wd="Latest scan is 2026-12-24, 4 days old. Scan missed on 2026-12-25."
+Thanksgiving Wed->Mon [#/scan] badge="Daily scan as of Wed 25 Nov 2026 · Stale, 5 days old" wd="Latest scan is 2026-11-25, 5 days old. The scan normally runs every weekday, so newer data is delayed. Scan missed on 2026-11-27."
+Thanksgiving Wed->Mon [#/stock/TEST] badge="Daily scan as of Wed 25 Nov 2026 · Stale, 5 days old" wd="Latest scan is 2026-11-25, 5 days old. The scan normally runs every weekday, so newer data is delayed. Scan missed on 2026-11-27."
+weekend [#/scan] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+weekend [#/stock/TEST] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+Mon missed, watchdog 404 [#/scan] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+Mon missed, watchdog 404 [#/stock/TEST] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+Mon missed, watchdog JSON broken [#/scan] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+Mon missed, watchdog JSON broken [#/stock/TEST] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+Mon missed, watchdog never answers [#/scan] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+Mon missed, watchdog never answers [#/stock/TEST] badge="Daily scan as of Fri 18 Dec 2026 · Fresh" wd=(hidden)
+Mon missed, watchdog ok [#/scan] badge="Daily scan as of Fri 18 Dec 2026 · Scan missed, 4 days old" wd="Latest scan is 2026-12-18, 4 days old. Scan missed on 2026-12-21."
+Mon missed, watchdog ok [#/stock/TEST] badge="Daily scan as of Fri 18 Dec 2026 · Scan missed, 4 days old" wd="Latest scan is 2026-12-18, 4 days old. Scan missed on 2026-12-21."
+summary 404 [#/scan] badge="" wd=(hidden)
+summary 404 [#/stock/TEST] badge="" wd=(hidden)

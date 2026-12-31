@@ -1,0 +1,14 @@
+own PR open                  -> pending   gh calls=1
+fork PR only                 -> abandoned gh calls=1
+fork first, own second       -> pending   gh calls=1
+empty answer []              -> abandoned gh calls=1
+empty stdout rc0             -> abandoned gh calls=1
+field missing (old gh)       -> abandoned gh calls=1
+broken JSON (gh rc1) twice   -> abandoned gh calls=2
+rate limit then ok           -> pending   gh calls=2
+rate limit twice             -> abandoned gh calls=2
+timeout twice                -> abandoned gh calls=2
+market date at backup cron 03:47 UTC Thu: 2026-12-30
+need_scan, S already on main: False
+need_scan, S missing, branch pending: False
+need_scan, S missing, lookup failed: True
