@@ -8,11 +8,10 @@ A model range, not a prediction. Not investment advice.
 
 ## 1. What it is
 
-Each night after the scan, the open-source Kronos-small model (MIT, pinned in `kronos/MANIFEST.json`) reads the last 64 daily candles of a stock page and samples 100 price paths over the next 20 trading days (the replay's window). The page shows:
+No new ranges are made: the `kronos-forecast` job in `daily-scan.yml` is switched off (`if: false`), so `kronos-commit` is skipped too. A stock page with a chart now shows, with no fan, band, line or price:
 
-- a static fan: the last 30 closes, the 10th to 90th percentile band, the middle (50th percentile) path and 16 of the sampled paths;
-- the share of paths ending above versus below the last close (the replay's 20 segment bar);
-- "Kronos held its p10 to p90 range on X of the last 20 days", or, while fewer than 20 days are scored, "on X of N scored days so far (fewer than 20)".
+- one sentence that the range was taken off on December 31, 2026, because it did not work, with how many of 100 prices ended inside it and how often it got the direction right, counted from `site/data/kronos_record.json`;
+- a "See the kept record" link to the How page, which links that record and the list of stored range files.
 
 ## 2. Honest framing
 

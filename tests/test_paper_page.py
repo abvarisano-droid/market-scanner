@@ -75,7 +75,9 @@ def test_the_answer_comes_first_in_words_with_its_dates_and_mark(site):
     answer = pg.inner_text(".pp-answer")
     assert "minus 5.1 percent" in answer and "S&P 500 minus 4.7 percent" in answer
     hero = pg.inner_text(".pp-top")
-    assert "3 Nov to 30 Dec 2026" in hero and "Rebuilt afterwards" in hero and "Not investment advice." in hero
+    assert "3 Nov to 30 Dec 2026" in hero and "Test on past days" in hero and "Not investment advice." in hero
+    assert "rebuilt afterwards" not in pg.inner_text(".paper").lower()
+    assert "rebuilt afterwards" not in pg.inner_html(".paper").lower()  # chart labels too
     assert "Data as of 31 Dec 2026" in hero
     for limit in ("play money", "No real orders", "prove nothing", "borrow fees", "dividends", "exchange rates",
                   "own currency", "short time"):
@@ -86,7 +88,8 @@ def test_headings_stay_true_later_and_waiting_picks_are_plain(site):
     pg = site()
     heads = pg.locator(".paper h2").all_inner_texts()
     assert "Live, 20 trading days from 4 Jan 2027" in heads
-    assert "Rebuilt afterwards, 3 Nov to 30 Dec 2026" in heads
+    assert "Test on past days, 3 Nov to 30 Dec 2026" in heads
+    assert "Trades, test on past days" in heads
     assert "3 picks have no entry price yet." in pg.inner_text(".paper")
     assert "1 pick has no entry price yet." in site(payload=data(waiting=1)).inner_text(".paper")
 
