@@ -306,8 +306,14 @@ def main(argv=None) -> int:
     rep = build_report(dates, now, arb_as_of, latest_incomplete(ROOT / "site" / "data" / "summary.json"))
     if rep.get("arb", {}).get("unreadable"):  # reported, not fatal: the file is optional
         print("Arb prices unreadable: site/data/arb.json is malformed.", file=sys.stderr)
-    for line in rep.get("calendars", []):  # reported, not fatal: a GitHub warning in time to add the next year
-        print("::warning::" + line, file=sys.stderr)
+    # Keep full details in the daily report. Group annotations by expiry at a few milestones.
+    expiring = {}
+    for stem, (_, last) in calendars.coverage().items():
+        if (last - now.date()).days in (CALENDAR_WARN_DAYS, 30, 7, 0):
+            expiring.setdefault(last, []).append(stem)
+    for last, stems in sorted(expiring.items()):
+        print(f"::warning::Trading calendars ending {last}: {', '.join(sorted(stems))}. "
+              "Extend data/calendars and coverage.json.", file=sys.stderr)
     if rep.get("incomplete"):  # reported, not fatal: the scan ran, the sentence says what it is missing
         print(rep["incomplete"]["note"], file=sys.stderr)
     if rep.get("arb", {}).get("stale"):
