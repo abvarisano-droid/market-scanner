@@ -159,6 +159,12 @@ def _grade_stopped(led: pd.DataFrame, out: dict, hist: dict, bench: pd.Series, p
         gone = s is None or len(s) == 0
         p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
         if gone:
+            # A refusal supplies no evidence to resolve a hold. In particular ret_now
+            # may be from after the window, so it cannot settle that window.
+            if blocked is not None:
+                for h in HORIZONS:
+                    if known(p.get(f"held_{h}")):
+                        blocked.setdefault(i, {}).setdefault(h, p[f"held_{h}"])
             count = p.get("silent_scans")  # absent in ledgers from before the count existed
             out["silent_scans"][i] = int(count) if known(count) else 0
             if not incomplete and not again:
@@ -255,11 +261,28 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
     out = {f"{k}_{h}": [] for h in HORIZONS for k in ("ret", "alpha", "hit")}
     out.update({"ret_now": [], "alpha_now": [], "entry_date": [], "entry_close": []})
     blocked, entry_held = {}, set()  # {row: {window: reason}}, rows whose entry is not known tonight
+    rejected = [None] * len(led)
     for i, (_, r) in enumerate(led.iterrows()):
         sg = sign(r["call"])
         s = hist.get(r["ticker"])
         legacy = r.get("entry_rule") != NEXT_CLOSE
         p = old.get((str(r["date"])[:10], r["ticker"], r.get("lens"))) or {}
+        # Absence is not a correction. Only an observed good close clears a rejected date.
+        if sg and not legacy:
+            unresolved = set(bad.get(r["ticker"], ()))
+            if isinstance(p.get("rejected_dates"), list):
+                unresolved.update(pd.Timestamp(d) for d in p["rejected_dates"])
+            tb = sorted(d for d in unresolved if d > r["date"] and (s is None or d not in s.index))
+            rejected[i] = [str(d.date()) for d in tb] or None
+            ed = pd.Timestamp(str(p["entry_date"])[:10]) if _known(p.get("entry_date")) else None
+            if ed is not None and ed not in bench.index:
+                # _align may carry SPY forward after entry, never at entry itself.
+                entry_held.add(i)
+                blocked[i] = {h: f"the download lacks the SPY entry close of {ed:%Y-%m-%d}"
+                              for h, n in HORIZONS.items() if (bench.index > ed).sum() >= n}
+                for k in out:
+                    out[k].append(p.get(k) if k in ("ret_now", "alpha_now") and _known(p.get(k)) else None)
+                continue
         if not sg or s is None or len(s) == 0:
             for k in out: out[k].append(None)
             continue
@@ -274,8 +297,6 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         else:
             # Entry requires two actual closes. Carry-forward applies only after entry. Stored once, never moved.
             sig, hold = r["date"], None
-            tb = [d for d in bad.get(r["ticker"], ()) if d > sig]
-            ed = pd.Timestamp(str(p["entry_date"])[:10]) if _known(p.get("entry_date")) else None
             if ed is not None:
                 if ed not in s.index:
                     hold = (f"bad price data on {ed:%Y-%m-%d}" if ed in tb
@@ -324,6 +345,8 @@ def evaluate(led: pd.DataFrame, history: dict[str, pd.Series], bench: pd.Series,
         else:
             ret = a.iloc[-1] / e - 1
             out["ret_now"].append(ret); out["alpha_now"].append(sg * (ret - (b.iloc[-1] / be - 1)))
+    if any(rejected):
+        out["rejected_dates"] = rejected
     if len(bench):
         out["late_entry"], out["silent_scans"] = [None] * len(led), [0] * len(led)
         _grade_stopped(led, out, hist, bench, prior, incomplete, blocked, entry_held)
@@ -357,8 +380,8 @@ def _freeze(led: pd.DataFrame, out: dict, old: dict, bench: pd.Series, blocked: 
                 out[f"ret_{h}"][i] = out[f"alpha_{h}"][i] = None
                 out[f"hit_{h}"][i] = bool(p[f"hit_{h}"])
                 continue
-            reason = blocked.get(i, {}).get(h)
-            if not reason or _known(out[f"hit_{h}"][i]):
+            reason = blocked.get(i, {}).get(h, p.get(f"held_{h}"))
+            if not _known(reason) or _known(out[f"hit_{h}"][i]):
                 continue
             since = p[f"held_since_{h}"] if _known(p.get(f"held_since_{h}")) and _known(p.get(f"held_{h}")) else tonight
             if (bench.index > pd.Timestamp(since)).sum() >= HOLD_SESSIONS:
