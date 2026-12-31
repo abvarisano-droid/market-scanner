@@ -349,6 +349,8 @@ def build_summary(latest: dict) -> dict:
 
 
 def export(scan: dict, site_dir, sample=False):
+    if not scan.get("ledger") and scan.get("last_ledger"):
+        raise ValueError("Grading failed. Refusing to replace the public track record with an empty one.")
     latest, tr = build_latest(scan, sample), build_track(scan, sample)
     from scanner import charts as charts_mod
     store = {} if sample else charts_mod.load()  # 3 year candles for called tickers, written by the scan
