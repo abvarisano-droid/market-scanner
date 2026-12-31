@@ -140,13 +140,17 @@ def test_real_numbers_and_honest_labels_are_visible(open_page):
 def test_says_when_the_scan_is_stale(open_page, days, word):
     asof = json.loads((SITE / "data" / "summary.json").read_text())["asof"]
     now = dt.datetime.fromisoformat(asof + "T15:00:00+00:00") + dt.timedelta(days=days)
-    pg = open_page(before=lambda p: p.clock.set_system_time(now))
+    def before(p):
+        p.clock.set_system_time(now)
+        p.route("**/data/watchdog.json", lambda r: r.fulfill(json={"missed": []}))
+    pg = open_page(before=before)
     drawn(pg)
-    assert pg.locator("#tmt .score-date").inner_text() == f"{word} {asof}"
+    assert pg.locator("#tmt .score-date").inner_text() == asof
+    assert word in pg.locator("#asofbadge").inner_text()
     t = pg.locator("#tmt b").inner_text()
     prices = json.loads((SITE / "data" / "charts" / f"{t}.json").read_text())["asof"]
     says = pg.locator("#tmt .panel-dates").inner_text()
-    assert says.startswith(f"Scan: {word} {asof}") and f"Prices to {prices}" in says
+    assert says.startswith(f"Scan: {asof}") and f"Prices to {prices}" in says
 
 
 def test_a_kept_older_chart_says_its_own_date(open_page):
@@ -163,7 +167,7 @@ def test_a_kept_older_chart_says_its_own_date(open_page):
         p.route("**/data/charts/*.json", older)
     pg = open_page(before=before)
     drawn(pg)
-    assert pg.locator("#tmt .panel-dates").inner_text().split("\n") == [f"Scan: Fresh {asof}", f"Prices to {old}, stale"]
+    assert pg.locator("#tmt .panel-dates").inner_text().split("\n") == [f"Scan: {asof}", f"Prices to {old}, stale"]
 
 
 def test_reduced_motion_is_one_still_frame(open_page):
@@ -218,3 +222,21 @@ def test_a_lost_script_leaves_words_not_an_empty_box(open_page):
     pg.wait_for_selector("#landing-live", timeout=20000)
     assert "could not be opened" in pg.locator("#tmhost").inner_text()
     assert pg.evaluate("window.__cls") == 0
+
+
+def test_missed_scan_has_no_fresh_verdict_anywhere(open_page):
+    day = dt.date.fromisoformat(json.loads((SITE / "data" / "summary.json").read_text())["asof"])
+    missed = day - dt.timedelta(days=1)
+    while missed.weekday() >= 5:
+        missed -= dt.timedelta(days=1)
+
+    def before(p):
+        p.clock.set_system_time(dt.datetime.fromisoformat(f"{day}T15:00:00+00:00"))
+        p.route("**/data/watchdog.json", lambda r: r.fulfill(json={"missed": [str(missed)]}))
+
+    pg = open_page(before=before)
+    drawn(pg)
+    pg.wait_for_selector("#wd:visible")
+    assert str(missed) in pg.inner_text("#asofbadge")
+    assert str(day) in pg.inner_text("#tmlog")
+    assert "Fresh" not in pg.inner_text("body")

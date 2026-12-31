@@ -85,7 +85,7 @@ test("a missed-scan warning and a Fresh badge never stand side by side", async (
     const p = await boot({hash, asof:next, files:{watchdog:()=>({missed:["2026-12-09"]})}});
     assert.match(p.wd.textContent, /Scan missed on 2026-12-09\.$/);
     assert.doesNotMatch(p.asofbadge.innerHTML, /Fresh/);
-    assert.match(p.asofbadge.innerHTML, /Scan missed/);
+    assert.match(p.asofbadge.innerHTML, /Earlier scan missed on 2026-12-09/);
     const ok = await boot({hash, asof:next});
     assert.equal(ok.wd.hidden, true);
     assert.match(ok.asofbadge.innerHTML, /Fresh/);
@@ -213,17 +213,18 @@ test("a late track failure cannot undo a newer successful retry", async () => {
   assert.doesNotMatch(p.app.textContent,/unavailable/);
 });
 
-test("visible dashboard and terminal scores age together across UTC midnight", async () => {
+test("the badge ages across UTC midnight while scores keep their date", async () => {
   const p = await boot({today:"2026-12-12"});
   const cell = {dataset:{day:old}}, status = {};
   p.app.querySelectorAll = selector => selector === "[data-score-status]" ? [status] :
     selector === ".score-date[data-day]" ? [cell] : [];
   await p.resume("2026-12-12");
-  assert.match(cell.outerHTML, /Fresh/);
-  assert.equal(status.textContent, '"Fresh"');
+  assert.match(p.asofbadge.innerHTML, /Fresh/);
+  assert.match(cell.outerHTML, /^<span class="score-date"[^>]*><time>2026-12-08<\/time><\/span>$/);
+  assert.equal(status.textContent, undefined);
   p.tick("2026-12-13");
-  assert.match(cell.outerHTML, /Stale/);
-  assert.equal(status.textContent, '"Stale"');
+  assert.match(cell.outerHTML, /^<span class="score-date stale"[^>]*><time>2026-12-08<\/time><\/span>$/);
+  assert.equal(status.textContent, undefined);
   assert.match(p.asofbadge.innerHTML, /Stale/);
 });
 
@@ -401,4 +402,26 @@ test("stopped stocks, waiting calls and the correction are told in plain words",
   const page = await boot({hash:stock,asof:next,files:{v5:()=>v5}});
   assert.match(page.app.innerHTML,/Miss, no price/);
   assert.match(page.app.innerHTML,/20d, late entry</);
+});
+
+test("no Fresh anywhere on a missed scan page with current and historical scores", async () => {
+  const data = detail(next);
+  data.stocks.TEST.current.mispricing = {label:"Bullish", reasons:[]};
+  data.stocks.TEST.history.push({lens:"mispricing", date:next, call:"Bullish"});
+  const p = await boot({hash:stock, asof:next, files:{v5:()=>data, watchdog:()=>({missed:["2026-12-09"]})}});
+  assert.equal(p.wd.hidden, false);
+  assert.equal((p.app.innerHTML.match(/class="score-date/g) || []).length, 2);
+  for (const el of Object.values(p)) {
+    assert.doesNotMatch([el.innerHTML, el.textContent].join(" "), /Fresh/);
+  }
+  assert.equal((p.app.innerHTML.match(/class="score-date"[^>]*><time>2026-12-14<\/time>/g) || []).length, 2);
+});
+
+test("an earlier gap names its date on the badge, a newer gap still warns", async () => {
+  const files = {watchdog:()=>({missed:["2026-12-09","2026-12-10",next,"invalid"]})};
+  const p = await boot({asof:next, files});
+  assert.match(p.asofbadge.innerHTML, /Earlier scan missed on 2026-12-10/);
+  assert.doesNotMatch(p.asofbadge.innerHTML, /0 days old|Fresh/);
+  const late = await boot({asof:"2026-12-09", today:"2026-12-10", files});
+  assert.match(late.asofbadge.innerHTML, /Scan missed, 1 day old/);
 });

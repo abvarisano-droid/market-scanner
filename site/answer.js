@@ -94,7 +94,7 @@
     if (!root.STALE.validScanDate(date, now)) return '<span class="score-date stale">Date unavailable</span>';
     var stale = badge(date, now).stale;
     return '<span class="score-date' + (stale ? ' stale' : '') + '" data-day="' + date + '">' +
-      (stale ? "Stale" : "Fresh") + " <time>" + date + "</time></span>";
+      "<time>" + date + "</time></span>";
   }
 
   /* The front page panel shows a price and belongs to a scan, and the two days can differ: name both. */

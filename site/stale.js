@@ -12,15 +12,18 @@
     var day = typeof asof === "string" ? parse(asof) : null, cutoff = parse(today);
     return day !== null && cutoff !== null && day <= cutoff;
   }
-  function staleNote(asof, missed, today) {
+  function missedDates(asof, missed, today) {
     var cutoff = parse(today), latest = parse(asof);
-    var list = Array.isArray(missed) ? Array.from(new Set(missed)).filter(function (date) {
+    return Array.isArray(missed) ? Array.from(new Set(missed)).filter(function (date) {
       var day = typeof date === "string" ? parse(date) : null;
       // A delayed watchdog may still flag the scan already on screen.
       if (day === null || day === latest || (cutoff !== null && day > cutoff)) return false;
       var weekday = new Date(day).getUTCDay();
       return weekday !== 0 && weekday !== 6;
     }) : [];
+  }
+  function staleNote(asof, missed, today) {
+    var cutoff = parse(today), latest = parse(asof), list = missedDates(asof, missed, today);
     var delay = lagNote(asof, today);
     if (!list.length) return delay;
     var miss = (list.length === 1 ? "Scan missed on " : "Scans missed on ") + list.join(", ") + ".";
@@ -43,6 +46,6 @@
     var note = incomplete && incomplete.note;
     return typeof note === "string" ? note : "";
   }
-  var api = { validScanDate: validScanDate, staleNote: staleNote, lagNote: lagNote, incompleteNote: incompleteNote };
+  var api = { missedDates: missedDates, validScanDate: validScanDate, staleNote: staleNote, lagNote: lagNote, incompleteNote: incompleteNote };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.STALE = api;
 })(this);

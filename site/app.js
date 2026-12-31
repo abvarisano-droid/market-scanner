@@ -37,14 +37,17 @@
   function emptyState(what, creates) { return '<div class="empty" role="status"><b>' + what + "</b>" + creates + "</div>"; }
 
   /* persistent as-of badge with the age in days; the words (and the icon) carry the state, not the color */
-  /* `warning`: the scan-status line beside it. When it says a scan was missed the badge never says "Fresh". */
-  function showBadge(asof, warning) {
+  /* Use the newest valid gap, even if the watchdog returned dates out of order. */
+  function showBadge(asof, gaps) {
     var el = document.getElementById("asofbadge"); if (!el || !window.ANSWER) return;
-    var b = ANSWER.badge(asof, today()), missed = !b.stale && !!warning;
+    var b = ANSWER.badge(asof, today()), missed = !b.stale && gaps && gaps.sort().pop();
     el.classList.toggle("stale", b.stale || missed);
     var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(asof), dd = d && new Date(Date.UTC(+d[1], +d[2] - 1, +d[3]));
     var when = dd ? dd.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "") : "";
-    var text = when ? "Daily scan as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + (b.stale ? "Stale, " + b.days + " days old" : missed ? "Scan missed, " + b.days + (b.days === 1 ? " day old" : " days old") : "Fresh") : esc(b.text);
+    var verdict = b.stale ? "Stale, " + b.days + " days old" : "Fresh";
+    if (missed) verdict = missed < asof ? "Earlier scan missed on " + missed :
+      "Scan missed, " + b.days + (b.days === 1 ? " day old" : " days old");
+    var text = when ? "Daily scan as of <time datetime=\"" + esc(asof) + "\">" + esc(when) + "</time> \u00b7 " + verdict : esc(b.text);
     el.setAttribute("data-asof", asof);
     el.innerHTML = (b.stale || missed ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>') + "<span>" + text + "</span>";
   }
@@ -715,7 +718,7 @@
       '<section class="mx"><h2>1. The universe</h2><p class="lede">Stocks come from the index lists. ' + esc(live) + ' are pulled live from Wikipedia when it is reachable. The other ' + bk.length + ' indexes use a fixed basket of large names (' + bn + ' tickers in total), so global coverage is thin. ' + U.index_levels + ' index levels and ' + esc(U.benchmark) + ' (the S&amp;P 500 fund used as the yardstick) are tracked for context and are not scored as stocks. The Russell 2000 uses its real constituents from the ' + esc(U.russell.source) + ' file (a pull under ' + U.russell.min_equities.toLocaleString() + ' equities is rejected as a bad file). Prices and fundamentals come from Yahoo Finance, which is free and can be delayed or wrong.</p>' + dropNote() + '</section>' +
       '<section class="mx"><h2>2. The funnel</h2><p class="lede">Each stock must clear these data checks before any lens scores it. A stock that fails is dropped, and the site counts why.</p><ul class="mlist">' +
       "<li><b>History:</b> at least " + F.min_bars + " daily bars (about a year).</li>" +
-      "<li><b>Fresh:</b> the latest bar is no more than " + F.stale_days + " calendar days older than the newest bar in the scan.</li>" +
+      "<li><b>Price age:</b> the latest bar is no more than " + F.stale_days + " calendar days older than the newest bar in the scan.</li>" +
       "<li><b>Clean:</b> no zero or negative closes, no missing close or volume.</li>" +
       "<li><b>Liquid:</b> average daily dollar volume (close times volume) over the last 20 days of at least $" + F.min_dollar_vol.toLocaleString() + ".</li>" +
       "<li><b>Mispricing only:</b> at least " + F.min_coverage_pct + "% of its value and quality metrics must exist, or it is not ranked.</li>" +
@@ -838,7 +841,7 @@
     var watchdog = null;
     function showScanStatus() {
       var message = STALE.staleNote(S.latest.asof, watchdog && watchdog.missed, new Date().toISOString().slice(0, 10));
-      showBadge(S.latest.asof, message);
+      showBadge(S.latest.asof, STALE.missedDates(S.latest.asof, watchdog && watchdog.missed, today()));
       var el = document.getElementById("wd");
       el.textContent = message;
       el.hidden = !message;
@@ -856,9 +859,6 @@
           el.outerHTML = ANSWER.scoreDate(el.dataset.day);
         });
       }
-      app.querySelectorAll("[data-score-status]").forEach(function (el) {
-        el.textContent = ANSWER.badge(S.latest.asof, lastDay).stale ? '"Stale"' : '"Fresh"';
-      });
       refreshDates(app);
       if (S.snapshot && !S.snapshot.isConnected) refreshDates(S.snapshot);
     }
