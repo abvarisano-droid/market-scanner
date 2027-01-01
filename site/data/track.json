@@ -93,14 +93,14 @@
      "ungradable": 0
     },
     "5": {
-     "avg_excess_pct": 0.71,
-     "ci_high_pct": 58.1,
-     "ci_low_pct": 47.8,
-     "graded": 353,
+     "avg_excess_pct": 0.7,
+     "ci_high_pct": 58.0,
+     "ci_low_pct": 47.6,
+     "graded": 352,
      "graded_calls": 780,
-     "headline_hit_rate_pct": 53.0,
-     "hit_rate_pct": 53.0,
-     "hits": 187,
+     "headline_hit_rate_pct": 52.8,
+     "hit_rate_pct": 52.8,
+     "hits": 186,
      "ungradable": 0
     },
     "60": {
@@ -123,6 +123,32 @@
   "old_graded": 325,
   "old_hit_rate_pct": 61.8
  },
+ "corrections": [
+  {
+   "approved_on": "2026-12-31",
+   "date": "2026-11-03",
+   "lens": "swing",
+   "new_excess_pct": 1.08,
+   "new_hit": true,
+   "old_excess_pct": -3.1,
+   "old_hit": false,
+   "reason": "Graded from a late start (2026-11-05 instead of 2026-11-04) after the price source stopped sending PCRX. Over its own five sessions, 2026-11-04 to 2026-11-11, PCRX went 36.40 to 36.46 and the S&P 500 fund 766.81 to 759.81.",
+   "ticker": "PCRX",
+   "window": 5
+  },
+  {
+   "approved_on": "2026-12-31",
+   "date": "2026-11-05",
+   "lens": "swing",
+   "new_excess_pct": -2.51,
+   "new_hit": false,
+   "old_excess_pct": 2.3,
+   "old_hit": true,
+   "reason": "Graded from a late start (2026-11-10 instead of 2026-11-06) after the price source stopped sending PCRX. Over its own five sessions, 2026-11-06 to 2026-11-13, PCRX went 36.43 to 36.46 and the S&P 500 fund 735.29 to 754.37.",
+   "ticker": "PCRX",
+   "window": 5
+  }
+ ],
  "could_not_grade": 0,
  "disclaimer": "Not investment advice.",
  "entry_rule": "first close after the signal on a day when both the stock and the S&P 500 closed",
@@ -3435,6 +3461,38 @@
  ],
  "hold_sessions": 10,
  "interval": "95% Wilson interval",
+ "late_unchecked": [
+  {
+   "date": "2026-11-03",
+   "lens": "swing",
+   "ticker": "PCRX",
+   "window": 20
+  },
+  {
+   "date": "2026-11-04",
+   "lens": "short_term",
+   "ticker": "KPTI",
+   "window": 5
+  },
+  {
+   "date": "2026-11-04",
+   "lens": "short_term",
+   "ticker": "KPTI",
+   "window": 20
+  },
+  {
+   "date": "2026-11-05",
+   "lens": "swing",
+   "ticker": "PCRX",
+   "window": 20
+  },
+  {
+   "date": "2026-11-10",
+   "lens": "swing",
+   "ticker": "PCRX",
+   "window": 5
+  }
+ ],
  "log": {
   "head": "e33494471009048c3267ccc241c98e46bca0a708dc6b3ac8a1b8a02059d1482a",
   "rows": 2446,
@@ -3458,14 +3516,14 @@
      "ungradable": 0
     },
     "5": {
-     "avg_excess_pct": 0.72,
-     "ci_high_pct": 54.5,
+     "avg_excess_pct": 0.71,
+     "ci_high_pct": 54.4,
      "ci_low_pct": 48.5,
-     "graded": 1076,
+     "graded": 1075,
      "graded_calls": 1977,
-     "headline_hit_rate_pct": 51.5,
-     "hit_rate_pct": 51.5,
-     "hits": 554,
+     "headline_hit_rate_pct": 51.4,
+     "hit_rate_pct": 51.4,
+     "hits": 553,
      "ungradable": 0
     },
     "60": {
@@ -3493,14 +3551,14 @@
      "ungradable": 0
     },
     "5": {
-     "avg_excess_pct": 0.73,
+     "avg_excess_pct": 0.72,
      "ci_high_pct": 54.4,
      "ci_low_pct": 48.4,
-     "graded": 1062,
+     "graded": 1061,
      "graded_calls": 1948,
      "headline_hit_rate_pct": 51.4,
      "hit_rate_pct": 51.4,
-     "hits": 546,
+     "hits": 545,
      "ungradable": 0
     },
     "60": {
@@ -4898,14 +4956,14 @@
        "ungradable": 0
       },
       "5": {
-       "avg_excess_pct": 0.71,
-       "ci_high_pct": 58.2,
-       "ci_low_pct": 47.8,
-       "graded": 351,
+       "avg_excess_pct": 0.7,
+       "ci_high_pct": 58.0,
+       "ci_low_pct": 47.6,
+       "graded": 350,
        "graded_calls": 774,
-       "headline_hit_rate_pct": 53.0,
-       "hit_rate_pct": 53.0,
-       "hits": 186,
+       "headline_hit_rate_pct": 52.9,
+       "hit_rate_pct": 52.9,
+       "hits": 185,
        "ungradable": 0
       },
       "60": {
