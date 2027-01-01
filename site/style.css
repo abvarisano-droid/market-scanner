@@ -439,14 +439,8 @@ a.fig:hover,a.fig:focus-visible{color:var(--text);border-color:var(--text)}
 @media(min-width:760px){.rgn,.rgh{font-size:30px}}
 
 /* Kronos model range card */
-.kx{color:var(--text)}
-.kxstage{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-control);overflow:hidden}
-.kxstage svg{display:block;width:100%;height:100%}
-.kxwait{position:absolute;left:12px;top:12px;margin:0;font-size:12px;color:var(--muted)}
-.kxp{grid-template-columns:repeat(3,minmax(0,1fr))}
-.kxp .rgpx{grid-column:auto;display:flex;flex-direction:column;align-items:flex-start}
-.kxnote{grid-column:1/-1}
-@media(max-width:640px){.kxp{grid-template-columns:1fr 1fr}.kxp .rgpx{grid-column:1/-1}}
+.kxoff{min-height:4.5em;max-width:70ch}
+@media(max-width:640px){.kxoff{min-height:7.5em}}
 
 /* motion: no page-entrance animation; only 120 to 200ms opacity and transform state changes, nothing loops, instant under reduced motion */
 .fade{animation:fade .16s var(--ease) both}
@@ -496,7 +490,6 @@ a.fig:hover,a.fig:focus-visible{color:var(--text);border-color:var(--text)}
 .tbtrack.prog::after{display:none}
 .tbnote{font-size:12px;color:var(--muted);margin:0}
 @media(min-width:760px){.tbrow{grid-template-columns:160px 1fr 120px}}
-.kxskel{position:absolute;inset:12px}
 .note,.disc{margin-bottom:16px}
 .disc{margin-top:16px}
 main ul{margin-top:16px;margin-bottom:16px}
@@ -691,3 +684,9 @@ main ul{margin-top:16px;margin-bottom:16px}
   .pp-figs>div:nth-child(-n+2){border-bottom:0}
   .pp-wide{display:inline}
 }
+/* the ticker from a list to the head of its stock page (a11y.js MOVE; never started with reduced motion) */
+::view-transition{pointer-events:none}
+::view-transition-group(*),::view-transition-old(root),::view-transition-new(root){animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+html.vtback::view-transition-group(*),html.vtback::view-transition-old(root),html.vtback::view-transition-new(root){animation-duration:.24s}
+#airange{min-height:11em}
+@media(min-width:641px){#airange{min-height:5em}}

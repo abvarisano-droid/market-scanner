@@ -127,7 +127,7 @@
     var answer = r ? "<span>Play money book " + words(r.end_equity / k.start_equity - 1) + (r.spy_return == null ? "" : ",</span> <span>S&amp;P 500 " + words(r.spy_return)) + ".</span>" :
       "What the scanner's calls would have done with " + money(k.start_equity) + " of play money.";
     return '<section class="hero pp-top"><h1>Paper trades</h1><p class="pp-answer">' + answer + "</p>" +
-      (r ? '<p class="pp-span"><span class="pp-flag">Rebuilt afterwards</span> <span>' + range(r.from, r.to) + "</span></p>" : "") +
+      (r ? '<p class="pp-span"><span class="pp-flag">Test on past days</span> <span>' + range(r.from, r.to) + "</span></p>" : "") +
       '<p class="pp-limits">Play money. No real orders are placed. ' +
       (r ? "A short time, worked out later with rules fixed on " + day(r.made) + ", so these days prove nothing about the future. " : "A short time. ") +
       "No borrow fees, dividends or exchange rates; each result is in the stock's own currency. <strong>Not investment advice.</strong></p>" +
@@ -137,9 +137,9 @@
   function draw(app, d) {
     var r = d.rebuilt, lists = {};
     app.innerHTML = '<div class="paper">' + top(d) +
-      (r ? "<section><h2>Rebuilt afterwards, " + range(r.from, r.to) + "</h2>" + chart(r.curve, "Rebuilt afterwards", r.no_scan) + figures(r) + "</section>" : "") +
+      (r ? "<section><h2>Test on past days, " + range(r.from, r.to) + "</h2>" + chart(r.curve, "Test on past days", r.no_scan) + figures(r) + "</section>" : "") +
       live(d.live, lists) +
-      (r ? "<section><h2>Trades, rebuilt afterwards</h2>" + trades(r, "rebuilt", lists) + "</section>" : "") +
+      (r ? "<section><h2>Trades, test on past days</h2>" + trades(r, "rebuilt", lists) + "</section>" : "") +
       method(d.rules, r, d.live) + "</div>";
     app.firstChild.addEventListener("click", function (e) {
       var b = e.target.closest(".pp-more");

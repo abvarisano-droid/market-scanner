@@ -36,7 +36,22 @@
     live.textContent = "";
     setTimeout(function () { live.textContent = text; }, 50);
   }
+  var wantHead = false;
+  function focusView() {
+    var head = /^#\/stock\//.test(location.hash) && app.querySelector("h1"), el = head || app;
+    wantHead = !head && /^#\/stock\//.test(location.hash);  /* a stock page still loading: its heading takes focus later */
+    el.setAttribute("tabindex", "-1");
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    focused = true;
+  }
+  function restore(link, back) {
+    var table = link.closest(".tw");
+    if (table) table.scrollLeft = back.left;
+    link.focus({ preventScroll: true });
+    window.scrollBy(0, link.getBoundingClientRect().top - back.top);
+  }
   function redrawn() {
+    if (wantHead && app.querySelector("h1") && (document.activeElement === app || document.activeElement === document.body)) focusView();
     var t = heading();
     title(t);
     /* A redraw after focus moved to the view is a late load or a load error: say it, since focus will not move again. */
@@ -58,7 +73,45 @@
     var returnTo = { href: href, index: links(href).indexOf(link), top: link.getBoundingClientRect().top,
       left: table && table.scrollLeft, query: q && q.value };
     history.replaceState(Object.assign({}, history.state, { returnTo: returnTo }), "");
+    link.setAttribute("data-pressed", "");
   });
+
+  /* One movement (2026-12-31): the ticker pressed in a list becomes the head of its stock page, and Back takes it to its
+     row. The router hands its draw to move(). Without View Transitions, or with reduced motion, it just draws. */
+  function when(find) {
+    return new Promise(function (done) {
+      var now = find();
+      if (now) return done(now);
+      var seen = new MutationObserver(function () { var el = find(); if (el) end(el); }), late = setTimeout(end, 500);
+      function end(el) { seen.disconnect(); clearTimeout(late); done(el || null); }
+      seen.observe(app, { childList: true, subtree: true });
+    });
+  }
+  window.MOVE = function (draw, event) {
+    var from = String((event && event.oldURL) || "").split("#")[1] || "", to = location.hash.slice(1), state = history.state || {};
+    var back = from.indexOf("/stock/") === 0 && to.indexOf("/stock/") !== 0 && state.returnTo;
+    var into = to.indexOf("/stock/") === 0 && from.indexOf("/stock/") !== 0;
+    var start = into ? app.querySelector('a[data-pressed]') : back ? app.querySelector(".tkhead") : null;
+    Array.from(app.querySelectorAll("a[data-pressed]")).forEach(function (a) { a.removeAttribute("data-pressed"); });
+    if (!start || !document.startViewTransition || !window.MutationObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return draw();
+    var root = document.documentElement, end = null, vt;
+    function name(el) { el.style.viewTransitionName = "ticker"; el.style.display = "inline-block"; }
+    function clear(el) { if (el) { el.style.viewTransitionName = ""; el.style.display = ""; } }
+    root.classList.toggle("vtback", !!back);
+    name(start);
+    vt = document.startViewTransition(function () {
+      clear(start);
+      draw();
+      return when(function () { return back ? links(back.href)[back.index] : app.querySelector(".tkhead"); }).then(function (el) {
+        if (!el) return vt.skipTransition();  /* the page is not ready: no movement is better than a late one */
+        end = el;
+        if (back) restore(el, back);
+        name(el);
+      });
+    });
+    vt.finished.then(function () { clear(end); }, function () { clear(end); });
+    vt.ready.catch(function () {});  /* a skipped movement is not an error */
+  };
 
   /* The router draws the new view in the same hashchange event, so wait two frames before moving focus. */
   window.addEventListener("hashchange", function () {
@@ -70,17 +123,8 @@
         if (hash !== location.hash) return;
         var back = history.state && history.state.returnTo;
         var link = back && links(back.href)[back.index];
-        if (link) {
-          var table = link.closest(".tw");
-          if (table) table.scrollLeft = back.left;
-          link.focus({ preventScroll: true });
-          window.scrollBy(0, link.getBoundingClientRect().top - back.top);
-          focused = true;
-          return;
-        }
-        app.setAttribute("tabindex", "-1");
-        try { app.focus({ preventScroll: true }); } catch (e) { app.focus(); }
-        focused = true;
+        if (link) { restore(link, back); focused = true; wantHead = false; return; }
+        focusView();
       });
     });
   });

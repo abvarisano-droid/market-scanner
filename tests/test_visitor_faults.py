@@ -1,7 +1,6 @@
 """Faults visitors found on the site (2026-12-31): ended Kronos ranges shown as current, the Kronos range record,
 grade colors and words in the graded table, the Bearish rule, the Russell list date and could-not-be-graded counts."""
 import json
-import re
 import shutil
 import subprocess
 from datetime import date, timedelta
@@ -78,45 +77,12 @@ def test_no_return_from_a_missing_or_bad_close(tmp_path):
 
 
 def test_the_committed_record_adds_up():
-    """The nightly kronos job rewrites range files after the export, so the stored record is checked for its own
-    sums, not against tonight's files (the computation itself is checked above)."""
+    """The stored record is checked for its own sums, not against tonight's files (the computation is checked above)."""
     stored = json.loads((SITE / "data" / "kronos_record.json").read_text())
     P = stored["pages"].values()
     assert stored["graded"] == sum(p["inside"] is not None for p in P) and stored["inside"] == sum(p["inside"] is True for p in P)
     assert all(p["end"] > p["asof"] for p in P) and stored["aim_pct"] == 80
-    assert 'kronos_record(d / "kronos", store)' in (ROOT / "scripts" / "export_site.py").read_text()
-
-
-def kx(expr):
-    js = f"const K=require({json.dumps(str(SITE / 'kronos.js'))});console.log(JSON.stringify({expr}))"
-    return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
-
-
-@node
-def test_an_ended_range_shows_only_its_end_and_the_real_return():
-    d = {"t": "AAA", "asof": "2026-11-02", "base": 100, "horizon": 20, "p50": [105] * 20}
-    rec = {"graded": 212, "inside": 150, "aim_pct": 80, "window": 20,
-           "pages": {"AAA": {"asof": "2026-11-02", "end": "2026-12-01", "mid": 0.05, "real": 0.031, "inside": True}}}
-    v = kx(f"K.view({json.dumps(d)}, {json.dumps(rec)})")
-    assert v["ended"] is True and v["stage"] == "Model range ended 2026-12-01."
-    assert "Middle path +5.0%" in v["note"] and "real +3.1%" in v["note"]
-    rec["pages"]["AAA"]["real"] = None
-    v = kx(f"K.view({json.dumps(d)}, {json.dumps(rec)})")
-    assert v["ended"] is True and "real" not in v["note"]
-    # a newer range for the same page (refreshed after the export) is current
-    newer = dict(d, asof="2026-12-29")
-    assert kx(f"K.view({json.dumps(newer)}, {json.dumps(rec)})")["ended"] is False
-    assert kx(f"K.view({json.dumps(d)}, null)")["ended"] is False
-
-
-@node
-def test_the_record_line_is_plain_and_from_the_data():
-    line = kx('K.recordLine({"graded": 212, "inside": 150, "aim_pct": 80, "window": 20})')
-    assert "212" in line and "150" in line and "80" in line and "71%" in line
-    assert kx('K.recordLine({"graded": 0, "inside": 0, "aim_pct": 80, "window": 20})').startswith("No 20-day range has ended")
-    assert kx("K.recordLine(null)") == ""
-    js = (SITE / "kronos.js").read_text()
-    assert "kronos_record.json" in js and not re.search(r"\b212\b", js)
+    assert 'kronos_record(d / "kronos", store, prev)' in (ROOT / "scripts" / "export_site.py").read_text()
 
 
 def test_graded_rows_carry_the_grade_and_the_repeat_mark():

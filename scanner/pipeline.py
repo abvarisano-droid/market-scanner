@@ -264,7 +264,7 @@ def run(indexes: list[str] | None = None, top_n: int = TOP_N, live_constituents:
             ev = tracker.mark_published_late(ev, tracker.load_published())
         except Exception as exc:
             log.warning("published_late marks skipped (%s)", exc)
-        scorecard = tracker.scorecard(ev, tracker.trading_days(led, bench))
+        scorecard = tracker.scorecard(tracker.corrected(ev), tracker.trading_days(led, bench))
         ledger_rows = _clean_records(ev)
     except Exception as exc:  # the track record must not take the scan down; the ledger file is already safe
         log.exception("tracker stage failed (%s); scan continues without a scorecard", exc)

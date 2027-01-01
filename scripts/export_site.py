@@ -316,6 +316,33 @@ def repeat_rows(led: pd.DataFrame) -> set:
     return out
 
 
+def corrections_block(led: pd.DataFrame) -> list[dict]:
+    """Every listed correction that applies to the ledger (tracker.corrected): the published grade, the right one, why
+    and since when."""
+    out = []
+    for c in tracker.load_corrections():
+        was = led.get(f"was_{c['window']}")
+        hit = was is not None and bool(((led["ticker"] == c["ticker"]) & (led["lens"] == c["lens"])
+                                        & (led["date"].astype(str).str[:10] == c["date"]) & was.notna()).any())
+        if hit:
+            out.append({"date": c["date"], "ticker": c["ticker"], "lens": c["lens"], "window": int(c["window"][:-1]),
+                        "old_excess_pct": round(100 * c["old_excess"], 2), "old_hit": record.is_hit(c["old_excess"]),
+                        "new_excess_pct": round(100 * c["new_excess"], 2), "new_hit": record.is_hit(c["new_excess"]),
+                        "reason": c["reason"], "approved_on": c["approved_on"]})
+    return out
+
+
+def late_unchecked(led: pd.DataFrame) -> list[dict]:
+    """Grades that started late (late_entry) and have no listed correction: the page names them."""
+    out = []
+    for r in led.to_dict("records"):
+        if r.get("late_entry") is not True:
+            continue
+        out += [{"ticker": r["ticker"], "date": str(r["date"])[:10], "lens": r.get("lens") or "mispricing", "window": n}
+                for h, n in tracker.HORIZONS.items() if pd.notna(r.get(f"hit_{h}")) and pd.isna(r.get(f"was_{h}"))]
+    return out
+
+
 def build_track(scan: dict, sample: bool) -> dict:
     led = tracker.regrade(pd.DataFrame(scan["ledger"]))
     pub = {}
@@ -370,13 +397,15 @@ def build_track(scan: dict, sample: bool) -> dict:
             "calls_logged": len(led), "pending": pending, "could_not_grade": no_grade, "graded": graded[-300:], "disclaimer": DISCLAIMER,
             "round_trip_pct": ROUND_TRIP_PCT, "ungraded_overdue": overdue_ungraded(scan), "published_late": published_late,
             "held": held_calls(led), "ungradable": ungradable_calls(led), "hold_sessions": tracker.HOLD_SESSIONS,
-            "rule_version": record.RULE_VERSION, "correction": None if sample else correction()}
+            "rule_version": record.RULE_VERSION, "correction": None if sample else correction(),
+            "corrections": [] if sample else corrections_block(led),
+            "late_unchecked": [] if sample else late_unchecked(led)}
 
 
 KRONOS_AIM_PCT = 80  # a 10th to 90th percentile band aims to hold 8 in 10
 
 
-def kronos_record(kronos_dir, charts: dict) -> dict:
+def kronos_record(kronos_dir, charts: dict, prev: dict | None = None) -> dict:
     """The real record of the Kronos ranges on the stock pages, from the stored range files and the stored chart closes.
 
     A range ends on the horizon-th real session of the stock's own chart after its base date (not the model's
@@ -418,8 +447,12 @@ def kronos_record(kronos_dir, charts: dict) -> dict:
         out["pages"][t] = {"asof": asof, "end": days[end], "mid": round(d["p50"][m - 1] / d["base"] - 1, 4),
                            "real": None if real is None else round(real, 4), "inside": inside}
         out["window"] = m
-        out["graded"] += inside is not None
-        out["inside"] += bool(inside)
+    # a result already on record stays when the chart can no longer show it (file gone, base date out of the daily candles)
+    for t, e in (prev or {}).get("pages", {}).items():
+        if e.get("real") is not None and pages.get(t) == e.get("asof") and (out["pages"].get(t) or {}).get("real") is None:
+            out["pages"][t] = e
+    out["graded"] = sum(e["inside"] is not None for e in out["pages"].values())
+    out["inside"] = sum(e["inside"] is True for e in out["pages"].values())
     return out
 
 
@@ -480,7 +513,9 @@ def export(scan: dict, site_dir, sample=False):
     (d / "track.json").write_text(json.dumps(tr, indent=1, sort_keys=True))
     (d / "method.json").write_text(json.dumps(build_method(), indent=1, sort_keys=True))
     from scripts import export_v5; export_v5.export(scan, latest, site_dir, store)  # v5 data: stock pages, changes, report card
-    (d / "kronos_record.json").write_text(json.dumps(kronos_record(d / "kronos", store), separators=(",", ":"), sort_keys=True))
+    rec = d / "kronos_record.json"
+    prev = json.loads(rec.read_text()) if rec.exists() else None
+    rec.write_text(json.dumps(kronos_record(d / "kronos", store, prev), separators=(",", ":"), sort_keys=True))
     from scripts import prerender
     if (Path(site_dir) / "index.html").exists():
         prerender.run(site_dir)  # refresh the static Today shell from the files just written

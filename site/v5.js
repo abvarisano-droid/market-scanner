@@ -741,19 +741,19 @@
         }).join("<br>") + "</td></tr>";
       }).join("");
       var gr = s.graded.length ? '<div class="twrap"><div class="tw" tabindex="0" role="region" aria-label="Graded calls"><table class="cardtbl"><thead><tr><th>Called</th><th>View</th><th>Call</th><th>Window</th><th>Stock</th><th>Vs S&amp;P</th></tr></thead><tbody>' +
-        s.graded.map(function (g) { return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="View">' + esc(NAMES[g.lens]) + '</td><td data-label="Call">' + esc(g.call) + '</td><td class="num" data-label="Window">' + g.window + 'd' + (g.late_entry ? ', late entry' : '') + '</td><td class="num" data-label="Stock">' + pctTxt(g.stock_return) + '</td><td class="num" data-label="Vs S&amp;P">' + (g.excess == null ? "Miss, no price" : pctTxt(g.excess)) + "</td></tr>"; }).join("") +
+        s.graded.map(function (g) { return '<tr><td data-label="Called">' + esc(g.date) + '</td><td data-label="View">' + esc(NAMES[g.lens]) + '</td><td data-label="Call">' + esc(g.call) + '</td><td class="num" data-label="Window">' + g.window + 'd' + (g.late_entry ? ', late entry' : '') + (g.corrected ? ', <a href="#/track">corrected</a>' : '') + '</td><td class="num" data-label="Stock">' + pctTxt(g.stock_return) + '</td><td class="num" data-label="Vs S&amp;P">' + (g.excess == null ? "Miss, no price" : pctTxt(g.excess)) + "</td></tr>"; }).join("") +
         "</tbody></table></div></div>" : '<p class="note">Not graded yet. A call is graded from the first close after the signal on a day when both the stock and the S&amp;P 500 closed, over 5, 20 and 60 trading days.</p>';
       var n = Object.keys(dates).length;
-      root.innerHTML = '<section class="hero"><span class="label">' + esc((s.index ? s.index + " | " : "") + (s.sector || "")) + "</span><h1>" + esc(t) + ' <em style="font-size:.5em">' + esc(s.name) + "</em></h1>" +
+      root.innerHTML = '<section class="hero"><span class="label">' + esc((s.index ? s.index + " | " : "") + (s.sector || "")) + "</span><h1><span class=\"tkhead\">" + esc(t) + '</span> <em style="font-size:.5em">' + esc(s.name) + "</em></h1>" +
         '<p class="lede">What the scanner currently says in each view, how its calls on this name have changed, and how they graded.</p>' +
         '<p class="v5link"><a class="btn ghost" href="#/lookup/' + encodeURIComponent(t) + '">Open in lookup</a></p></section>' +
         (s.chart ? '<section class="csec" aria-label="Price chart"><h2>Three years of price</h2>' + chartBox(t) + "</section>" : "") +
-        (s.chart ? '<section class="csec kxsec" aria-label="Kronos model range"></section>' : "") + fundCard(s.fund) +
+        (s.chart ? '<section class="csec kxsec" aria-label="AI price range, taken off"></section>' : "") + fundCard(s.fund) +
         '<section><h2>Current call by view</h2><div class="hzs">' + cur + "</div></section>" +
         "<section><h2>Call and score history</h2><p class=\"note\" style=\"margin-top:8px\">" + n + " logged date" + (n === 1 ? "" : "s") + (n === 1 ? ". Only one scan so far, so there is no trend to show yet." : ".") + '</p><div class="twrap hist"><div class="tw" tabindex="0" role="region" aria-label="Call history"><table><tbody>' + hist + "</tbody></table></div></div></section>" +
         "<section><h2>Graded calls</h2>" + gr + '<p class="note">Mechanical rules on past data, not a forecast. Not investment advice.</p></section>';
       var cb = root.querySelector(".chartbox"); if (cb) chart(cb);
-      try { if (window.KRONOS) KRONOS.mount(root.querySelector(".kxsec"), t); } catch (e) { if (window.console) console.warn("kronos card failed", e); }
+      try { if (window.KRONOS) KRONOS.mount(root.querySelector(".kxsec"), t); } catch (e) { if (window.console) console.warn("AI range note failed", e); }
     }).catch(function () {
       if (location.hash !== hash) return;
       pending = null; // A malformed stock row must not poison subsequent visits.

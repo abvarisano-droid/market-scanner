@@ -112,3 +112,12 @@ def test_gate_and_scan_checkout_current_main_even_on_manual_dispatch():
     gate = doc["jobs"]["gate"]
     assert 'if [ "$EVENT" = "workflow_dispatch" ] && [ "$FORCE" = "true" ]' in steps_with(gate, "--need-scan")[0]["run"]
     assert [checkout(doc["jobs"][j])["with"].get("ref") for j in ("gate", "scan")] == ["main", "main"]
+
+
+def test_no_night_makes_a_new_ai_price_range():
+    """Taken off the site on December 31, 2026: the forecast job is off, its commit job needs its success, and the
+    scan still lands."""
+    doc = load("daily-scan.yml")[1]
+    assert doc["jobs"]["kronos-forecast"]["if"] is False
+    assert "needs.kronos-forecast.result == 'success'" in doc["jobs"]["kronos-commit"]["if"]
+    assert doc["jobs"]["land"]["if"].startswith("always()")
