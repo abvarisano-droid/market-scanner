@@ -143,4 +143,4 @@ def test_the_track_record_page_shows_old_grade_right_grade_reason_and_date():
     app = (ROOT / "site" / "app.js").read_text()
     for field in ("T.corrections", "old_excess_pct", "new_excess_pct", "c.reason", "c.approved_on"):
         assert field in app, field
-    assert "Hit rates count the corrected grade" in app
+    assert "Hit rates use the corrected grade and entry day; a repeat call still does not count." in app
