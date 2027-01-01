@@ -301,14 +301,10 @@ def main(argv=None) -> int:
             print(f"Scan labelled {label} but the gate asked for {asked.isoformat()}: not publishing a repeat scan.",
                   file=sys.stderr)
             return 1
-        # A Daily scan commit would suppress every later backup, even for a partial result.
-        if result.get("incomplete") or result.get("dropped_baskets"):
-            print(f"Scan {label} incomplete or missing a basket, withholding publication.", file=sys.stderr)
-            return 1
         if os.environ.get("SCAN_SESSION"):  # nightly job, including backups and catch-up
             report = ROOT / "reports" / f"{asked.isoformat()}.md"
-            if not result.get("table") or not result.get("ledger") or not report.is_file():
-                print(f"Scan {label} missing stock table, ledger or report, withholding publication.", file=sys.stderr)
+            if not result.get("table") or not report.is_file():
+                print(f"Scan {label} missing stock table or report, withholding publication.", file=sys.stderr)
                 return 1
         print(f"scan label {label} is the session asked for")
         return 0

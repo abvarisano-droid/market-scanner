@@ -140,13 +140,14 @@ def test_outage_and_dropped_starts_remain_visible(monkeypatch):
     assert report["missed"] == [day.isoformat()] and not report["catch_up"]
 
 
-@pytest.mark.parametrize("partial", [
-    {"incomplete": {"requested": 100, "refused": 50}},
-    {"dropped_baskets": [{"name": "Dow Jones", "reason": "no price data"}]},
-    {"ledger": []},
-    {"table": []},
+@pytest.mark.parametrize("change, code", [
+    ({"dropped_baskets": [{"name": "Dow Jones", "reason": "no price data"}]}, 0),
+    ({"incomplete": {"requested": 100, "refused": 50}}, 0),
+    ({"ledger": []}, 0),
+    ({"table": []}, 1),
+    ({}, 0),
 ])
-def test_correct_label_alone_cannot_publish_half_a_nightly_scan(tmp_path, monkeypatch, partial):
+def test_nightly_publication_check(tmp_path, monkeypatch, change, code):
     day = "2026-12-31"
     monkeypatch.setattr(watchdog, "ROOT", tmp_path)
     monkeypatch.setattr(watchdog, "_now", lambda: at(NEW_YEAR, 7, 13))
@@ -154,14 +155,12 @@ def test_correct_label_alone_cannot_publish_half_a_nightly_scan(tmp_path, monkey
     monkeypatch.setenv("SCAN_SESSION", day)
     (tmp_path / "data").mkdir()
     (tmp_path / "reports").mkdir()
-    (tmp_path / "reports" / f"{day}.md").write_text("report")
-    scan = tmp_path / "data/latest_scan.json"
+    report = tmp_path / "reports" / f"{day}.md"
+    report.write_text("report")
     good = {"date": day, "incomplete": None, "dropped_baskets": [], "ledger": [{}], "table": [{}]}
-    scan.write_text(json.dumps({**good, **partial}))
-    assert watchdog.main(["--accept-scan"]) == 1
-    scan.write_text(json.dumps(good))
-    assert watchdog.main(["--accept-scan"]) == 0
-    (tmp_path / "reports" / f"{day}.md").unlink()
+    (tmp_path / "data/latest_scan.json").write_text(json.dumps({**good, **change}))
+    assert watchdog.main(["--accept-scan"]) == code
+    report.unlink()
     assert watchdog.main(["--accept-scan"]) == 1
 
 

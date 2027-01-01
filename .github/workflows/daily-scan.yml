@@ -83,7 +83,7 @@ jobs:
           SCANNER_MODEL: ${{ vars.SCANNER_MODEL }}
           # The session the gate asked for: the scan labels that date or stops, even when this job starts hours later.
           SCAN_SESSION: ${{ needs.gate.outputs.session }}
-      - name: Check the requested session and scan completeness before publication
+      - name: Check the requested session, stock table and report before publication
         run: python -m scanner.watchdog --accept-scan
         env:
           SCAN_SESSION: ${{ needs.gate.outputs.session }}
