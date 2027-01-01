@@ -295,13 +295,23 @@ def main(argv=None) -> int:
     if "--accept-scan" in args:  # one check, no retry: a wrong label fails the job and nothing is committed
         asked = asked_session(now)
         scan = ROOT / "data" / "latest_scan.json"
-        label = json.loads(scan.read_text()).get("date") if scan.exists() else None
-        if accept_scan(label, asked):
-            print(f"scan label {label} is the session asked for")
-            return 0
-        print(f"Scan labelled {label} but the gate asked for {asked.isoformat()}: not publishing a repeat scan.",
-              file=sys.stderr)
-        return 1
+        result = json.loads(scan.read_text()) if scan.exists() else {}
+        label = result.get("date")
+        if not accept_scan(label, asked):
+            print(f"Scan labelled {label} but the gate asked for {asked.isoformat()}: not publishing a repeat scan.",
+                  file=sys.stderr)
+            return 1
+        # A Daily scan commit would suppress every later backup, even for a partial result.
+        if result.get("incomplete") or result.get("dropped_baskets"):
+            print(f"Scan {label} incomplete or missing a basket, withholding publication.", file=sys.stderr)
+            return 1
+        if os.environ.get("SCAN_SESSION"):  # nightly job, including backups and catch-up
+            report = ROOT / "reports" / f"{asked.isoformat()}.md"
+            if not result.get("table") or not result.get("ledger") or not report.is_file():
+                print(f"Scan {label} missing stock table, ledger or report, withholding publication.", file=sys.stderr)
+                return 1
+        print(f"scan label {label} is the session asked for")
+        return 0
     arb_as_of = read_arb_as_of(ROOT / "site" / "data" / "arb.json")
     rep = build_report(dates, now, arb_as_of, latest_incomplete(ROOT / "site" / "data" / "summary.json"))
     if rep.get("arb", {}).get("unreadable"):  # reported, not fatal: the file is optional

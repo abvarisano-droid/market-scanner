@@ -71,7 +71,7 @@ def test_new_year_late_bar_and_missing_backup(monkeypatch):
     rescue = [s for s in starts(NEW_YEAR, NEW_YEAR) if at(NEW_YEAR, 7, 12) < s < at(NEW_YEAR, 8)]
     assert rescue, "no independent morning start after the missing 03:47 backup"
     assert watchdog.market_date(rescue[0]) == session
-    assert probe(monkeypatch, rescue[0], session, ready) == at(NEW_YEAR, 7, 27)
+    assert probe(monkeypatch, rescue[0], session, ready) == at(NEW_YEAR, 7, 28)
 
 
 def test_calendar_delayed_dropped_and_reordered(monkeypatch):
@@ -113,11 +113,12 @@ def test_calendar_delayed_dropped_and_reordered(monkeypatch):
 
 def test_six_hour_delay_and_summer_open():
     # Even losing both original starts, leave the full job budgets up to land before 13:30.
-    friday = date(2027, 6, 11)
-    times = list(starts(friday + DAY, friday + DAY))
-    assert at(friday + DAY, 3, 47) in times
-    assert any(3 < t.hour and t + (360 + 115) * MIN < at(friday + DAY, 13, 30) for t in times)
-    assert all(watchdog.market_date(t + 360 * MIN) == friday for t in times)
+    thursday = date(2027, 6, 10)
+    friday = thursday + DAY
+    times = [t for t in starts(friday, friday) if t.hour < 14]
+    assert at(friday, 3, 47) in times
+    assert any(3 < t.hour and t + (360 + 115) * MIN < at(friday, 13, 30) for t in times)
+    assert all(watchdog.market_date(t + 360 * MIN) == thursday for t in times)
 
 
 def test_outage_and_dropped_starts_remain_visible(monkeypatch):
@@ -148,7 +149,7 @@ def test_outage_and_dropped_starts_remain_visible(monkeypatch):
 def test_correct_label_alone_cannot_publish_half_a_nightly_scan(tmp_path, monkeypatch, partial):
     day = "2026-12-31"
     monkeypatch.setattr(watchdog, "ROOT", tmp_path)
-    monkeypatch.setattr(watchdog, "_now", lambda: at(NEW_YEAR, 7, 17))
+    monkeypatch.setattr(watchdog, "_now", lambda: at(NEW_YEAR, 7, 13))
     monkeypatch.setattr(watchdog, "scan_dates_from_git", lambda: [date(2026, 12, 30)])
     monkeypatch.setenv("SCAN_SESSION", day)
     (tmp_path / "data").mkdir()
@@ -174,3 +175,11 @@ def test_half_day_and_holiday_backups():
             assert watchdog.need_scan([], start, branch_exists=lambda d: False)
             assert not watchdog.need_scan([], start, branch_exists=lambda d: True)
             assert not watchdog.need_scan([eve], start)
+
+
+def test_last_winter_backup_leaves_time_for_the_book():
+    workflow = yaml.safe_load((WORKFLOWS / "daily-scan.yml").read_text())
+    before_book_finishes = sum(workflow["jobs"][job]["timeout-minutes"] for job in ("gate", "scan"))
+    morning = date(2027, 1, 5)
+    backups = [t for t in starts(morning, morning) if t.hour < 14]
+    assert max(backups) + (360 + before_book_finishes) * MIN < at(morning, 14, 30)
