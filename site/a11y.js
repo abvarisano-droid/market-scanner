@@ -121,6 +121,10 @@
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
         if (hash !== location.hash) return;
+        // A reader may already have focused a control in the new view.
+        if (document.activeElement !== app && app.contains(document.activeElement)) {
+          focused = true; wantHead = false; return;
+        }
         var back = history.state && history.state.returnTo;
         var link = back && links(back.href)[back.index];
         if (link) { restore(link, back); focused = true; wantHead = false; return; }
