@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: "30 21 * * 1-5"   # 4:30pm ET weekdays after Nov 1 (US clocks go back), 5:30pm ET before; always after the US close
     - cron: "47 3 * * 2-6"    # backup start (about 11pm ET) for when the first one starts very late or is dropped; the gate makes it a no-op once the scan is in
+    - cron: "23 5 * * 2-6"    # allow for a six-hour delay and the full job budgets before the summer open
+    - cron: "13 7 * * 2-6"    # another chance for a late SPY bar, including Saturday for Friday
   workflow_dispatch:
     inputs:
       force:
@@ -81,7 +83,7 @@ jobs:
           SCANNER_MODEL: ${{ vars.SCANNER_MODEL }}
           # The session the gate asked for: the scan labels that date or stops, even when this job starts hours later.
           SCAN_SESSION: ${{ needs.gate.outputs.session }}
-      - name: Scan label is the session the gate asked for (else nothing is published)
+      - name: Check the requested session, stock table and report before publication
         run: python -m scanner.watchdog --accept-scan
         env:
           SCAN_SESSION: ${{ needs.gate.outputs.session }}
