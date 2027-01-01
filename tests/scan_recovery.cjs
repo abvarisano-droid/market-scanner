@@ -19,7 +19,7 @@ const node = () => ({
 
 async function boot({hash="#/scan", asof=old, today=next, files={}}={}) {
   const events = {}, elements = {};
-  for (const id of ["app","asof","asofbadge","wd","hn","cv","pr","lf","lstage","q","res","f","lstat","weekly"]) elements[id] = node();
+  for (const id of ["app","asof","asofbadge","wd","hn","cv","pr","lf","lstage","q","tl","res","f","lstat","weekly"]) elements[id] = node();
   elements.weekly.isConnected = true;
   elements.cv.parentNode = node();
   if (files.chart) {

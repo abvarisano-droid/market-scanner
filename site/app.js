@@ -401,35 +401,15 @@
   }
 
   function lookup(sym) {
-    if (!S.lk) {
-      var hash = location.hash;
-      app.classList.add("boot"); /* footer stays below the fold while the ticker file loads */
-      app.innerHTML = '<section class="hero"><h1>Look up <em>any</em> name.</h1><span class="skel skel-row" role="status" aria-label="Ticker list is on its way"></span></section>';
-      var request = load("data/latest.json");
-      S.lookupRequest = request;
-      request.then(function (d) {
-        if (location.hash !== hash || request !== S.lookupRequest) return;
-        if (d.asof !== S.latest.asof || !d.lookup || typeof d.lookup !== "object" ||
-            Array.isArray(d.lookup) || !Object.keys(d.lookup).length) throw new Error("Invalid ticker list");
-        S.lk = d.lookup;
-        app.classList.remove("boot");
-        lookup(sym);
-      }).catch(function () {
-        if (location.hash !== hash || request !== S.lookupRequest) return;
-        app.classList.remove("boot");
-        S.lk = null;
-        app.innerHTML = '<section class="hero"><h1>Lookup <em>unavailable.</em></h1><p class="lede">The ticker file could not be loaded. Try again later. Not investment advice.</p></section>';
-      });
-      return;
-    }
-    var LK = S.lk, keys = Object.keys(LK).sort();
+    var LK = S.lk;
     var picks = S.latest.horizons.mispricing.top_bull.slice(0, 4).concat(S.latest.horizons.mispricing.top_bear.slice(0, 3)).map(function (r) { return r.ticker; });
     app.innerHTML = '<section class="hero"><h1>Look up <em>any</em> name.</h1>' +
       '<p class="lede">Type a ticker to see the mispricing score, both technical horizons, the reasons behind each score, and its last 60 closes.</p>' +
-      '<form class="search" id="f" autocomplete="off"><input type="search" id="q" list="tl" placeholder="Try ' + esc(picks[0] || "a ticker") + '" aria-label="Ticker" value="' + esc(sym || "") + '"><datalist id="tl">' + keys.map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist></form>" +
+      '<form class="search" id="f" autocomplete="off"><input type="search" id="q" list="tl" placeholder="Try ' + esc(picks[0] || "a ticker") + '" aria-label="Ticker" value="' + esc(sym || "") + '"><datalist id="tl"></datalist></form>' +
       '<div class="sugg">' + picks.map(function (p) { return '<button type="button" data-t="' + esc(p) + '">' + esc(p) + "</button>"; }).join("") + '</div><p class="sr" id="lstat" role="status"></p><div id="res"></div></section>';
     var q = document.getElementById("q"), res = document.getElementById("res");
     function show(v) {
+      if (!LK) return;
       v = (v || "").trim().toUpperCase();
       if (!LK[v] && LK[v.replace(".", "-")]) v = v.replace(".", "-");
       if (!v) { res.innerHTML = ""; return; }
@@ -453,11 +433,36 @@
       var message = head ? "Showing " + head.textContent : res.textContent;
       if (status.textContent !== message) status.textContent = message;
     }
-    document.getElementById("f").addEventListener("submit", function (e) { e.preventDefault(); if (!q.value.trim()) { res.innerHTML = '<p class="note">Type a ticker first.</p>'; say(); return; } show(q.value); say(); });
-    [].forEach.call(app.querySelectorAll(".sugg button"), function (b) { b.addEventListener("click", function () { q.value = b.getAttribute("data-t"); show(q.value); say(); }); });
+    document.getElementById("f").addEventListener("submit", function (e) { e.preventDefault(); if (!LK) return; if (!q.value.trim()) { res.innerHTML = '<p class="note">Type a ticker first.</p>'; say(); return; } show(q.value); say(); });
+    [].forEach.call(app.querySelectorAll(".sugg button"), function (b) { b.addEventListener("click", function () { q.value = b.getAttribute("data-t"); show(q.value); if (LK) say(); }); });
     var back = window.history && history.state && history.state.returnTo;
     q.value = back && back.query || sym || "";
-    show(q.value);
+    function ready() {
+      document.getElementById("tl").innerHTML = Object.keys(LK).sort().map(function (k) { return '<option value="' + esc(k) + '">'; }).join("");
+      show(q.value);
+      if (q.value.trim()) say();
+    }
+    if (LK) ready();
+    else {
+      var hash = location.hash;
+      app.classList.add("boot");
+      res.innerHTML = '<span class="skel skel-row" role="status" aria-label="Ticker list is on its way"></span>';
+      var request = load("data/latest.json");
+      S.lookupRequest = request;
+      request.then(function (d) {
+        if (location.hash !== hash || request !== S.lookupRequest) return;
+        if (d.asof !== S.latest.asof || !d.lookup || typeof d.lookup !== "object" ||
+            Array.isArray(d.lookup) || !Object.keys(d.lookup).length) throw new Error("Invalid ticker list");
+        LK = S.lk = d.lookup;
+        app.classList.remove("boot");
+        ready();
+      }).catch(function () {
+        if (location.hash !== hash || request !== S.lookupRequest) return;
+        app.classList.remove("boot");
+        S.lk = null;
+        app.innerHTML = '<section class="hero"><h1>Lookup <em>unavailable.</em></h1><p class="lede">The ticker file could not be loaded. Try again later. Not investment advice.</p></section>';
+      });
+    }
   }
 
   /* ---------- scroll region with a "more to the side" hint ---------- */
@@ -479,7 +484,8 @@
 
   /* ---------- long-term tab: SEC 10-K quality and valuation ---------- */
   function secUrl(cik, accn) { return "https://www.sec.gov/Archives/edgar/data/" + parseInt(cik, 10) + "/" + String(accn).replace(/-/g, "") + "/"; }
-  var LT = { sort: "ck", q: "", n: 60 };
+  function ltBatch() { return window.innerWidth < 760 ? 12 : 60; }
+  var LT = { sort: "ck", q: "", n: ltBatch() };
   function ltCell(r, k, fmt, label) {
     var m = r[k];
     if (!m) return '<td class="num na" data-label="' + esc(label) + '" title="' + esc((r.nr && r.nr[k]) || "Not reported in a form we can read") + '">n/a</td>';
@@ -540,14 +546,21 @@
       "<li><b>Coverage:</b> revenue CAGR " + c.rev_cagr + ", operating margin " + c.op_margin + ", FCF margin " + c.fcf_margin + ", ROIC proxy " + c.roic + ", share change " + c.shares + ", debt / EBITDA " + c.debt_ebitda + ", FCF yield " + c.fcf_yield + ", EV / EBITDA " + c.ev_ebitda + " of " + D.count + " names. Data built " + esc(D.built) + ".</li></ul></details></section>";
     var q = document.getElementById("ltq"), sel = document.getElementById("lts"), more = document.getElementById("ltmore");
     sel.value = LT.sort;
+    var pending;
     function draw() {
+      clearTimeout(pending);
+      if (!q.isConnected) return;
       var r = ltBody();
       document.getElementById("ltbody").innerHTML = r.html;
       document.getElementById("ltcount").textContent = "Showing " + r.shown + " of " + r.total + " names" + (LT.q ? " matching your search" : "") + ". Higher check counts are not a forecast.";
       more.hidden = r.shown >= r.total;
     }
-    q.addEventListener("input", function () { LT.q = q.value; LT.n = 60; draw(); });
-    sel.addEventListener("change", function () { LT.sort = sel.value; LT.n = 60; draw(); });
+    q.addEventListener("input", function () {
+      LT.q = q.value; LT.n = ltBatch();
+      clearTimeout(pending);
+      pending = setTimeout(draw, 200);
+    });
+    sel.addEventListener("change", function () { LT.sort = sel.value; LT.n = ltBatch(); draw(); });
     more.addEventListener("click", function () { LT.n += 120; draw(); });
     draw(); watchScroll("lt");
   }
